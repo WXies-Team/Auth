@@ -206,3 +206,90 @@ func nonEmpty(ns sql.NullString) *string {
 	s := ns.String
 	return &s
 }
+
+// avatarPalette 与 Web 端 AVATAR_PALETTE 逐项一致：没有上传头像时用「首字 + 主题色」
+// 生成同款占位图，短链等下游站点直接当图片用，不需要各自实现一套色板。
+var avatarPalette = []string{
+	"#5B8DEF", "#7C6AF2", "#E2556B", "#FF8A3D", "#2BB673", "#14A8A0", "#E6B422", "#8B7355",
+}
+
+// Avatar 是 GET /avatar/{uid} 的数据源：有上传图回原图，没有就按昵称首字 + 主题色
+// 生成 SVG。found=false 表示 uid 不存在（路由层回 404）。
+//
+// updatedAt 用于 ETag：头像/昵称/配色变化都会推进它，客户端缓存能自动失效。
+func (s *Service) Avatar(uid int64) (data []byte, contentType string, updatedAt int64, found bool, err error) {
+	var (
+		nickname string
+		color    int
+		image    sql.NullString
+		updated  sql.NullInt64
+		email    string
+	)
+	err = s.pool.QueryRowContext(db.QueryCtx(),
+		`SELECT u.email, COALESCE(p.nickname, ''), COALESCE(p.avatar_color, 0), p.avatar_image, p.updated_at
+		   FROM users u LEFT JOIN user_profile p ON p.user_id = u.id
+		  WHERE u.id = ?`, uid).Scan(&email, &nickname, &color, &image, &updated)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, "", 0, false, nil
+	}
+	if err != nil {
+		return nil, "", 0, false, err
+	}
+	updatedAt = updated.Int64
+	if image.Valid && image.String != "" {
+		raw, derr := base64.StdEncoding.DecodeString(image.String)
+		if derr == nil && len(raw) > 0 {
+			return raw, avatarContentType(image.String), updatedAt, true, nil
+		}
+	}
+	name := nickname
+	if strings.TrimSpace(name) == "" {
+		if at := strings.IndexByte(email, '@'); at > 0 {
+			name = email[:at]
+		}
+	}
+	return avatarSVG(name, color), "image/svg+xml; charset=utf-8", updatedAt, true, nil
+}
+
+// avatarContentType 按 base64 前缀判类型（与 web 端 avatarDataUrl 同一套判定）。
+func avatarContentType(b64 string) string {
+	switch {
+	case strings.HasPrefix(b64, "/9j/"):
+		return "image/jpeg"
+	case strings.HasPrefix(b64, "iVBOR"):
+		return "image/png"
+	case strings.HasPrefix(b64, "R0lGOD"):
+		return "image/gif"
+	case strings.HasPrefix(b64, "UklGR"):
+		return "image/webp"
+	default:
+		return "image/jpeg"
+	}
+}
+
+// avatarSVG 画「圆形底色 + 首字」，尺寸 96（@3x 32）。文字做 XML 转义，
+// 昵称里出现 < & 引号也不会破坏 SVG。
+func avatarSVG(name string, color int) []byte {
+	letter := "?"
+	for _, r := range strings.TrimSpace(name) {
+		// 与 Web 端 initials 一致：首字大写（CJK 不受影响）。
+		letter = strings.ToUpper(string(r))
+		break
+	}
+	fill := avatarPalette[0]
+	if color >= 0 && color < len(avatarPalette) {
+		fill = avatarPalette[color]
+	}
+	var b strings.Builder
+	b.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" role="img">`)
+	b.WriteString(`<rect width="96" height="96" rx="48" fill="` + fill + `"/>`)
+	b.WriteString(`<text x="48" y="48" text-anchor="middle" dominant-baseline="central" `)
+	b.WriteString(`font-family="-apple-system,BlinkMacSystemFont,'Noto Sans SC','PingFang SC',sans-serif" `)
+	b.WriteString(`font-size="40" font-weight="600" fill="#ffffff">` + xmlEscape(letter) + `</text></svg>`)
+	return []byte(b.String())
+}
+
+func xmlEscape(s string) string {
+	r := strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", `"`, "&quot;", "'", "&#39;")
+	return r.Replace(s)
+}

@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/WXies-Team/Auth/internal/ai"
@@ -27,6 +28,38 @@ func registerRoutes(mux *http.ServeMux, authSvc *auth.Service, cfg *config.Store
 	// 限流给到 120/分：部署脚本的回滚/健康轮询 15 次只占 30 秒，且它从 127.0.0.1
 	// 直连、与外部监控不同键；120/分仍能挡住对 /health 的打库轰炸。
 	mux.Handle("GET /health", withLogging(limitN("health", 120, health(pool, cfg.Require))))
+
+	// 应用间共享头像（短链等下游站点头栏用）：按 uid 取，有上传图回原图，
+	// 没有就回「首字 + 主题色」的 SVG——下游不需要再实现一套色板。
+	// 暴露面照抄 /internal/*：只放行环回，浏览器不能直连（头像不该被按 uid 枚举），
+	// 下游站点按登录态代理成同源图片。
+	mux.Handle("GET /avatar/{uid}", withLogging(loopbackOnly(limitN("avatar", 600, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		uid, perr := strconv.ParseInt(r.PathValue("uid"), 10, 64)
+		if perr != nil || uid <= 0 {
+			http.NotFound(w, r)
+			return
+		}
+		data, ctype, updatedAt, found, err := authSvc.Avatar(uid)
+		if err != nil {
+			slog.Error("读取头像失败", "uid", uid, "err", err)
+			http.Error(w, "服务暂时不可用", http.StatusServiceUnavailable)
+			return
+		}
+		if !found {
+			http.NotFound(w, r)
+			return
+		}
+		etag := `"a` + strconv.FormatInt(uid, 10) + `-` + strconv.FormatInt(updatedAt, 10) + `"`
+		w.Header().Set("ETag", etag)
+		w.Header().Set("Cache-Control", "public, max-age=300")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		if match := r.Header.Get("If-None-Match"); match != "" && strings.Contains(match, etag) {
+			w.WriteHeader(http.StatusNotModified)
+			return
+		}
+		w.Header().Set("Content-Type", ctype)
+		_, _ = w.Write(data)
+	})))))
 
 	// ---- 无登录态端点 ----
 	// 限流口径与日记服务的 /auth/* 一致：register/login/login-code 每 IP 15 次/分
