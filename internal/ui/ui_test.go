@@ -19,6 +19,10 @@ func TestIndexReferencesExistingAssets(t *testing.T) {
 	}
 	for _, m := range refs {
 		name := strings.TrimPrefix(m[1], "/")
+		// ?v=2 这类版本串只影响缓存键，取文件时不算路径的一部分。
+		if i := strings.IndexAny(name, "?#"); i >= 0 {
+			name = name[:i]
+		}
 		if strings.HasPrefix(name, "http") {
 			continue
 		}
