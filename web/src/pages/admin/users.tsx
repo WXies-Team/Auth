@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import {
   Ban,
   CheckSquare,
-  CircleCheck,
+  UserCheck,
   KeyRound,
   Loader2,
   MailPlus,
@@ -229,7 +229,7 @@ export default function AdminUsersPage() {
                   setBulkOpen(true)
                 }}
               >
-                <CircleCheck /> 解除封禁
+                <UserCheck /> 解除封禁
               </Button>
               <Button
                 size="sm"

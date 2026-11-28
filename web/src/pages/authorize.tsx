@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { ArrowLeftRight, CheckCircle2, Loader2, ShieldAlert } from 'lucide-react'
+import { ArrowLeftRight, CircleCheck, Loader2, ShieldAlert } from 'lucide-react'
 import { api, ApiError } from '@/lib/api'
 import type { OAuthInfo } from '@/lib/types'
 import { useAuth } from '@/lib/auth'
@@ -285,7 +285,7 @@ export function ConsentCard({
                 <ul className="space-y-2">
                   {(data.scopes?.length ? data.scopes : ['你的账号标识（uid）', '你的邮箱地址']).map((s) => (
                     <li key={s} className="flex items-start gap-2 text-sm">
-                      <CheckCircle2 className="text-success mt-0.5 size-4 shrink-0" />
+                      <CircleCheck className="text-success mt-0.5 size-4 shrink-0" />
                       <span>{s}</span>
                     </li>
                   ))}

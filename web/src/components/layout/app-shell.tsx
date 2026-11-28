@@ -17,6 +17,7 @@ import {
   ScrollText,
   Search,
   Settings,
+  Shield,
   ShieldAlert,
   ShieldCheck,
   SlidersHorizontal,
@@ -226,7 +227,7 @@ function SidebarBody({ onSelect }: { onSelect?: (to: string) => void }) {
               }
               className="text-muted-foreground hover:bg-sidebar-accent hover:text-foreground flex items-center gap-2 rounded-md px-2.5 py-2 text-sm font-medium"
             >
-              <ShieldCheck className="size-4" /> {t('nav.adminConsole')}
+              <Shield className="size-4" /> {t('nav.adminConsole')}
               {!session?.totpEnabled && (session?.passkeyCount ?? 0) === 0 && (
                 <span className="rounded bg-warning/15 px-1.5 py-0.5 text-xs font-medium text-warning">
                   待绑定 MFA

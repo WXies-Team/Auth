@@ -2,7 +2,7 @@ import * as React from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/lib/auth'
 import { toast } from 'sonner'
-import { CheckCircle2, KeyRound, Loader2, Mail, Pencil, Trash2, XCircle } from 'lucide-react'
+import { CircleCheck, KeyRound, Loader2, Mail, Pencil, Trash2, CircleX } from 'lucide-react'
 import { api } from '@/lib/api'
 import type { ConfigItem } from '@/lib/types'
 import { PageHeader } from '@/components/ui/page-header'
@@ -327,11 +327,11 @@ export default function AdminConfigPage() {
                           </p>
                         </div>
                         {item.configured ? (
-                          <Badge variant="success"><CheckCircle2 className="size-3" /> 已设置</Badge>
+                          <Badge variant="success"><CircleCheck className="size-3" /> 已设置</Badge>
                         ) : meta.kind === 'bool' ? (
                           <Badge variant="outline">默认值</Badge>
                         ) : (
-                          <Badge variant="outline"><XCircle className="size-3" /> 未设置</Badge>
+                          <Badge variant="outline"><CircleX className="size-3" /> 未设置</Badge>
                         )}
                         {meta.kind === 'bool' ? (
                           <div className="flex items-center gap-2">

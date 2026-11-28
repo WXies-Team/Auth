@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
-import { CheckCircle2, Loader2, ShieldAlert } from 'lucide-react'
+import { CircleCheck, Loader2, ShieldAlert } from 'lucide-react'
 import { api } from '@/lib/api'
 import { AuthLayout } from '@/components/layout/app-shell'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -59,7 +59,7 @@ export default function DeleteCancelPage() {
           ) : done ? (
             <div className="space-y-3">
               <Alert variant="success">
-                <CheckCircle2 className="size-4" />
+                <CircleCheck className="size-4" />
                 <AlertDescription>注销已撤销。你可以继续用原密码登录。</AlertDescription>
               </Alert>
               <Button className="w-full" asChild>

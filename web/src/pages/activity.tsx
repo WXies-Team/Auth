@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Activity, CheckCircle2, XCircle } from 'lucide-react'
+import { Activity, CircleCheck, CircleX } from 'lucide-react'
 import { api } from '@/lib/api'
 import type { AuditRow, Page } from '@/lib/types'
 import { dateTime, relativeTime } from '@/lib/format'
@@ -107,7 +107,7 @@ export default function ActivityPage() {
                       (row.result === 'ok' ? 'bg-success/10 text-success' : 'bg-destructive/10 text-destructive')
                     }
                   >
-                    {row.result === 'ok' ? <CheckCircle2 className="size-4" /> : <XCircle className="size-4" />}
+                    {row.result === 'ok' ? <CircleCheck className="size-4" /> : <CircleX className="size-4" />}
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="flex flex-wrap items-center gap-2 text-sm font-medium">

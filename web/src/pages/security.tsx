@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { CheckCircle2, Download, Loader2, Printer, RefreshCw, ShieldCheck, ShieldOff, TriangleAlert } from 'lucide-react'
+import { CircleCheck, Download, Loader2, Printer, RefreshCw, ShieldCheck, ShieldOff, TriangleAlert } from 'lucide-react'
 import { api } from '@/lib/api'
 import { useTotp } from '@/lib/queries'
 import type { TrustedDevice } from '@/lib/types'
@@ -219,7 +219,7 @@ export default function SecurityPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              已开启 <Badge variant="success"><CheckCircle2 className="size-3" /> 两步验证</Badge>
+              已开启 <Badge variant="success"><CircleCheck className="size-3" /> 两步验证</Badge>
             </CardTitle>
             <CardDescription>
               开启于 {dateTime(data?.createdAt)}（{relativeTime(data?.createdAt)}）。登录时除密码外还要输入动态验证码。

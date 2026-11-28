@@ -150,24 +150,30 @@ export default function AccountPage() {
                 placeholder="留空则显示邮箱前缀"
               />
             </div>
+            {/* 底色只服务于「没有图片时的首字头像」：上传图之后不显示选择器，
+                否则会让人以为它会叠加在图片上。移除图片后自动回到这里。 */}
             <div className="space-y-2">
               <Label>头像底色</Label>
-              <div className="flex flex-wrap gap-2">
-                {PALETTE.map((hex, i) => (
-                  <button
-                    key={hex}
-                    type="button"
-                    aria-label={`颜色 ${i + 1}`}
-                    aria-pressed={color === i}
-                    onClick={() => setColor(i)}
-                    className={cn(
-                      'size-8 rounded-full ring-2 ring-offset-2 ring-offset-background transition',
-                      color === i ? 'ring-foreground' : 'ring-transparent',
-                    )}
-                    style={{ background: hex }}
-                  />
-                ))}
-              </div>
+              {image ? (
+                <p className="text-muted-foreground text-xs leading-5">已使用上传的头像，底色只在没有图片时生效。</p>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {PALETTE.map((hex, i) => (
+                    <button
+                      key={hex}
+                      type="button"
+                      aria-label={`颜色 ${i + 1}`}
+                      aria-pressed={color === i}
+                      onClick={() => setColor(i)}
+                      className={cn(
+                        'size-8 rounded-full ring-2 ring-offset-2 ring-offset-background transition',
+                        color === i ? 'ring-foreground' : 'ring-transparent',
+                      )}
+                      style={{ background: hex }}
+                    />
+                  ))}
+                </div>
+              )}
             </div>
           </div>
 

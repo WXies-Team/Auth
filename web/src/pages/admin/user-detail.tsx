@@ -14,7 +14,7 @@ import {
   RefreshCw,
   ShieldCheck,
   ShieldOff,
-  UserCog,
+  Eraser,
 } from 'lucide-react'
 import { api } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
@@ -314,7 +314,7 @@ export default function AdminUserDetailPage() {
               <MonitorSmartphone /> 吊销全部会话
             </Button>
             <Button variant="outline" className="w-full justify-start" onClick={() => setDialog('profile')}>
-              <UserCog /> 重置资料
+              <Eraser /> 重置资料
             </Button>
           </CardContent>
         </Card>

@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import {
   Activity,
   ArrowRight,
-  CheckCircle2,
+  CircleCheck,
   Fingerprint,
   KeyRound,
   MonitorSmartphone,
@@ -111,7 +111,7 @@ export default function ConsolePage() {
                       {it.title}
                       {it.on ? (
                         <Badge variant="success">
-                          <CheckCircle2 className="size-3" /> 已启用
+                          <CircleCheck className="size-3" /> 已启用
                         </Badge>
                       ) : (
                         <Badge variant="warning">

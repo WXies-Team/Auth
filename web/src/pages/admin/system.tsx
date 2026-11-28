@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { CheckCircle2, Database, Fingerprint, Mail, Monitor, Users, XCircle } from 'lucide-react'
+import { CircleCheck, Database, Fingerprint, Mail, Monitor, Users, CircleX } from 'lucide-react'
 import { api } from '@/lib/api'
 import type { SystemStatus } from '@/lib/types'
 import { relativeTime } from '@/lib/format'
@@ -15,9 +15,9 @@ function Status({ ok, label }: { ok: boolean; label: string }) {
     <div className="flex items-center justify-between gap-3 py-2">
       <span className="text-sm">{label}</span>
       {ok ? (
-        <Badge variant="success"><CheckCircle2 className="size-3" /> 正常</Badge>
+        <Badge variant="success"><CircleCheck className="size-3" /> 正常</Badge>
       ) : (
-        <Badge variant="destructive"><XCircle className="size-3" /> 未就绪</Badge>
+        <Badge variant="destructive"><CircleX className="size-3" /> 未就绪</Badge>
       )}
     </div>
   )
@@ -48,7 +48,7 @@ export default function AdminSystemPage() {
             <StatCard label="账号" value={data.counts.users} icon={Users} />
             <StatCard label="活跃会话" value={data.counts.sessions} icon={Monitor} />
             <StatCard label="Passkey" value={data.counts.passkeys} icon={Fingerprint} />
-            <StatCard label="两步验证" value={data.counts.totp} icon={CheckCircle2} />
+            <StatCard label="两步验证" value={data.counts.totp} icon={CircleCheck} />
           </div>
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
