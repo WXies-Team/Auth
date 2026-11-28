@@ -16,8 +16,9 @@ const buttonVariants = cva(
         link: 'text-primary underline-offset-4 hover:underline active:scale-100',
       },
       size: {
-        default: 'h-9 px-4 py-2',
-        sm: 'h-8 rounded-md px-3 text-xs',
+        // 窄屏控件高度与 Input 一致（40px），宽屏回到 36/32px：触控目标够大，桌面不臃肿。
+        default: 'h-10 px-4 py-2 sm:h-9',
+        sm: 'h-10 rounded-md px-3 text-xs sm:h-8',
         lg: 'h-10 rounded-md px-6',
         icon: 'size-9 max-sm:size-10',
       },

@@ -211,10 +211,10 @@ export function ConsentCard({
                 <Skeleton className="h-3 w-56" />
               </div>
               <Skeleton className="h-[92px] w-full rounded-lg" />
-              {/* 按钮窄屏是两条通栏（40px），桌面并排（36px），骨架跟着同一套尺寸走。 */}
-              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-                <Skeleton className="h-10 w-full sm:h-9 sm:w-20" />
-                <Skeleton className="h-10 w-full sm:h-9 sm:w-24" />
+              {/* 按钮窄屏是两条通栏（40px），桌面等分两列（36px），骨架跟着同一套尺寸走。 */}
+              <div className="flex flex-col-reverse gap-2 sm:grid sm:grid-cols-2">
+                <Skeleton className="h-10 w-full sm:h-9" />
+                <Skeleton className="h-10 w-full sm:h-9" />
               </div>
               <Skeleton className="mx-auto h-6 w-52 sm:h-3 sm:w-56" />
             </div>
@@ -233,17 +233,17 @@ export function ConsentCard({
               <div className="space-y-4">
                 <p className="bg-muted/50 rounded-md border px-3 py-2.5 text-sm">{error.message}</p>
                 <AccountRow email={email} name={avatarName} avatarImage={avatarImage} color={avatarColor} />
-                <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                <div className="flex flex-col-reverse gap-2 sm:grid sm:grid-cols-2">
                   {errOrigin ? (
-                    <Button variant="outline" asChild>
+                    <Button variant="outline" className="w-full" asChild>
                       <a href={errOrigin}>返回 {backLabel}</a>
                     </Button>
                   ) : (
-                    <Button variant="outline" asChild>
+                    <Button variant="outline" className="w-full" asChild>
                       <Link to="/web/console">返回 Auth 控制台</Link>
                     </Button>
                   )}
-                  <Button onClick={() => void switchAccount()} disabled={switching}>
+                  <Button className="w-full" onClick={() => void switchAccount()} disabled={switching}>
                     {switching ? <Loader2 className="animate-spin" /> : <ArrowLeftRight />}
                     换个账号登录
                   </Button>
@@ -306,11 +306,11 @@ export function ConsentCard({
                 </AlertDescription>
               </Alert>
 
-              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-                <Button variant="outline" onClick={() => submitDecision(data.tx, 'deny')}>
+              <div className="flex flex-col-reverse gap-2 sm:grid sm:grid-cols-2">
+                <Button variant="outline" className="w-full" onClick={() => submitDecision(data.tx, 'deny')}>
                   取消
                 </Button>
-                <Button onClick={() => submitDecision(data.tx, 'allow')}>允许授权</Button>
+                <Button className="w-full" onClick={() => submitDecision(data.tx, 'allow')}>允许授权</Button>
               </div>
 
               <p className="text-muted-foreground text-center text-xs">
