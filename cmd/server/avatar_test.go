@@ -13,7 +13,7 @@ import (
 func TestAvatarRoute(t *testing.T) {
 	e := newRouteEnv(t)
 
-	if rec := e.do(t, "GET", "/avatar/1", "", nil); rec.Code != http.StatusForbidden {
+	if rec := e.do(t, "GET", "/internal/avatar/1", "", nil); rec.Code != http.StatusForbidden {
 		t.Errorf("公网来源应 403，得到 %d", rec.Code)
 	}
 
@@ -30,7 +30,7 @@ func TestAvatarRoute(t *testing.T) {
 	}
 
 	loop := func(r *http.Request) { r.RemoteAddr = "127.0.0.1:51234" }
-	rec := e.do(t, "GET", "/avatar/7655001", "", loop)
+	rec := e.do(t, "GET", "/internal/avatar/7655001", "", loop)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("环回来源应 200，得到 %d（%s）", rec.Code, rec.Body.String())
 	}
@@ -41,10 +41,10 @@ func TestAvatarRoute(t *testing.T) {
 		t.Errorf("占位图应带昵称首字，得到 %s", rec.Body.String())
 	}
 
-	if rec := e.do(t, "GET", "/avatar/999999999", "", loop); rec.Code != http.StatusNotFound {
+	if rec := e.do(t, "GET", "/internal/avatar/999999999", "", loop); rec.Code != http.StatusNotFound {
 		t.Errorf("未知 uid 应 404，得到 %d", rec.Code)
 	}
-	if rec := e.do(t, "GET", "/avatar/not-a-number", "", loop); rec.Code != http.StatusNotFound {
+	if rec := e.do(t, "GET", "/internal/avatar/not-a-number", "", loop); rec.Code != http.StatusNotFound {
 		t.Errorf("非数字 uid 应 404，得到 %d", rec.Code)
 	}
 }

@@ -31,9 +31,9 @@ func registerRoutes(mux *http.ServeMux, authSvc *auth.Service, cfg *config.Store
 
 	// 应用间共享头像（短链等下游站点头栏用）：按 uid 取，有上传图回原图，
 	// 没有就回「首字 + 主题色」的 SVG——下游不需要再实现一套色板。
-	// 暴露面照抄 /internal/*：只放行环回，浏览器不能直连（头像不该被按 uid 枚举），
-	// 下游站点按登录态代理成同源图片。
-	mux.Handle("GET /avatar/{uid}", withLogging(loopbackOnly(limitN("avatar", 600, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	// 放在 /internal/ 下而不是 /avatar/：nginx 只拦 /internal/*，新开一个顶层路径
+	// 会被反代到公网，头像就能按自增 uid 枚举。下游按登录态代理成同源图片。
+	mux.Handle("GET /internal/avatar/{uid}", withLogging(loopbackOnly(limitN("avatar", 600, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		uid, perr := strconv.ParseInt(r.PathValue("uid"), 10, 64)
 		if perr != nil || uid <= 0 {
 			http.NotFound(w, r)
