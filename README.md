@@ -27,6 +27,7 @@
 | `GET /api/profile` | 档案三件套（昵称/头像色/头像图），无行回默认值 `{nickname:"",avatarColor:0,avatarImage:null,updatedAt:0}` |
 | `PUT /api/profile` | 全量替换三字段（服务端置 `updatedAt` 为毫秒）：昵称 trim 后 ≤64 字、头像为标准 base64 且解码后 ≤700KB（超限 413） |
 | `POST /internal/verify` | 内部接口：日记服务的 withUID 中间件验 token + aud，回 `{uid,email,app}` |
+| `GET /internal/avatar/{uid}` | 内部接口：按 uid 回头像（有上传图回原图，没有回「首字 + 主题色」SVG）；只放行环回，下游站点代理成同源图片 |
 | `POST /internal/users/ensure` | 内部接口：存量用户批量并入（`Bearer hook_token`，单批 ≤100 条，整批一个事务） |
 | `GET /health` | 健康检查（碰数据库）；`mailConfigured` / `jwtConfigured` 自查位 |
 
