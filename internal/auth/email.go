@@ -119,8 +119,8 @@ type brand struct {
 	// scripts/mail-logos.mjs 从各产品**正在用的图标**复制/栅格化：账号台 favicon、
 	// DiarySite 的卡片图标、短链 favicon、奇奇岛 favicon。genicons 不生成它们。
 	logoPath string
-	// iconPath 是应用图标的矢量副本（/brand/<slug>-icon.svg：108 视口、超椭圆 84%、
-	// 字形 54%），由 scripts/mail-logos.mjs 从各产品正在用的图标复制，OAuth 同意页
+	// iconPath 是应用图标的矢量副本（/brand/<slug>-icon.svg：108 视口、Apple 本体 +
+	// 字形），由 scripts/mail-logos.mjs 直接复制各产品正在用的 icon.svg，OAuth 同意页
 	// 用它显示应用身份（网页位不烘阴影，投影由页面 CSS 加）。
 	iconPath string
 }
@@ -133,14 +133,14 @@ var brands = map[string]brand{
 	"CalorieDiary": {
 		name:   "热量日记",
 		prefix: "【热量日记】", account: "热量日记账号",
-		primaryHex: "#1363D6", logoPath: "/brand/CalorieDiary-mail-128.png",
-		iconPath: "/brand/CalorieDiary-icon.svg",
+		primaryHex: "#1363D6", logoPath: "/brand/CalorieDiary-mail-128.png?v=2",
+		iconPath: "/brand/CalorieDiary-icon.svg?v=2",
 	},
 	"ExpenseDiary": {
 		name:   "开支日记",
 		prefix: "【开支日记】", account: "开支日记账号",
-		primaryHex: "#1363D6", logoPath: "/brand/ExpenseDiary-mail-128.png",
-		iconPath: "/brand/ExpenseDiary-icon.svg",
+		primaryHex: "#1363D6", logoPath: "/brand/ExpenseDiary-mail-128.png?v=2",
+		iconPath: "/brand/ExpenseDiary-icon.svg?v=2",
 	},
 	// 两个外部项目（2026-11 接入 OAuth）：展示名按各自 README/站内名
 	//（奇奇岛护照 README 标题是「奇奇岛电子护照」，站内页头与后台标题用「奇奇岛护照」）。
