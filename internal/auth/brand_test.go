@@ -48,16 +48,16 @@ func TestBrandEmailStrings(t *testing.T) {
 		app, subject, header, warning, footer, genitive string
 	}{
 		{"CalorieDiary",
-			"【热量日记】注册验证码", "热量日记 &middot; 邮箱验证",
-			"热量日记不会向你要验证码，平台工作人员也不会。有人要，就是诈骗，请立刻举报。",
+			"【热量日记】注册验证码", "热量日记 ",
+			"热量日记不会向你要验证码，我们的工作人员也不会。有人索要，就是诈骗，不要理会。",
 			"热量日记 CalorieDiary", "已成为热量日记账号的绑定邮箱"},
 		{"ExpenseDiary",
-			"【开支日记】注册验证码", "开支日记 &middot; 邮箱验证",
-			"开支日记不会向你要验证码，平台工作人员也不会。有人要，就是诈骗，请立刻举报。",
+			"【开支日记】注册验证码", "开支日记 ",
+			"开支日记不会向你要验证码，我们的工作人员也不会。有人索要，就是诈骗，不要理会。",
 			"开支日记 ExpenseDiary", "已成为开支日记账号的绑定邮箱"},
 		{"",
-			"【Auth】注册验证码", "Auth &middot; 邮箱验证",
-			"Auth 不会向你要验证码，平台工作人员也不会。有人要，就是诈骗，请立刻举报。",
+			"【Auth】注册验证码", "Auth ",
+			"Auth 不会向你要验证码，我们的工作人员也不会。有人索要，就是诈骗，不要理会。",
 			"Auth auth.horatio.cn", "已成为 Auth 账户的绑定邮箱"},
 	}
 	for _, c := range cases {
@@ -121,7 +121,7 @@ func TestBrandEmailLogoURL(t *testing.T) {
 			// 图标属性：alt（Yahoo 不渲染 alt 的兜底靠旁边的品牌名 live 文本）、
 			// 显式宽高（版面不随图片加载抖动）
 			for _, want := range []string{
-				` alt="` + b.name + `"`, ` width="48"`, ` height="48"`, `border="0"`,
+				` alt="` + b.name + `"`, ` width="32"`, ` height="32"`, `border="0"`,
 				`>` + b.name + `</span>`,
 			} {
 				if !strings.Contains(body, want) {
@@ -166,7 +166,7 @@ func TestEmailShellStructure(t *testing.T) {
 					t.Errorf("app=%q 的%s含 %q", app, name, bad)
 				}
 			}
-			for _, want := range []string{`role="presentation"`, "© 2026·屑涵"} {
+			for _, want := range []string{`role="presentation"`, "© 2026 屑涵"} {
 				if !strings.Contains(htmlBody, want) {
 					t.Errorf("app=%q 的%s缺 %q", app, name, want)
 				}

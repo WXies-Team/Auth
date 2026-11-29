@@ -99,9 +99,9 @@ func TestMaskEmail(t *testing.T) {
 	}
 }
 
-// 邮件模板的硬约束：验证码与有效期在正文里、暗色模式覆盖在、
+// 邮件模板的硬约束：验证码与有效期在正文里、暗色模式口径在、
 // 不过 AA 的低对比度灰（#8a8a8e≈3.6:1 / #a1a1a6≈2.6:1）不许出现。
-// 字阶照 miuix 定案：标题 22 / 正文 16 / 验证码 36 / 页脚与元信息 13，小于 13 不许出现。
+// 字阶与授权页同源：标题 20 / 正文 14 / 验证码 32 / 元信息与页脚 12，小于 12 不许出现。
 func TestCodeEmailTemplateKeepsContract(t *testing.T) {
 	subject, html, _ := codeEmail(brandFor(""), "注册", "123456")
 	if subject != "【Auth】注册验证码" {
@@ -110,13 +110,13 @@ func TestCodeEmailTemplateKeepsContract(t *testing.T) {
 	// 暗色口径改版（B8）：不再追 prefers-color-scheme，只留 color-scheme: light meta
 	//（抗客户端反转），故断言从 prefers-color-scheme 收窄为 color-scheme。
 	for _, want := range []string{"123456", "5 分钟内有效", "color-scheme",
-		"role=\"presentation\"", "max-width:600px", "继续注册", "© 2026·屑涵",
-		"font-size:22px", "font-size:16px", "font-size:36px", "font-size:13px"} {
+		"role=\"presentation\"", "max-width:448px", "继续注册", "© 2026 屑涵",
+		"font-size:20px", "font-size:14px", "font-size:32px", "font-size:12px"} {
 		if !strings.Contains(html, want) {
 			t.Errorf("正文缺 %q", want)
 		}
 	}
-	for _, bad := range []string{"#8a8a8e", "#a1a1a6", "font-size:12px", "font-size:11px", "font-size:10px"} {
+	for _, bad := range []string{"#8a8a8e", "#a1a1a6", "font-size:11px", "font-size:10px"} {
 		if strings.Contains(html, bad) {
 			t.Errorf("低对比度灰/小于 10pt 的字阶 %s 不该进模板", bad)
 		}
@@ -131,7 +131,7 @@ func TestChangeEmailNoticeEmail(t *testing.T) {
 		t.Errorf("旧邮箱信主题变了: %q", subject)
 	}
 	for _, want := range []string{"old@example.com", "new@example.com", "绑定邮箱已更换",
-		"找回密码", "color-scheme", `role="presentation"`, "max-width:600px"} {
+		"找回密码", "color-scheme", `role="presentation"`, "max-width:448px"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("旧邮箱信缺 %q", want)
 		}

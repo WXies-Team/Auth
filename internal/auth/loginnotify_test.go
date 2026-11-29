@@ -102,11 +102,11 @@ func TestLoginNotifyEmailTemplate(t *testing.T) {
 			}
 		}
 		// 「不是我」警示句：HTML 版中间嵌内联文字链（主句+链分开断言），纯文本版保持整句
-		if !strings.Contains(htmlBody, "如果这不是你本人的操作，请<a href=\""+siteBase+"/web/console/security") ||
-			!strings.Contains(htmlBody, "text-decoration:underline;\">立即修改密码并退出其他设备</a>。") {
+		if !strings.Contains(htmlBody, "如果这不是你本人的操作，请立即<a href=\""+siteBase+"/web/console/security") ||
+			!strings.Contains(htmlBody, "text-decoration:underline;\">修改密码</a>。") {
 			t.Errorf("app=%q HTML 缺内联警示链形态", app)
 		}
-		if !strings.Contains(text, "如果这不是你本人的操作，请立即修改密码并退出其他设备。") {
+		if !strings.Contains(text, "如果这不是你本人的操作，请立即修改密码。") {
 			t.Errorf("app=%q 纯文本缺完整警示句", app)
 		}
 		// 深链计数按形态分列：sessions 走主按钮（VML 兜底 href + 锚点 href = 2），

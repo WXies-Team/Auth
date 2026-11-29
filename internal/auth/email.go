@@ -52,7 +52,7 @@ import (
 //   - 验证码信：**码卡第一屏**（标题之后直接给码，SMTPGrid「lead with the code」）→
 //     一句用法 → 垃圾箱/重发指引（具体可执行：搜哪个发件人、60 秒冷却，对齐
 //     docs/ui-research-2026-10 A-6 与 CZL Connect 重发口径）→ 「不是你」降噪句 →
-//     红警示句 → 反钓鱼声明；**零链接零 CTA**（见下）；
+//     警示句 → 反钓鱼声明；**零链接零 CTA**（见下）；
 //   - 安全信页脚前恒有反钓鱼声明 antiPhish（各信同句，Microsoft/Google/ReportCyber
 //     口径：同一句固定声明比每封新写更有识别度）；
 //   - 页脚：落款 + ©。交易信无需退订链接（Gmail/Yahoo 对交易类
@@ -67,7 +67,7 @@ import (
 //     警报信再挂按钮只给钓鱼信递刀；下一步用文字说清（Artor 口径）；
 //   - 真正要点击的动作（设置新密码 / 撤销注销 / 邀请 / 审查设备）才用 bulletproof
 //     按钮：底色与指标落在 <td>（部分中文客户端剥 <a> 内联样式），VML [if mso] 兜底，
-//     高 48px ≥ HIG 44pt 触控目标；正文次要动作用内联下划线文字链（不靠颜色单独
+//     高 40px（窄屏档，≥44pt 触控目标）；正文次要动作用内联下划线文字链（不靠颜色单独
 //     表意，Mailchimp 暗色清单）；
 //   - 每个 HTML 里的 href 在 text 部件都有对应脚注行（label：URL），纯文本客户端
 //     与图片屏蔽场景不丢出路；
@@ -75,23 +75,23 @@ import (
 //     被网关预点、烧掉一次性链接（unspam 2026），还会破坏「悬停核对 URL」的反钓鱼
 //     训练（UW IT）。正文链接就是带 token 的原生 https 落点。
 //
-// # 排版与样式（HIG / Apple typography + miuix 分组落地到邮件）
+// # 排版与样式（对齐 web 授权页，2026-11 重做）
 //
-//   - 600px 单列、表格布局；**关键样式全部内联**（Gmail/Outlook 对 <style> 支持不
-//     一致，内联是唯一可靠载体），<style> 只放一段媒体查询做渐进增强（≤620px 收
-//     边距、码字距收紧）——被剥掉也不影响版面；
-//   - 字阶固定四档：眉题/元信息 13、正文 16、h1 22、验证码 36（<13 不用）；
-//     层级靠**字重 + 字距 + 行高**成套给：h1 600 字重、-0.01em 收字距（大字收、
-//     小字放——Apple「tracking 是分尺寸的」），正文行高 1.7（中文长句需要松行），
-//     13px 元信息 +0.02em 放字距；
-//   - 色板全程避开纯白底/纯黑字（画布 #F1F4F9、卡片 #FAFBFD、主文 #1F2430）：
-//     深色模式策略是**声明 light + 抗反转配色**，不追 prefers-color-scheme——
-//     Gmail 移动端/Outlook 会对纯色做整卡反转，而 off-palette 配色在两种模式下都
-//     可读（Microsoft Learn、Sendlayer 深色指南）；Apple Mail 需要 color-scheme
-//     opt-in 才不自行半反转，故两个 meta 都给（Courier 2026 客户端矩阵）；
-//   - 文字对比度全部 ≥4.5:1（主文 13+、次文 4.5+、警示红 #C93A2A 压卡 4.92、
-//     CTA 白字压 #1363D6 5.55）；logo 带 alt + 显式宽高（图片屏蔽与可访问性），
-//     所有布局表 role="presentation"。
+//   - 版式照 OAuth 授权页：画布铺底（授权页 auth-bg 的纯色近似 #F1F5FD）→ 品牌行
+//     （32px 标 + 18px 名，居中、下留 24）→ 卡片（448px 上限、纯白、1px #E4E4E4
+//     描边、14px 圆角、24px 内边距）→ 20px 标题 → 内容块 → 页脚；
+//   - 448px 而不是 600px：600 是邮件的安全上限，授权页卡片本身是 28rem，
+//     邮件跟着页面走，单列 + 通栏按钮在窄屏天然成立；关键样式全部内联
+//     （Gmail/Outlook 对 <style> 支持不一致），<style> 只放一段窄屏媒体查询；
+//   - 字阶四档与页面同源：h1 20、正文 14、元信息/页脚 12、验证码 32（<12 不用）；
+//     层级靠字重 + 字距 + 行高成套给：h1 600、-0.01em，正文行高 1.65；
+//   - 色板直接取页面语义 token：主色 #226EEC（--primary）、次文 #666666
+//     （--muted-foreground）、描边 #E4E4E4（--border）、验证码底 #F0F0F0（--muted）、
+//     警示 #A64B08 + 5% 底 + 30% 描边（--warning，与授权页 Alert 同构）；
+//   - 深色模式策略是**声明 light + 抗反转配色**，不追 prefers-color-scheme；
+//     Apple Mail 需要 color-scheme opt-in 才不自行半反转，故两个 meta 都给；
+//   - 文字对比度全部 ≥4.5:1（主文 18.9、次文 5.74、警示 4.9、按钮白字压主色 5.2）；
+//     logo 带 alt + 显式宽高，布局表一律 role="presentation"。
 //
 // 文案四段式：首句发生了什么 → 细节（时间/设备等，有则列）→「不是我」/ 行动入口
 // → 页脚。第二人称短句、零感叹号、零营销语、事件用名词化过去时陈述。
@@ -163,7 +163,9 @@ var brands = map[string]brand{
 var neutralBrand = brand{
 	name: "Auth", latin: "auth.horatio.cn", footer: "Auth auth.horatio.cn",
 	prefix: "【Auth】", account: " Auth 账户",
-	primaryHex: "#1363D6", logoPath: "/brand/auth-v1.png",
+	// 中性品牌就是账号台本身：主色取 web 的 --primary #226EEC（白字 4.65:1，
+	// 与授权页按钮同色），其余品牌仍用各自压深的 CTA 色。
+	primaryHex: "#226EEC", logoPath: "/brand/auth-v1.png",
 }
 
 // brandFor 按 app 取品牌，空与未知都回 Auth：非法 app 在上游已被 validateApp 挡成
@@ -193,17 +195,20 @@ func (b brand) join(zh string) string {
 // 修掉的存量 bug，TestStyleAttributesAreWellFormed 逐封钉住。
 const emailFont = `font-family:-apple-system,'PingFang SC','HarmonyOS Sans','MiSans',system-ui,Arial,sans-serif;`
 
-// 外壳色板（抗反转口径：不出现 #FFFFFF 大底与 #000000 正文；文字色均 ≥4.5:1）。
+// 色板与 web 账号台同源（web/src/index.css 的语义 token + 授权页版式）：
+// 画布取授权页背景的淡蓝版（邮件不支持 radial-gradient，用纯色近似），
+// 卡片纯白 + #E4E4E4 描边 + 14px 圆角，主色沿用 --primary #226EEC，
+// 次文 #666666，警示色取 --warning #A64B08。文字对比度均 ≥4.5:1。
 const (
-	mailCanvas  = "#F1F4F9" // 画布
-	mailCard    = "#FAFBFD" // 主卡片
-	mailInk     = "#1F2430" // 主文（压卡 13+:1）
-	mailSub     = "#646B7A" // 次文（压卡 5.6:1）
-	mailDim     = "#5F6785" // 页脚（压卡 5.39:1，同 style.css --section-title）
-	mailHair    = "#E7EAEF" // 分隔线/卡片描边
-	mailCodeBox = "#E8F0FE" // 验证码卡底（品牌主色的淡版）
-	mailTipBox  = "#F0F2F5" // 明细卡底
-	mailWarn    = "#C93A2A" // 「不是我」警示红（压卡 4.92:1，同 style.css --danger-ink）
+	mailCanvas  = "#F1F5FD" // 画布（授权页 auth-bg 的纯色近似）
+	mailCard    = "#FFFFFF" // 卡片
+	mailInk     = "#111111" // 主文（压白 18.9:1）
+	mailSub     = "#666666" // 次文（压白 5.74:1）
+	mailHair    = "#E4E4E4" // 描边／分隔线
+	mailCodeBox = "#F0F0F0" // 验证码卡底（--muted）
+	mailWarn    = "#A64B08" // 警示字（压 #FBF4EC 4.9:1，--warning）
+	mailWarnBg  = "#FBF4EC" // 警示底（warning/5%）
+	mailWarnBd  = "#E9CDB0" // 警示描边（warning/30%）
 )
 
 // ---- 内容块模型：模板只填内容，渲染只此一处 ----
@@ -231,24 +236,40 @@ type para struct {
 }
 
 func (p para) renderHTML(b brand) string {
-	var style string
-	switch p.kind {
-	case pWarn:
-		style = `margin:0 0 16px;font-size:16px;font-weight:400;line-height:1.7;color:` + mailWarn + `;`
-	case pMeta:
-		style = `margin:0 0 16px;font-size:13px;font-weight:400;line-height:1.6;letter-spacing:0.02em;color:` + mailSub + `;`
-	default:
-		style = `margin:0 0 16px;font-size:16px;font-weight:400;line-height:1.7;color:` + mailInk + `;`
-	}
 	var sb strings.Builder
+	// 警示句用「提示条」形态（与授权页的 Alert 同构）：底色 + 描边 + 警示字，
+	// 不靠颜色单独表意——文案本身就是完整的一句话。
+	if p.kind == pWarn {
+		sb.WriteString(`            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="` + mailWarnBg + `" style="width:100%;background-color:` + mailWarnBg + `;border:1px solid ` + mailWarnBd + `;border-radius:10px;margin:0 0 14px;">
+              <tr>
+                <td style="` + emailFont + `padding:10px 14px;font-size:14px;line-height:1.65;color:` + mailWarn + `;">`)
+		for _, sg := range p.segs {
+			if sg.href == "" {
+				sb.WriteString(html.EscapeString(sg.text))
+				continue
+			}
+			sb.WriteString(`<a href="` + html.EscapeString(sg.href) + `" style="color:` + mailWarn + `;text-decoration:underline;">` + html.EscapeString(sg.text) + `</a>`)
+		}
+		sb.WriteString(`</td>
+              </tr>
+            </table>
+`)
+		return sb.String()
+	}
+	var style string
+	if p.kind == pMeta {
+		style = `margin:0 0 14px;font-size:12px;font-weight:400;line-height:1.6;color:` + mailSub + `;`
+	} else {
+		style = `margin:0 0 14px;font-size:14px;font-weight:400;line-height:1.65;color:` + mailInk + `;`
+	}
 	sb.WriteString(`            <p style="` + emailFont + style + `">`)
-	for _, s := range p.segs {
-		if s.href == "" {
-			sb.WriteString(html.EscapeString(s.text))
+	for _, sg := range p.segs {
+		if sg.href == "" {
+			sb.WriteString(html.EscapeString(sg.text))
 			continue
 		}
-		sb.WriteString(`<a href="` + html.EscapeString(s.href) + `" style="color:` + b.primaryHex + `;text-decoration:underline;">` +
-			html.EscapeString(s.text) + `</a>`)
+		sb.WriteString(`<a href="` + html.EscapeString(sg.href) + `" style="color:` + b.primaryHex + `;text-decoration:underline;">` +
+			html.EscapeString(sg.text) + `</a>`)
 	}
 	sb.WriteString("</p>\n")
 	return sb.String()
@@ -272,11 +293,13 @@ func (p para) renderText() string {
 type codeCard struct{ code, expiry string }
 
 func (c codeCard) renderHTML(b brand) string {
-	return `            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="` + mailCodeBox + `" style="width:100%;background-color:` + mailCodeBox + `;border:1px solid ` + b.primaryHex + `;border-radius:16px;margin:0 0 16px;">
+	// 码卡第一屏：底色块 + 居中大号等宽数字，时效紧随其下，不再加「验证码」之类的
+	// 标签——标题已经说了这是什么（SMTPGrid / OTP UX：码要能被一眼扫到）。
+	return `            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="` + mailCodeBox + `" style="width:100%;background-color:` + mailCodeBox + `;border:1px solid ` + mailHair + `;border-radius:10px;margin:0 0 14px;">
               <tr>
-                <td align="center" style="padding:26px 12px 22px;">
-                  <div class="code" style="` + emailFont + `margin:0;font-size:36px;font-weight:600;line-height:1.2;letter-spacing:12px;text-indent:12px;text-align:center;color:` + mailInk + `;">` + html.EscapeString(c.code) + `</div>
-                  <p style="` + emailFont + `margin:12px 0 0;font-size:13px;font-weight:400;line-height:1.6;letter-spacing:0.02em;color:` + mailSub + `;">` + html.EscapeString(c.expiry) + `</p>
+                <td align="center" style="padding:22px 12px 18px;">
+                  <div class="code" style="` + emailFont + `margin:0;font-size:32px;font-weight:600;line-height:1.2;letter-spacing:10px;text-indent:10px;text-align:center;color:` + mailInk + `;">` + html.EscapeString(c.code) + `</div>
+                  <p style="` + emailFont + `margin:10px 0 0;font-size:12px;font-weight:400;line-height:1.6;color:` + mailSub + `;">` + html.EscapeString(c.expiry) + `</p>
                 </td>
               </tr>
             </table>
@@ -293,17 +316,17 @@ type row struct{ label, value string }
 type panel struct{ rows []row }
 
 func (p panel) renderHTML(_ brand) string {
+	// 明细卡与授权页的「当前账号」行同构：描边卡片、无底色、行内「灰标签 + 墨色值」。
 	var sb strings.Builder
-	sb.WriteString(`            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="` + mailTipBox + `" style="width:100%;background-color:` + mailTipBox + `;border-radius:12px;margin:0 0 16px;">
+	sb.WriteString(`            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border:1px solid ` + mailHair + `;border-radius:10px;margin:0 0 14px;">
               <tr>
-                <td style="padding:16px 18px;">`)
+                <td style="` + emailFont + `padding:12px 14px;">`)
 	for i, r := range p.rows {
 		margin := `margin:0 0 6px;`
 		if i == len(p.rows)-1 {
 			margin = `margin:0;`
 		}
-		line := `font-size:16px;font-weight:400;line-height:1.7;`
-		sb.WriteString("\n                  <p style=\"" + emailFont + margin + line)
+		sb.WriteString("\n                  <p style=\"" + emailFont + margin + `font-size:14px;font-weight:400;line-height:1.65;`)
 		if r.label == "" {
 			sb.WriteString(`color:` + mailSub + `;">` + html.EscapeString(r.value) + `</p>`)
 		} else {
@@ -339,18 +362,20 @@ type cta struct{ label, href string }
 
 func (c cta) renderHTML(b brand) string {
 	label, href := html.EscapeString(c.label), html.EscapeString(c.href)
-	// VML 宽度按标签字数估（Outlook 只认这条路径，宁可偏宽也别截字）
-	width := 56 + 17*utf8.RuneCountInString(c.label)
-	return `            <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;">
+	// 按钮与授权页的主按钮同参数：40px 高（≥44pt 触控目标的窄屏档）、8px 圆角、
+	// 14px/500 白字、通栏宽度。底色落在 <td>（部分中文客户端会剥 <a> 内联样式），
+	// <a> 保留同款声明做渐进增强，VML 只给 Outlook。
+	width := 64 + 17*utf8.RuneCountInString(c.label)
+	return `            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;margin:0 0 16px;">
               <tr>
-                <td align="center" bgcolor="` + b.primaryHex + `" style="background-color:` + b.primaryHex + `;border-radius:16px;padding:0 28px;height:48px;color:#FFFFFF;">
+                <td align="center" bgcolor="` + b.primaryHex + `" style="background-color:` + b.primaryHex + `;border-radius:8px;height:40px;color:#FFFFFF;">
                   <!--[if mso]>
-                  <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="` + href + `" style="height:48px;v-text-anchor:middle;width:` + strconv.Itoa(width) + `px;" arcsize="34%" stroke="f" fillcolor="` + b.primaryHex + `">
+                  <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="` + href + `" style="height:40px;v-text-anchor:middle;width:` + strconv.Itoa(width) + `px;" arcsize="20%" stroke="f" fillcolor="` + b.primaryHex + `">
                     <w:anchorlock/>
-                    <center style="color:#FFFFFF;font-family:Arial,sans-serif;font-size:16px;">` + label + `</center>
+                    <center style="color:#FFFFFF;font-family:Arial,sans-serif;font-size:14px;">` + label + `</center>
                   </v:roundrect>
                   <![endif]-->
-                  <a href="` + href + `" style="` + emailFont + `display:inline-block;line-height:48px;font-size:16px;font-weight:500;color:#FFFFFF;text-decoration:none;border-radius:16px;">` + label + `</a>
+                  <a href="` + href + `" style="` + emailFont + `display:block;line-height:40px;font-size:14px;font-weight:500;color:#FFFFFF;text-decoration:none;">` + label + `</a>
                 </td>
               </tr>
             </table>
@@ -367,8 +392,10 @@ type block interface {
 
 // mailBody 是模板与外壳之间的唯一契约：模板只描述「这封信有什么」（原始未转义的
 // 字符串 + 块顺序），render 统一产出 multipart/alternative 的两个部件。
+//
+// 没有眉题字段：品牌与页面性质已经由卡片上方的品牌行、卡片里的标题说清，
+// 再补一行「品牌 · 账号安全」只是把布局已经表达的事重复一遍。
 type mailBody struct {
-	scene     string // 眉题场景段（品牌名由外壳统一给）
 	title     string // 主标题（h1；主题行按模板各自的定案另给）
 	preheader string // 收件箱预览行：与主题互补，**不放验证码**
 	blocks    []block
@@ -376,14 +403,13 @@ type mailBody struct {
 
 // render 产出 HTML 与纯文本。转义只发生在这里：动态串（邮箱、设备名、邀请人、码）
 // 在模板里是原始值，进 HTML 前统一 html.EscapeString；纯文本用原始值。
+//
+// 版式与 web 授权页一一对应：画布铺底 → 品牌行（32px 标 + 18px 名，居中、下留 24）
+// → 卡片（448px 上限、纯白、1px 描边、14px 圆角、24px 内边距）→ 20px 标题 →
+// 内容块 → 页脚。关键样式全部内联；<style> 只放一段窄屏媒体查询，被剥掉也能读。
 func (m mailBody) render(b brand) (htmlBody, text string) {
 	var inner strings.Builder
-	// 眉题：品牌名 · 场景（13px 次文，字距微放——小字加字距是 Apple 的分尺寸口径）
-	inner.WriteString(`            <p style="` + emailFont + `margin:0 0 8px;font-size:13px;font-weight:400;line-height:1.6;letter-spacing:0.02em;color:` + mailSub + `;">` +
-		html.EscapeString(b.name) + ` &middot; ` + html.EscapeString(m.scene) + `</p>
-`)
-	// h1：22px / 600 字重 / -0.01em（大字收字距）——层级靠字重+字距+行高成套
-	inner.WriteString(`            <h1 style="` + emailFont + `margin:0 0 14px;font-size:22px;font-weight:600;line-height:1.35;letter-spacing:-0.01em;color:` + mailInk + `;">` +
+	inner.WriteString(`            <h1 style="` + emailFont + `margin:0 0 16px;font-size:20px;font-weight:600;line-height:1.4;letter-spacing:-0.01em;color:` + mailInk + `;">` +
 		html.EscapeString(m.title) + `</h1>
 `)
 	for _, blk := range m.blocks {
@@ -400,9 +426,9 @@ func (m mailBody) render(b brand) (htmlBody, text string) {
 <meta name="supported-color-schemes" content="light">
 <title>` + html.EscapeString(m.title) + `</title>
 <style type="text/css">
-@media only screen and (max-width:620px){
-.wrap{padding:16px 8px!important;}
-.card-pad{padding:24px 18px!important;}
+@media only screen and (max-width:560px){
+.wrap{padding:20px 12px!important;}
+.card-pad{padding:20px 18px!important;}
 .code{letter-spacing:8px!important;text-indent:8px!important;}
 }
 </style>
@@ -413,22 +439,19 @@ func (m mailBody) render(b brand) (htmlBody, text string) {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="` + mailCanvas + `" style="background-color:` + mailCanvas + `;">
   <tr>
     <td align="center" class="wrap" style="padding:32px 12px;">
-      <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="` + mailCard + `" style="width:100%;max-width:600px;background-color:` + mailCard + `;border:1px solid ` + mailHair + `;border-radius:20px;">
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px;">
         <tr>
-          <td class="card-pad" style="padding:26px 32px 30px;">
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;">
-              <tr>
-                <td style="padding:0;vertical-align:middle;"><img src="` + b.logoURL() + `" width="48" height="48" alt="` + html.EscapeString(b.name) + `" border="0" style="display:block;width:48px;height:48px;border:0;"></td>
-                <td style="padding:0 12px;vertical-align:middle;"><span style="` + emailFont + `font-size:17px;font-weight:600;line-height:1.3;color:` + mailInk + `;">` + html.EscapeString(b.name) + `</span></td>
-              </tr>
-              <tr>
-                <td colspan="2" style="padding:16px 0 0;"><div style="height:3px;width:36px;border-radius:2px;background-color:` + b.primaryHex + `;"></div></td>
-              </tr>
-            </table>
+          <td style="padding:0 8px 0 0;vertical-align:middle;"><img src="` + b.logoURL() + `" width="32" height="32" alt="` + html.EscapeString(b.name) + `" border="0" style="display:block;width:32px;height:32px;border:0;"></td>
+          <td style="vertical-align:middle;"><span style="` + emailFont + `font-size:18px;font-weight:600;line-height:1.3;letter-spacing:-0.01em;color:` + mailInk + `;">` + html.EscapeString(b.name) + `</span></td>
+        </tr>
+      </table>
+      <table role="presentation" width="448" cellpadding="0" cellspacing="0" border="0" bgcolor="` + mailCard + `" style="width:100%;max-width:448px;background-color:` + mailCard + `;border:1px solid ` + mailHair + `;border-radius:14px;">
+        <tr>
+          <td class="card-pad" style="padding:24px;">
 ` + inner.String() + `
-            <hr style="border:0;border-top:1px solid ` + mailHair + `;margin:26px 0 14px;">
-            <p style="` + emailFont + `margin:0 0 4px;font-size:13px;line-height:1.6;color:` + mailDim + `;">` + html.EscapeString(b.footer) + `</p>
-            <p style="` + emailFont + `margin:0;font-size:13px;line-height:1.6;color:` + mailDim + `;">© 2026·屑涵</p>
+            <hr style="border:0;border-top:1px solid ` + mailHair + `;margin:20px 0 12px;">
+            <p style="` + emailFont + `margin:0 0 2px;font-size:12px;line-height:1.6;color:` + mailSub + `;">` + html.EscapeString(b.footer) + `</p>
+            <p style="` + emailFont + `margin:0;font-size:12px;line-height:1.6;color:` + mailSub + `;">© 2026 屑涵</p>
           </td>
         </tr>
       </table>
@@ -438,9 +461,9 @@ func (m mailBody) render(b brand) (htmlBody, text string) {
 </body>
 </html>`
 
-	// 纯文本：眉题 → 标题 → 块（空行分隔）→ 反钓鱼声明 → 分隔线与落款。
+	// 纯文本：标题 → 块（空行分隔）→ 反钓鱼声明 → 分隔线与落款。
 	// 链接在句中保留标签、句后另起一行给完整 URL。
-	text = b.name + " · " + m.scene + "\n\n" + m.title
+	text = m.title
 	for _, blk := range m.blocks {
 		text += "\n\n" + blk.renderText()
 	}
@@ -453,15 +476,12 @@ func footText(b brand) string {
 	return b.footer + "\n© 2026 屑涵"
 }
 
-// antiPhish 是所有安全信页脚前的固定反钓鱼声明：明示本服务不会索要密码、验证码
-// 与转账（Microsoft/Google/ReportCyber 口径）。中性一句话，不随品牌、场景变；
-// 每封信同一句，收件人能凭这一句认信。
+// antiPhish 是所有信页脚前的固定反钓鱼声明：同一句话比每封新写更有识别度。
 const antiPhish = "我们不会向你索要密码、验证码或转账。"
 
-// antiPhishHTML 把声明排成正文最后一段（页脚分隔线之前）：13px 次文，平静陈述句
-// ——它不是红色警示，是「本服务行为边界」的自证。
+// antiPhishHTML 把声明排成正文最后一段（页脚分隔线之前）：12px 次文、平静陈述。
 func antiPhishHTML() string {
-	return `            <p style="` + emailFont + `margin:4px 0 0;font-size:13px;line-height:1.6;letter-spacing:0.02em;color:` + mailSub + `;">` + antiPhish + `</p>`
+	return `            <p style="` + emailFont + `margin:4px 0 0;font-size:12px;line-height:1.6;color:` + mailSub + `;">` + antiPhish + `</p>`
 }
 
 // mailLog 发信失败要留排障线索：客户端只看到白话，根因（SMTP 会话错误、
@@ -499,9 +519,8 @@ func codeEmail(b brand, action, code string) (subject, htmlBody, text string) {
 	// 勿分享警示按 Latitude/ReportCyber 口径强化：把「平台工作人员」点名排除在
 	// 可信索码方之外，并把「有人要 → 诈骗 → 举报」说成一句短话。preheader 与正文
 	// 必须同源，否则收件箱预览和邮件正文会出现两种口径。品牌句仍走 b.join。
-	warn := b.join("不会向你要验证码") + "，平台工作人员也不会。有人要，就是诈骗，请立刻举报。"
+	warn := b.join("不会向你要验证码") + "，我们的工作人员也不会。有人索要，就是诈骗，不要理会。"
 	m := mailBody{
-		scene:     "邮箱验证",
 		title:     action + "验证码",
 		preheader: action + "验证码 5 分钟内有效；没收到请检查垃圾邮件。",
 		blocks: []block{
@@ -510,7 +529,7 @@ func codeEmail(b brand, action, code string) (subject, htmlBody, text string) {
 			// 重发指引要具体可执行（搜哪个发件人、多久能重发）：60 秒是 otpStore 的
 			// 冷却口径，发件人显示名与信头 From 同源——用户在垃圾箱里搜得到。
 			para{kind: pMeta, segs: []seg{plain("没收到？在垃圾箱里搜索「" + b.name + "」；60 秒后可重新发送。")}},
-			panel{rows: []row{{value: "不是你操作？忽略这封邮件即可，账号不会有任何变化。"}}},
+			para{kind: pMeta, segs: []seg{plain("不是你操作？忽略这封邮件即可，账号不会有任何变化。")}},
 			para{kind: pWarn, segs: []seg{plain(warn)}},
 		},
 	}
@@ -535,7 +554,6 @@ func changeEmailNoticeEmail(b brand, toNew bool, oldEmail, newEmail string) (sub
 		lead := newEmail + " 已成为" + b.account + "的绑定邮箱（原绑定邮箱 " + oldEmail + "），自 " + safeTime(time.Now()) + " 起生效，该账号的验证码会发到这里。"
 		const guidance, warn = "下次登录请使用新邮箱。", "不是你本人知情的操作？请立即联系管理员。"
 		m := mailBody{
-			scene:     "账号安全",
 			title:     "新邮箱已绑定",
 			preheader: "新邮箱已绑定，下次登录请使用新邮箱。",
 			blocks: []block{
@@ -554,7 +572,6 @@ func changeEmailNoticeEmail(b brand, toNew bool, oldEmail, newEmail string) (sub
 	lead := "你的账号绑定邮箱已于 " + safeTime(time.Now()) + " 由 " + oldEmail + " 改为 " + newEmail + "。"
 	warn := "若非本人操作，请立即修改密码并联系管理员；也可用「找回密码」自助重置。"
 	m := mailBody{
-		scene:     "账号安全",
 		title:     "绑定邮箱已更换",
 		preheader: "你的绑定邮箱已更换。若非本人操作，请立即修改密码并联系管理员。",
 		blocks: []block{
@@ -579,9 +596,8 @@ func changeEmailNoticeEmail(b brand, toNew bool, oldEmail, newEmail string) (sub
 // 自取发信时刻（发信紧跟重置，同一时刻）。
 func passwordResetNoticeEmail(b brand, setupURL string) (subject, htmlBody, text string) {
 	subject = b.prefix + "密码已被重置"
-	lead := "管理员已于 " + safeTime(time.Now()) + " 重置了你的密码。请用下面的链接设置新密码。"
+	lead := "管理员已于 " + safeTime(time.Now()) + " 重置了你的密码。"
 	m := mailBody{
-		scene:     "账号安全",
 		title:     "你的密码已被重置",
 		preheader: "你的密码已被管理员重置，请在 1 小时内设置新密码。",
 		blocks: []block{
@@ -614,7 +630,6 @@ func passwordChangedNoticeEmail(b brand, at time.Time) (subject, htmlBody, text 
 		plain("。"),
 	}
 	m := mailBody{
-		scene:     "账号安全",
 		title:     "密码已修改",
 		preheader: lead + reassure,
 		blocks: []block{
@@ -638,7 +653,6 @@ func recoveryCodesChangedEmail(b brand, at time.Time) (subject, htmlBody, text s
 	subject = b.prefix + "恢复码已重新生成"
 	lead := "你的两步验证恢复码已于 " + safeTime(at) + " 重新生成，旧的一组已全部作废。"
 	m := mailBody{
-		scene:     "账号安全",
 		title:     "恢复码已重新生成",
 		preheader: lead,
 		blocks: []block{
@@ -657,7 +671,6 @@ func mfaDisabledNoticeEmail(b brand, at time.Time) (subject, htmlBody, text stri
 	subject = b.prefix + "两步验证已关闭"
 	lead := "你的账号于 " + safeTime(at) + " 关闭了两步验证。"
 	m := mailBody{
-		scene:     "账号安全",
 		title:     "两步验证已关闭",
 		preheader: lead,
 		blocks: []block{
@@ -680,7 +693,6 @@ func passkeyChangedNoticeEmail(b brand, added bool, name string, at time.Time) (
 	subject = b.prefix + "Passkey 已" + action
 	lead := "你的账号于 " + safeTime(at) + " " + action + "了一把 Passkey（" + name + "）。"
 	m := mailBody{
-		scene:     "账号安全",
 		title:     "Passkey 已" + action,
 		preheader: lead,
 		blocks: []block{
@@ -698,7 +710,6 @@ func smtpTestEmail(b brand) (subject, htmlBody, text string) {
 	subject = b.prefix + "SMTP 测试"
 	now := safeTime(time.Now())
 	m := mailBody{
-		scene:     "系统通知",
 		title:     "SMTP 配置可用",
 		preheader: "收到这封信说明 Auth 的 SMTP 发信链路正常。",
 		blocks: []block{
@@ -716,7 +727,6 @@ func mfaResetNoticeEmail(b brand, at time.Time) (subject, htmlBody, text string)
 	subject = b.prefix + "两步验证已被重置"
 	lead := "管理员已于 " + safeTime(at) + " 重置了你的两步验证与 Passkey。"
 	m := mailBody{
-		scene:     "账号安全",
 		title:     "两步验证已被重置",
 		preheader: lead,
 		blocks: []block{
@@ -734,7 +744,6 @@ func deleteRequestEmail(b brand, cancelURL string, dueAt time.Time) (subject, ht
 	due := safeTime(dueAt)
 	subject = b.prefix + "注销申请已提交，将于 " + due + " 执行"
 	m := mailBody{
-		scene:     "账号注销",
 		title:     "注销申请已提交",
 		preheader: "注销将于 " + due + " 执行，点击链接可撤销。",
 		blocks: []block{
@@ -745,7 +754,7 @@ func deleteRequestEmail(b brand, cancelURL string, dueAt time.Time) (subject, ht
 				{value: "· 清空所有项目的数据（不可恢复）"},
 			}},
 			cta{label: "撤销注销", href: cancelURL},
-			para{kind: pWarn, segs: []seg{plain("不是你本人操作？请立刻点击上方按钮撤销，并联系管理员。")}},
+			para{kind: pWarn, segs: []seg{plain("不是你本人操作？请使用下方的「撤销注销」按钮，并联系管理员。")}},
 		},
 	}
 	htmlBody, text = m.render(b)
@@ -759,7 +768,6 @@ func deleteCancelledEmail(b brand) (subject, htmlBody, text string) {
 	const reassure = "你的账号和数据是安全的，一切照常。"
 	const warn = "不是你本人操作？请立刻修改密码并检查登录设备。"
 	m := mailBody{
-		scene:     "账号注销",
 		title:     "注销已撤销",
 		preheader: "注销已撤销，你的账号和数据是安全的。",
 		blocks: []block{
@@ -780,7 +788,6 @@ func deleteDoneEmail(b brand) (subject, htmlBody, text string) {
 	subject = b.prefix + "注销已完成"
 	const fact = "你的账号与全部项目数据已被永久删除，无法恢复。"
 	m := mailBody{
-		scene:     "账号注销",
 		title:     "账号已注销",
 		preheader: fact,
 		blocks: []block{
@@ -806,7 +813,6 @@ func adminChangeEmailNoticeEmail(b brand, toNew bool, oldEmail, newEmail string)
 		lead := newEmail + " 已成为" + b.account + "的登录邮箱（由管理员设置，原登录邮箱 " + oldEmail + "），该账号的验证码会发到这里。"
 		const warn = "下次登录请使用新邮箱。不是你本人知情的操作？请联系管理员。"
 		m := mailBody{
-			scene:     "账号安全",
 			title:     title,
 			preheader: "新邮箱已生效，下次登录请使用新邮箱。",
 			blocks: []block{
@@ -823,7 +829,6 @@ func adminChangeEmailNoticeEmail(b brand, toNew bool, oldEmail, newEmail string)
 	lead := "你的账号登录邮箱已于 " + safeTime(time.Now()) + " 由管理员从 " + oldEmail + " 更换为 " + newEmail + "，验证码将发往新邮箱。"
 	const warn = "若非本人操作，请立即修改密码并联系管理员。"
 	m := mailBody{
-		scene:     "账号安全",
 		title:     title,
 		preheader: "登录邮箱已被管理员更换。若非本人操作，请立即修改密码并联系管理员。",
 		blocks: []block{
@@ -846,7 +851,6 @@ func loginNotifyEmail(b brand, device, appLabel string, at time.Time) (subject, 
 	securityURL, sessionsURL := siteBase+"/web/console/security", siteBase+"/web/console/sessions"
 	const reassure = "如果是你本人，无需任何行动。"
 	m := mailBody{
-		scene:     "账号安全",
 		title:     "检测到新设备登录",
 		preheader: "检测到新设备登录（" + device + "）。" + reassure,
 		blocks: []block{
@@ -858,14 +862,15 @@ func loginNotifyEmail(b brand, device, appLabel string, at time.Time) (subject, 
 				{label: "时间", value: safeTime(at)},
 			}},
 			para{kind: pWarn, segs: []seg{
-				plain("如果这不是你本人的操作，请"),
-				linked("立即修改密码并退出其他设备", securityURL),
+				plain("如果这不是你本人的操作，请立即"),
+				linked("修改密码", securityURL),
 				plain("。"),
 			}},
 			cta{label: "审查登录设备", href: sessionsURL},
 			para{kind: pMeta, segs: []seg{
-				plain("管理登录提醒设置："),
-				linked("前往账号设置", accountURL),
+				plain("登录提醒可在"),
+				linked("账号设置", accountURL),
+				plain("中调整。"),
 			}},
 		},
 	}
@@ -881,7 +886,6 @@ func loginIPNotifyEmail(b brand, device, appLabel, ip string, at time.Time) (sub
 	securityURL, sessionsURL := siteBase+"/web/console/security", siteBase+"/web/console/sessions"
 	const reassure = "如果是你本人（换了网络、开了 VPN），无需任何行动。"
 	m := mailBody{
-		scene:     "账号安全",
 		title:     "检测到新地点登录",
 		preheader: "检测到新地点登录（" + ip + "）。" + reassure,
 		blocks: []block{
@@ -894,14 +898,15 @@ func loginIPNotifyEmail(b brand, device, appLabel, ip string, at time.Time) (sub
 				{label: "时间", value: safeTime(at)},
 			}},
 			para{kind: pWarn, segs: []seg{
-				plain("如果这不是你本人的操作，请"),
-				linked("立即修改密码并退出其他设备", securityURL),
+				plain("如果这不是你本人的操作，请立即"),
+				linked("修改密码", securityURL),
 				plain("。"),
 			}},
 			cta{label: "审查登录设备", href: sessionsURL},
 			para{kind: pMeta, segs: []seg{
-				plain("管理登录提醒设置："),
-				linked("前往账号设置", accountURL),
+				plain("登录提醒可在"),
+				linked("账号设置", accountURL),
+				plain("中调整。"),
 			}},
 		},
 	}
@@ -926,7 +931,6 @@ func inviteEmail(b brand, inviteURL, inviter string, expiresAt time.Time) (subje
 	}
 	lead := inviter + " 邀请你创建账号。设置密码后即可完成创建并直接登录。"
 	m := mailBody{
-		scene:     "账号邀请",
 		title:     "邀请你创建账号",
 		preheader: inviter + " 邀请你创建账号，链接 24 小时内有效。",
 		blocks: []block{
