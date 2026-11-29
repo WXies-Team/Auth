@@ -103,7 +103,7 @@ func (s *Service) OAuthBeginAuthorize(req OAuthAuthorizeRequest) (tx string, app
 // oauthScopes 是本服务**实际会授予**的字段清单，与 id_token/授权码里的内容一一对应。
 // 同意屏逐项列出（Google 同意屏口径），比一句「获得你的账号标识与邮箱」可信得多。
 var oauthScopes = []string{
-	"你的账号标识（uid）",
+	"你的账号标识（7 位数字 ID）",
 	"你的邮箱地址",
 }
 
@@ -540,7 +540,7 @@ func pkceS256(verifier string) string {
 // oauthScopeLabels 是 scope 标识到同意页文案的映射；只暴露 uid/email 两个字段，
 // 因为 token（JWT）里实际也只有这两个身份声明——同意页不承诺服务端不签发的东西。
 var oauthScopeLabels = map[string]string{
-	"uid":   "你的账号标识（uid）",
+	"uid":   "你的账号标识（7 位数字 ID）",
 	"email": "你的邮箱地址",
 }
 

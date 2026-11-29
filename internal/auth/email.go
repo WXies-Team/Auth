@@ -32,7 +32,7 @@ import (
 //     support.google.com/a/answer/81126）；
 //   - 移动端显示名约 20–25 字符截断（Brevo / Bento），品牌名 4–5 字远在安全线内；
 //   - 发件地址 support@horatio.cn 是**可回信地址**而非 no-reply（业界反例清单：
-//     no-reply 伤送达率与信任，Mailjet/Userpilot），页脚再声明「此邮件不可回复」。
+//     no-reply 伤送达率与信任，Mailjet/Userpilot）。
 //   - From 域 horatio.cn 与阿里 SMTP 账户同域 → SPF/DKIM/DMARC 对齐天然成立
 //     （Gmail sender guidelines：DMARC 要求 From 域与 SPF 或 DKIM 域对齐）。
 //
@@ -55,7 +55,7 @@ import (
 //     红警示句 → 反钓鱼声明；**零链接零 CTA**（见下）；
 //   - 安全信页脚前恒有反钓鱼声明 antiPhish（各信同句，Microsoft/Google/ReportCyber
 //     口径：同一句固定声明比每封新写更有识别度）；
-//   - 页脚：落款 + 此邮件不可回复 + ©。交易信无需退订链接（Gmail/Yahoo 对交易类
+//   - 页脚：落款 + ©。交易信无需退订链接（Gmail/Yahoo 对交易类
 //     豁免 one-click unsubscribe），正文不放营销位。
 //
 // # CTA 与链接（行为面）
@@ -428,7 +428,6 @@ func (m mailBody) render(b brand) (htmlBody, text string) {
 ` + inner.String() + `
             <hr style="border:0;border-top:1px solid ` + mailHair + `;margin:26px 0 14px;">
             <p style="` + emailFont + `margin:0 0 4px;font-size:13px;line-height:1.6;color:` + mailDim + `;">` + html.EscapeString(b.footer) + `</p>
-            <p style="` + emailFont + `margin:0 0 4px;font-size:13px;line-height:1.6;color:` + mailDim + `;">此邮件不可回复。</p>
             <p style="` + emailFont + `margin:0;font-size:13px;line-height:1.6;color:` + mailDim + `;">© 2026·屑涵</p>
           </td>
         </tr>
@@ -451,7 +450,7 @@ func (m mailBody) render(b brand) (htmlBody, text string) {
 
 // footText 是纯文本版页脚的落款段（render 拼在正文之后）。
 func footText(b brand) string {
-	return b.footer + "\n此邮件不可回复\n© 2026·屑涵"
+	return b.footer + "\n© 2026 屑涵"
 }
 
 // antiPhish 是所有安全信页脚前的固定反钓鱼声明：明示本服务不会索要密码、验证码

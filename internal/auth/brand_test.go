@@ -73,7 +73,7 @@ func TestBrandEmailStrings(t *testing.T) {
 			}
 		}
 		// 纯文本降级与 HTML 同源同要素（multipart/alternative 的 text/plain 部件）
-		for _, want := range []string{c.warning, c.footer, "123456", "此邮件不可回复"} {
+		for _, want := range []string{c.warning, c.footer, "123456", "© 2026 屑涵"} {
 			if !strings.Contains(text, want) {
 				t.Errorf("app=%q 纯文本版缺 %q", c.app, want)
 			}
@@ -166,7 +166,7 @@ func TestEmailShellStructure(t *testing.T) {
 					t.Errorf("app=%q 的%s含 %q", app, name, bad)
 				}
 			}
-			for _, want := range []string{`role="presentation"`, "此邮件不可回复"} {
+			for _, want := range []string{`role="presentation"`, "© 2026·屑涵"} {
 				if !strings.Contains(htmlBody, want) {
 					t.Errorf("app=%q 的%s缺 %q", app, name, want)
 				}
@@ -190,7 +190,7 @@ func TestEmailShellStructure(t *testing.T) {
 }
 
 // 全模板双形态抽查（W2 迁移完成的钉子）：每个模板每品牌都产出 subject/html/text
-// 三件套；HTML 带托管 logo 与落款、纯文本带落款与「此邮件不可回复」、两者都没有
+// 三件套；HTML 带托管 logo 与落款、纯文本带落款与 ©、两者都没有
 // 模板渲染错误标记或已废弃的 cid 引用。
 func TestAllEmailTemplatesRenderBothParts(t *testing.T) {
 	at := time.Unix(1761000000, 0)
@@ -233,7 +233,7 @@ func TestAllEmailTemplatesRenderBothParts(t *testing.T) {
 					t.Errorf("app=%q 的%s HTML 缺 %q", app, name, want)
 				}
 			}
-			for _, want := range []string{b.footer, "此邮件不可回复"} {
+			for _, want := range []string{b.footer, "© 2026 屑涵"} {
 				if !strings.Contains(text, want) {
 					t.Errorf("app=%q 的%s纯文本缺 %q", app, name, want)
 				}

@@ -110,7 +110,7 @@ func TestCodeEmailTemplateKeepsContract(t *testing.T) {
 	// 暗色口径改版（B8）：不再追 prefers-color-scheme，只留 color-scheme: light meta
 	//（抗客户端反转），故断言从 prefers-color-scheme 收窄为 color-scheme。
 	for _, want := range []string{"123456", "5 分钟内有效", "color-scheme",
-		"role=\"presentation\"", "max-width:600px", "继续注册", "此邮件不可回复",
+		"role=\"presentation\"", "max-width:600px", "继续注册", "© 2026·屑涵",
 		"font-size:22px", "font-size:16px", "font-size:36px", "font-size:13px"} {
 		if !strings.Contains(html, want) {
 			t.Errorf("正文缺 %q", want)

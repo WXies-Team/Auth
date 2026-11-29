@@ -1,6 +1,6 @@
 # Horatio 统一账号服务
 
-`auth.horatio.cn` 后端：Go + MySQL 的邮箱账号服务，为热量日记、记账等应用提供
+`auth.horatio.cn` 后端：Go + MySQL 的邮箱账号服务，为热量日记、开支日记、奇奇岛护照、屑涵短链提供
 注册 / 登录（密码与邮箱验证码）/ 找回密码 / 修改密码 / 修改邮箱 / 注销与 JWT
 会话签发。与两个日记服务自带的 `/auth/*` 端点**一一对应、JSON 字段完全一致**，
 客户端切换只需改 base URL 并在登录请求加 `app` 字段。
@@ -10,7 +10,7 @@
 | 端点 | 说明 |
 |---|---|
 | `POST /auth/register` | 注册（验证码必填，注册即登录） |
-| `POST /auth/send-code` | 发注册 / 找回密码 / 登录 / 登录两步验证验证码（purpose 白名单四值，可选 `app` 决定邮件品牌，缺省 = Auth） |
+| `POST /auth/send-code` | 发注册 / 找回密码 / 登录 / 登录两步验证验证码（purpose 白名单五值 register / reset / login / login_2fa / delete，可选 `app` 决定邮件品牌，缺省 = Auth） |
 | `POST /auth/reset-password` | 验证码找回密码 |
 | `POST /auth/login` | 密码登录 |
 | `POST /auth/login-code` | 邮箱验证码登录 |
@@ -58,7 +58,7 @@ Web 端点（**全部新增路径，老端点形状不变**；写操作需 `X-CS
 | `POST /web/login/email-code` | 邮箱验证码登录（不叠两步验证） |
 | `POST /web/login/totp` | 两步验证第二步：`{loginToken}` + TOTP 码 / 恢复码 / 邮箱验证码（`emailCode`，可选）→ `{token,email}` |
 | `POST /web/session` | 当前身份：`{uid,email,role,csrfToken,totpEnabled,passkeyCount,passwordSet,isRoot}`（`isRoot` 与后端 `RootUID` 同源，UI 不再硬编码 uid） |
-| `POST /web/session/refresh` | 轮换本会话 token（cookie 会话；旧 token 保留 60 秒宽限窗，窗外出现即判重放并吊销整个轮换家族） |
+| `POST /web/session/refresh` | 轮换本会话 token（cookie 会话；旧 token 保留 30 秒宽限窗，窗外出现即判重放并吊销整个轮换家族） |
 | `POST /web/reauth` | 重新验证（密码 / TOTP 码 / 恢复码），刷 2 小时强认证窗（敏感操作成功即滑动续期） |
 | `POST /web/logout` | 登出本行会话，回 `Clear-Site-Data` 并清 cookie |
 | `POST /webauthn/register/options`、`/finish` | Passkey 注册仪式（finish 需 2 小时内强认证） |
@@ -89,7 +89,7 @@ Web 端点（**全部新增路径，老端点形状不变**；写操作需 `X-CS
 `/admin/*` 只收 cookie、逐请求现查角色、要求已绑 MFA 且 2 小时内强认证过。
 Bearer（日记 App）照旧走 `/auth/*`，三条凭据路互不串用。
 
-登录 / 注册 / 验证码登录的请求体带 `app`（`CalorieDiary` / `ExpenseDiary` 白名单），
+登录 / 注册 / 验证码登录的请求体带 `app`（`CalorieDiary` / `ExpenseDiary` / `EPassportForMikey` / `Shortener` 白名单），
 作为 JWT 的 aud——下游服务只接受为自己应用签发的 token。`send-code` 的 `app` 可选、
 只决定这封验证码邮件的品牌（不进 token）：不传即中性品牌 Auth，传了必须在白名单。
 
@@ -145,7 +145,7 @@ ci/build-server.sh    # 测试 + 打包 dist/server.tar（CI 部署用的同一�
 
 **会话寿命**：所有会话有服务端强制的 90 天绝对到期（`expiresAt`）；web 会话另有
 7 天空闲闸（`idleExpiresAt`）。改密/找回密码/封禁/踢人当场吊销对应会话；旧 token
-在 `/web/session/refresh` 轮换后只保留 60 秒宽限窗，窗外重用会吊销整个家族。
+在 `/web/session/refresh` 轮换后只保留 30 秒宽限窗，窗外重用会吊销整个家族。
 
 ## 部署
 
