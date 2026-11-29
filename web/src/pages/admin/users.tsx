@@ -4,7 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import {
   Ban,
-  CheckSquare,
+  SquareCheck,
   UserCheck,
   KeyRound,
   Loader2,
@@ -208,7 +208,7 @@ export default function AdminUsersPage() {
 
           {selected.size > 0 && (
             <div className="bg-muted flex flex-wrap items-center gap-2 rounded-lg px-3 py-2">
-              <CheckSquare className="size-4" />
+              <SquareCheck className="size-4" />
               <span className="text-sm">已选 {selected.size} 人</span>
               <div className="flex-1" />
               <Button

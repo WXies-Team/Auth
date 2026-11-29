@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { CircleCheck, Database, Fingerprint, Mail, Monitor, Users, CircleX } from 'lucide-react'
+import { CircleCheck, CircleX, Database, Fingerprint, Mail, Monitor, ShieldCheck, Users } from 'lucide-react'
 import { api } from '@/lib/api'
 import type { SystemStatus } from '@/lib/types'
 import { relativeTime } from '@/lib/format'
@@ -48,7 +48,7 @@ export default function AdminSystemPage() {
             <StatCard label="账号" value={data.counts.users} icon={Users} />
             <StatCard label="活跃会话" value={data.counts.sessions} icon={Monitor} />
             <StatCard label="Passkey" value={data.counts.passkeys} icon={Fingerprint} />
-            <StatCard label="两步验证" value={data.counts.totp} icon={CircleCheck} />
+            <StatCard label="两步验证" value={data.counts.totp} icon={ShieldCheck} />
           </div>
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

@@ -2,7 +2,7 @@ import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
-import { Loader2, MailWarning } from 'lucide-react'
+import { Loader2, Link2Off } from 'lucide-react'
 import { api } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
 import type { InviteInfo } from '@/lib/types'
@@ -94,7 +94,7 @@ export default function InvitePage() {
           ) : info.error ? (
             <div className="space-y-3">
               <Alert variant="destructive">
-                <MailWarning className="size-4" />
+                <Link2Off className="size-4" />
                 <AlertDescription>{info.error.message}</AlertDescription>
               </Alert>
               <Button variant="outline" className="w-full" onClick={() => navigate('/web/login')}>

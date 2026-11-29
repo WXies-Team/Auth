@@ -16,8 +16,7 @@ import {
   Moon,
   ScrollText,
   Search,
-  Settings,
-  Shield,
+  CircleUserRound,
   ShieldAlert,
   ShieldCheck,
   SlidersHorizontal,
@@ -56,7 +55,7 @@ const userNav: NavItem[] = [
   { to: '/web/console/security', labelKey: 'nav.security', icon: ShieldCheck },
   { to: '/web/console/connections', labelKey: 'nav.connections', icon: AppWindow },
   { to: '/web/console/activity', labelKey: 'nav.activity', icon: Activity },
-  { to: '/web/console/account', labelKey: 'nav.account', icon: Settings },
+  { to: '/web/console/account', labelKey: 'nav.account', icon: CircleUserRound },
 ]
 
 const adminNav: NavItem[] = [
@@ -227,7 +226,7 @@ function SidebarBody({ onSelect }: { onSelect?: (to: string) => void }) {
               }
               className="text-muted-foreground hover:bg-sidebar-accent hover:text-foreground flex items-center gap-2 rounded-md px-2.5 py-2 text-sm font-medium"
             >
-              <Shield className="size-4" /> {t('nav.adminConsole')}
+              <ShieldCheck className="size-4" /> {t('nav.adminConsole')}
               {!session?.totpEnabled && (session?.passkeyCount ?? 0) === 0 && (
                 <span className="rounded bg-warning/15 px-1.5 py-0.5 text-xs font-medium text-warning">
                   待绑定 MFA
@@ -317,7 +316,7 @@ function AccountMenu() {
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <Link to="/web/console/account">
-            <Settings /> 账号设置
+            <CircleUserRound /> 账号设置
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>

@@ -139,7 +139,7 @@ export default function AccountPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
+          <div className={cn('grid grid-cols-1 items-start gap-4', !image && 'sm:grid-cols-2')}>
             <div className="space-y-2">
               <Label htmlFor="nickname">昵称</Label>
               <Input
@@ -150,13 +150,10 @@ export default function AccountPage() {
                 placeholder="留空则显示邮箱前缀"
               />
             </div>
-            {/* 底色只服务于「没有图片时的首字头像」：上传图之后不显示选择器，
-                否则会让人以为它会叠加在图片上。移除图片后自动回到这里。 */}
-            <div className="space-y-2">
-              <Label>头像底色</Label>
-              {image ? (
-                <p className="text-muted-foreground text-xs leading-5">已使用上传的头像，底色只在没有图片时生效。</p>
-              ) : (
+            {/* 底色只是「没有头像时」的首字占位底色：有照片时这组控件没有任何作用，收起来。 */}
+            {!image && (
+              <div className="space-y-2">
+                <Label>头像底色</Label>
                 <div className="flex flex-wrap gap-2">
                   {PALETTE.map((hex, i) => (
                     <button
@@ -173,8 +170,8 @@ export default function AccountPage() {
                     />
                   ))}
                 </div>
-              )}
-            </div>
+              </div>
+            )}
           </div>
 
           <div className="flex items-center gap-2">
