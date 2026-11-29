@@ -92,7 +92,7 @@ func TestLoginNotifyEmailTemplate(t *testing.T) {
 		for _, want := range []string{
 			"检测到新设备登录", device, project, "2026-10-21 09:30",
 			siteBase + "/web/console/security", siteBase + "/web/console/sessions",
-			accountURL, b.footer,
+			accountURL,
 		} {
 			if !strings.Contains(htmlBody, want) {
 				t.Errorf("app=%q HTML 缺 %q", app, want)

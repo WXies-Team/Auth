@@ -8,24 +8,18 @@ import (
 
 // 品牌注册表的取值：每个接入项目各回各的串；缺省与未知一律中性品牌 Auth。
 func TestBrandForSelection(t *testing.T) {
-	cases := []struct{ app, name, prefix, footer string }{
-		{"CalorieDiary", "热量日记", "【热量日记】", "热量日记 CalorieDiary"},
-		{"ExpenseDiary", "开支日记", "【开支日记】", "开支日记 ExpenseDiary"},
-		{"EPassportForMikey", "奇奇岛护照", "【奇奇岛护照】", "奇奇岛护照 EPassportForMikey"},
-		{"Shortener", "屑涵短链", "【屑涵短链】", "屑涵短链 Shortener"},
-		{"", "Auth", "【Auth】", "Auth auth.horatio.cn"},
-		{"evil-app", "Auth", "【Auth】", "Auth auth.horatio.cn"},
+	cases := []struct{ app, name, prefix string }{
+		{"CalorieDiary", "热量日记", "【热量日记】"},
+		{"ExpenseDiary", "开支日记", "【开支日记】"},
+		{"EPassportForMikey", "奇奇岛护照", "【奇奇岛护照】"},
+		{"Shortener", "屑涵短链", "【屑涵短链】"},
+		{"", "Auth", "【Auth】"},
+		{"evil-app", "Auth", "【Auth】"},
 	}
 	for _, c := range cases {
 		b := brandFor(c.app)
-		if b.name != c.name || b.prefix != c.prefix || b.footer != c.footer {
-			t.Errorf("brandFor(%q) = %+v，应为 name=%q prefix=%q footer=%q",
-				c.app, b, c.name, c.prefix, c.footer)
-		}
-		// 落款恒为「name + 空格 + latin」：改名只改一处，四个串不会各漂各的
-		if b.footer != b.name+" "+b.latin {
-			t.Errorf("%q 的落款应为 name 与 latin 用空格相连，得到 %q（name=%q latin=%q）",
-				c.app, b.footer, b.name, b.latin)
+		if b.name != c.name || b.prefix != c.prefix {
+			t.Errorf("brandFor(%q) = %+v，应为 name=%q prefix=%q", c.app, b, c.name, c.prefix)
 		}
 	}
 
@@ -45,20 +39,17 @@ func TestBrandForSelection(t *testing.T) {
 // 警示句按业界对标强化为「品牌句 + 无人索码句」（见 codeEmail），品牌可变部分走 b.join。
 func TestBrandEmailStrings(t *testing.T) {
 	cases := []struct {
-		app, subject, header, warning, footer, genitive string
+		app, subject, warning, genitive string
 	}{
-		{"CalorieDiary",
-			"【热量日记】注册验证码", "热量日记 ",
+		{"CalorieDiary", "【热量日记】注册验证码",
 			"热量日记不会向你要验证码，我们的工作人员也不会。有人索要，就是诈骗，不要理会。",
-			"热量日记 CalorieDiary", "已成为热量日记账号的绑定邮箱"},
-		{"ExpenseDiary",
-			"【开支日记】注册验证码", "开支日记 ",
+			"已成为热量日记账号的绑定邮箱"},
+		{"ExpenseDiary", "【开支日记】注册验证码",
 			"开支日记不会向你要验证码，我们的工作人员也不会。有人索要，就是诈骗，不要理会。",
-			"开支日记 ExpenseDiary", "已成为开支日记账号的绑定邮箱"},
-		{"",
-			"【Auth】注册验证码", "Auth ",
+			"已成为开支日记账号的绑定邮箱"},
+		{"", "【Auth】注册验证码",
 			"Auth 不会向你要验证码，我们的工作人员也不会。有人索要，就是诈骗，不要理会。",
-			"Auth auth.horatio.cn", "已成为 Auth 账户的绑定邮箱"},
+			"已成为 Auth 账户的绑定邮箱"},
 	}
 	for _, c := range cases {
 		b := brandFor(c.app)
@@ -67,13 +58,13 @@ func TestBrandEmailStrings(t *testing.T) {
 		if subject != c.subject {
 			t.Errorf("app=%q 主题应为 %q，得到 %q", c.app, c.subject, subject)
 		}
-		for _, want := range []string{c.header, c.warning, c.footer, "123456", "5 分钟内有效"} {
+		for _, want := range []string{c.warning, "123456", "5 分钟内有效"} {
 			if !strings.Contains(body, want) {
 				t.Errorf("app=%q 正文缺 %q", c.app, want)
 			}
 		}
 		// 纯文本降级与 HTML 同源同要素（multipart/alternative 的 text/plain 部件）
-		for _, want := range []string{c.warning, c.footer, "123456", "© 2026 屑涵"} {
+		for _, want := range []string{c.warning, "123456"} {
 			if !strings.Contains(text, want) {
 				t.Errorf("app=%q 纯文本版缺 %q", c.app, want)
 			}
@@ -90,9 +81,6 @@ func TestBrandEmailStrings(t *testing.T) {
 		oldSubject, _, _ := changeEmailNoticeEmail(b, false, "old@example.com", "new@example.com")
 		if want := b.prefix + "绑定邮箱已更换"; oldSubject != want {
 			t.Errorf("app=%q 旧邮箱信主题应为 %q，得到 %q", c.app, want, oldSubject)
-		}
-		if !strings.Contains(newBody, b.footer) {
-			t.Errorf("app=%q 通知信缺落款 %q", c.app, b.footer)
 		}
 	}
 }
@@ -166,7 +154,7 @@ func TestEmailShellStructure(t *testing.T) {
 					t.Errorf("app=%q 的%s含 %q", app, name, bad)
 				}
 			}
-			for _, want := range []string{`role="presentation"`, "© 2026 屑涵"} {
+			for _, want := range []string{`role="presentation"`} {
 				if !strings.Contains(htmlBody, want) {
 					t.Errorf("app=%q 的%s缺 %q", app, name, want)
 				}
@@ -228,15 +216,16 @@ func TestAllEmailTemplatesRenderBothParts(t *testing.T) {
 			if htmlBody == "" || text == "" {
 				t.Fatalf("app=%q 的%s缺 HTML 或纯文本版本", app, name)
 			}
-			for _, want := range []string{b.logoURL(), b.footer, `role="presentation"`} {
+			for _, want := range []string{b.logoURL(), `role="presentation"`} {
 				if !strings.Contains(htmlBody, want) {
 					t.Errorf("app=%q 的%s HTML 缺 %q", app, name, want)
 				}
 			}
-			for _, want := range []string{b.footer, "© 2026 屑涵"} {
-				if !strings.Contains(text, want) {
-					t.Errorf("app=%q 的%s纯文本缺 %q", app, name, want)
-				}
+			if !strings.Contains(text, antiPhish) {
+				t.Errorf("app=%q 的%s纯文本缺反钓鱼声明", app, name)
+			}
+			if strings.Contains(text, "屑涵") || strings.Contains(htmlBody, "屑涵") {
+				t.Errorf("app=%q 的%s仍带页脚落款/版权", app, name)
 			}
 			for _, bad := range []string{"%!", "cid:"} {
 				if strings.Contains(htmlBody, bad) {

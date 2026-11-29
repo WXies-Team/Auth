@@ -55,8 +55,8 @@ import (
 //     警示句 → 反钓鱼声明；**零链接零 CTA**（见下）；
 //   - 安全信页脚前恒有反钓鱼声明 antiPhish（各信同句，Microsoft/Google/ReportCyber
 //     口径：同一句固定声明比每封新写更有识别度）；
-//   - 页脚：落款 + ©。交易信无需退订链接（Gmail/Yahoo 对交易类
-//     豁免 one-click unsubscribe），正文不放营销位。
+//   - 页脚：只有固定反钓鱼声明，不再有落款与版权行——品牌名已在卡片上方，
+//     文末再署一次是重复；交易信也无需退订链接（Gmail/Yahoo 对交易类豁免）。
 //
 // # CTA 与链接（行为面）
 //
@@ -105,9 +105,7 @@ const accountURL = siteBase + "/web/console/account"
 
 // brand 是一个品牌的全部可换串：外壳共用，换品牌就是换这几个字段。
 type brand struct {
-	name   string // 品牌名：眉题、警示句、发件人显示名（热量日记 / 开支日记 / Auth）
-	latin  string // 落款第二段：App 拉丁名或域名（CalorieDiary / ExpenseDiary / auth.horatio.cn）
-	footer string // 落款整串，形如「<name> <latin>」
+	name   string // 品牌名：警示句、发件人显示名（热量日记 / 开支日记 / Auth）
 	prefix string // 主题前缀，如 「【热量日记】」
 	// account 是改绑通知里的属格串。中文品牌直接相接（热量日记账号）；中性品牌按
 	// 作者定案用「账户」且拉丁名前留一个空格（" Auth 账户"）——中英混排的空格只在这里
@@ -133,25 +131,25 @@ func (b brand) logoURL() string { return siteBase + b.logoPath }
 // brands 品牌注册表：键与 JWT aud 白名单（allowedApps）同集，两处一起加。
 var brands = map[string]brand{
 	"CalorieDiary": {
-		name: "热量日记", latin: "CalorieDiary", footer: "热量日记 CalorieDiary",
+		name:   "热量日记",
 		prefix: "【热量日记】", account: "热量日记账号",
 		primaryHex: "#1363D6", logoPath: "/brand/CalorieDiary-v1.png",
 	},
 	"ExpenseDiary": {
-		name: "开支日记", latin: "ExpenseDiary", footer: "开支日记 ExpenseDiary",
+		name:   "开支日记",
 		prefix: "【开支日记】", account: "开支日记账号",
 		primaryHex: "#1363D6", logoPath: "/brand/ExpenseDiary-v1.png",
 	},
 	// 两个外部项目（2026-11 接入 OAuth）：展示名按各自 README/站内名
 	//（奇奇岛护照 README 标题是「奇奇岛电子护照」，站内页头与后台标题用「奇奇岛护照」）。
 	"EPassportForMikey": {
-		name: "奇奇岛护照", latin: "EPassportForMikey", footer: "奇奇岛护照 EPassportForMikey",
+		name:   "奇奇岛护照",
 		prefix: "【奇奇岛护照】", account: "奇奇岛护照账号",
 		primaryHex: "#1363D6", logoPath: "/brand/EPassportForMikey-v1.png",
 		iconPath: "/brand/EPassportForMikey-favicon.png",
 	},
 	"Shortener": {
-		name: "屑涵短链", latin: "Shortener", footer: "屑涵短链 Shortener",
+		name:   "屑涵短链",
 		prefix: "【屑涵短链】", account: "屑涵短链账号",
 		primaryHex: "#1363D6", logoPath: "/brand/Shortener-v1.png",
 		iconPath: "/brand/Shortener-favicon.svg",
@@ -161,7 +159,7 @@ var brands = map[string]brand{
 // neutralBrand 是缺省品牌 Auth：SendCodeRequest.app 没给（web 账号台口径）与所有
 // 拿不到 app 的发信场合都用它。
 var neutralBrand = brand{
-	name: "Auth", latin: "auth.horatio.cn", footer: "Auth auth.horatio.cn",
+	name:   "Auth",
 	prefix: "【Auth】", account: " Auth 账户",
 	// 中性品牌就是账号台本身：主色取 web 的 --primary #226EEC（白字 4.65:1，
 	// 与授权页按钮同色），其余品牌仍用各自压深的 CTA 色。
@@ -449,9 +447,6 @@ func (m mailBody) render(b brand) (htmlBody, text string) {
         <tr>
           <td class="card-pad" style="padding:24px;">
 ` + inner.String() + `
-            <hr style="border:0;border-top:1px solid ` + mailHair + `;margin:20px 0 12px;">
-            <p style="` + emailFont + `margin:0 0 2px;font-size:12px;line-height:1.6;color:` + mailSub + `;">` + html.EscapeString(b.footer) + `</p>
-            <p style="` + emailFont + `margin:0;font-size:12px;line-height:1.6;color:` + mailSub + `;">© 2026 屑涵</p>
           </td>
         </tr>
       </table>
@@ -467,13 +462,8 @@ func (m mailBody) render(b brand) (htmlBody, text string) {
 	for _, blk := range m.blocks {
 		text += "\n\n" + blk.renderText()
 	}
-	text += "\n\n" + antiPhish + "\n\n——\n" + footText(b)
+	text += "\n\n" + antiPhish
 	return htmlBody, text
-}
-
-// footText 是纯文本版页脚的落款段（render 拼在正文之后）。
-func footText(b brand) string {
-	return b.footer + "\n© 2026 屑涵"
 }
 
 // antiPhish 是所有信页脚前的固定反钓鱼声明：同一句话比每封新写更有识别度。
