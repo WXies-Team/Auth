@@ -58,7 +58,7 @@ function AppBadge({ icon, name }: { icon?: string; name: string }) {
         alt=""
         width={44}
         height={44}
-        className="size-11 shrink-0 rounded-xl"
+        className="mark-shadow size-11 shrink-0 rounded-xl"
         onError={() => setFailed(true)}
       />
     )
