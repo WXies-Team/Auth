@@ -168,7 +168,7 @@ function Brand({ onSelect }: { onSelect?: (to: string) => void }) {
       }
       className="flex items-center gap-2 px-3 py-1"
     >
-      <img src="/favicon.svg?v=2" alt="" className="size-7" />
+      <img src="/favicon.svg?v=2" alt="" className="mark-shadow size-7" />
       <span className="text-base font-semibold tracking-tight">Auth</span>
     </Link>
   )
@@ -496,7 +496,7 @@ export function BootSplash() {
   return (
     <div className="boot-splash bg-background flex min-h-dvh flex-col items-center justify-center gap-3">
       <div className="flex items-center gap-2">
-        <img src="/favicon.svg?v=2" alt="" className="size-8" />
+        <img src="/favicon.svg?v=2" alt="" className="mark-shadow size-8" />
         <span className="text-lg font-semibold tracking-tight">Auth</span>
       </div>
       <span className="bg-muted relative h-0.5 w-24 overflow-hidden rounded-full">
@@ -600,7 +600,7 @@ export function AuthLayout({ children, wide = false }: { children: React.ReactNo
       {children ? (
         <div className="page-enter flex w-full flex-col items-center">
           <div className="mb-6 flex items-center gap-2">
-            <img src="/favicon.svg?v=2" alt="" className="size-8" />
+            <img src="/favicon.svg?v=2" alt="" className="mark-shadow size-8" />
             <span className="text-lg font-semibold tracking-tight">Auth</span>
           </div>
           {/* 同意屏内容更多，桌面放宽到 28rem；登录/注册仍用 24rem。 */}

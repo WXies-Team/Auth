@@ -13,6 +13,7 @@ import playwright from '../web/node_modules/playwright/index.js'
 const { chromium } = playwright
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { execFileSync } from 'node:child_process'
 import { dirname, join } from 'node:path'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -74,6 +75,10 @@ for (const [name, kind, src] of jobs) {
   console.log('写入', join('internal/ui/static/brand', name))
 }
 await browser.close()
+
+// 邮件里展示的品牌标记补一层柔和外阴影（白色底与浅色卡片会融在一起）。
+// 站点 favicon / 启动图标不套这层：平台会自己加阴影，烘进去会双重化。
+execFileSync('python3', [join(root, 'scripts/add-shadow.py'), outDir], { stdio: 'inherit' })
 
 writeFileSync(join(outDir, 'EPassportForMikey-favicon.png'), readFileSync(passport))
 console.log('复制 EPassportForMikey/resource/images/favicon/favicon.png → /brand/EPassportForMikey-favicon.png')
