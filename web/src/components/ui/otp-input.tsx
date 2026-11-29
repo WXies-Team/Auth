@@ -52,7 +52,7 @@ export function OtpInput({
         inputMode={numeric ? 'numeric' : 'text'}
         autoComplete="one-time-code"
         maxLength={length}
-        className={cn('h-11 text-center font-mono text-base', className)}
+        className={cn('h-10 text-center font-mono text-base sm:h-9', className)}
         {...props}
       />
     )
@@ -64,7 +64,7 @@ export function OtpInput({
   return (
     <div
       className={cn(
-        'border-input bg-background focus-within:border-ring focus-within:ring-ring/50 relative flex h-11 w-full min-w-0 items-stretch gap-1 rounded-md border p-1 shadow-xs transition-[color,box-shadow] focus-within:ring-[3px]',
+        'border-input bg-background focus-within:border-ring focus-within:ring-ring/50 relative flex h-10 w-full min-w-0 items-stretch gap-1 rounded-md border p-1 shadow-xs transition-[color,box-shadow] focus-within:ring-[3px] sm:h-9',
         className,
       )}
       onClick={() => inputRef.current?.focus()}

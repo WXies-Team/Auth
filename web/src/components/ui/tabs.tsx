@@ -9,7 +9,7 @@ export function Tabs({ className, ...props }: React.ComponentProps<typeof TabsPr
 export function TabsList({ className, ...props }: React.ComponentProps<typeof TabsPrimitive.List>) {
   return (
     <TabsPrimitive.List
-      className={cn('bg-muted text-muted-foreground inline-flex h-9 w-fit items-center justify-center rounded-lg p-1', className)}
+      className={cn('bg-muted text-muted-foreground inline-flex h-10 w-fit items-center justify-center rounded-lg p-1 sm:h-9', className)}
       {...props}
     />
   )

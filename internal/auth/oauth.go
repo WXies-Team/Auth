@@ -111,7 +111,7 @@ type OAuthView struct {
 	Tx           string
 	App          string
 	AppName      string
-	Icon         string // 应用图标的站内路径（/brand/<App>-v1.png）；未登记品牌时为空
+	Icon         string // 应用图标的站内路径（/brand/<App>-icon.svg）；未登记品牌时为空
 	RedirectHost string
 	Email        string
 	Scopes       []string

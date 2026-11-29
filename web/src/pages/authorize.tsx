@@ -48,7 +48,7 @@ function appReturn(search: string): { origin: string; host: string } | null {
   }
 }
 
-// 应用图标用品牌登记表里的站内图标（/brand/<App>-v1.png），加载失败再退回首字方块。
+// 应用图标用品牌登记表里的站内图标（/brand/<App>-icon.svg），加载失败再退回首字方块。
 function AppBadge({ icon, name }: { icon?: string; name: string }) {
   const [failed, setFailed] = React.useState(false)
   if (icon && !failed) {

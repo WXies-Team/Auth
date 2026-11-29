@@ -80,7 +80,7 @@ export default function SetupPasswordPage() {
                   <Skeleton className="h-10 w-full" />
                 </div>
               ))}
-              <Skeleton className="h-9 w-full" />
+              <Skeleton className="h-10 w-full sm:h-9" />
               <Skeleton className="mx-auto h-3 w-2/3" />
             </div>
           ) : info.error ? (

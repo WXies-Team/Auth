@@ -45,7 +45,7 @@ export default function AdminAIPage() {
               <option value="30">近 30 天</option>
               <option value="90">近 90 天</option>
             </Select>
-            <Button variant="outline" size="sm" onClick={() => setQuotaOpen(true)}>
+            <Button variant="outline" onClick={() => setQuotaOpen(true)}>
               <Settings2 /> 编辑限额
             </Button>
           </>

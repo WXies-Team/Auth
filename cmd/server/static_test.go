@@ -56,17 +56,19 @@ func TestStaticAssetsServed(t *testing.T) {
 }
 
 // 品牌邮件 logo 路由：PNG/SVG 的 Content-Type、PNG 魔数、immutable 长缓存、
-// 名单外 404——邮件里的 https://auth.horatio.cn/brand/<slug>-v1.png 靠这条路由落地。
+// 名单外 404——邮件里的 https://auth.horatio.cn/brand/<slug>-mail-128.png 与 OAuth
+// 同意页的 <slug>-icon.svg 都靠这条路由落地。
 func TestBrandLogoRoutesServed(t *testing.T) {
 	cases := []struct {
 		path, ctype string
 		magic       []byte
 	}{
-		{"/brand/CalorieDiary-v1.png", "image/png", []byte("\x89PNG\r\n\x1a\n")},
-		{"/brand/ExpenseDiary-v1.png", "image/png", []byte("\x89PNG\r\n\x1a\n")},
-		{"/brand/EPassportForMikey-v1.png", "image/png", []byte("\x89PNG\r\n\x1a\n")},
-		{"/brand/Shortener-v1.png", "image/png", []byte("\x89PNG\r\n\x1a\n")},
-		{"/brand/auth-v1.png", "image/png", []byte("\x89PNG\r\n\x1a\n")},
+		{"/brand/CalorieDiary-mail-128.png", "image/png", []byte("\x89PNG\r\n\x1a\n")},
+		{"/brand/ExpenseDiary-mail-128.png", "image/png", []byte("\x89PNG\r\n\x1a\n")},
+		{"/brand/EPassportForMikey-mail-128.png", "image/png", []byte("\x89PNG\r\n\x1a\n")},
+		{"/brand/Shortener-mail-128.png", "image/png", []byte("\x89PNG\r\n\x1a\n")},
+		{"/brand/auth-mail-128.png", "image/png", []byte("\x89PNG\r\n\x1a\n")},
+		{"/brand/Shortener-icon.svg", "image/svg+xml; charset=utf-8", []byte("<svg")},
 	}
 	for _, c := range cases {
 		rec := staticDo(t, c.path)
@@ -85,7 +87,7 @@ func TestBrandLogoRoutesServed(t *testing.T) {
 		}
 	}
 	// 名单外的品牌资产名不冒充（防 /brand/../ 与未登记 slug）
-	if rec := staticDo(t, "/brand/nope-v1.png"); rec.Code != http.StatusNotFound {
+	if rec := staticDo(t, "/brand/nope-mail-128.png"); rec.Code != http.StatusNotFound {
 		t.Errorf("未登记的品牌 logo 应 404，得到 %d", rec.Code)
 	}
 }

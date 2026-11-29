@@ -26,7 +26,7 @@ export function ListSkeleton({
             <Skeleton className={i % 2 === 0 ? 'h-3 w-3/5' : 'h-3 w-2/3'} />
             <Skeleton className="h-3 w-1/4" />
           </div>
-          {action && <Skeleton className="h-8 w-16 shrink-0" />}
+          {action && <Skeleton className="h-10 w-16 shrink-0 sm:h-8" />}
         </div>
       ))}
     </div>
@@ -47,7 +47,7 @@ export function TableSkeleton({
 }) {
   return (
     <div aria-hidden="true" className="divide-y">
-      {/* 与真实表格逐像素对齐：表头 h-9、数据行 h-12、同 px-3，
+      {/* 与真实表格逐像素对齐：表头 h-10、数据行 h-12、同 px-3，
           换成真表时纵向零位移（骨架→内容的“冒一行”就是这里高度不齐造成的）。 */}
       <div className="flex h-10 items-center gap-4 px-4">
         <Skeleton className="size-4 shrink-0 rounded-sm" />
@@ -66,7 +66,7 @@ export function TableSkeleton({
           </div>
           <Skeleton className="hidden h-3 w-16 sm:block" />
           <Skeleton className="hidden h-3 w-20 md:block" />
-          <Skeleton className="h-7 w-14" />
+          <Skeleton className="h-10 w-14 sm:h-8" />
         </div>
       ))}
     </div>

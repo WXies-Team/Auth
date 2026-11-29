@@ -82,13 +82,12 @@ export function SavedViews<T extends Record<string, string>>({
           }
         }}
       />
-      <Button type="button" size="sm" variant="outline" onClick={save}>
+      <Button type="button" variant="outline" onClick={save}>
         <BookmarkPlus /> 保存当前筛选
       </Button>
       {picked && views[picked] && (
         <Button
           type="button"
-          size="sm"
           variant="ghost"
           className="text-destructive"
           onClick={() => {

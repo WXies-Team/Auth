@@ -140,7 +140,7 @@ function NavList({ items, onSelect }: { items: NavItem[]; onSelect?: (to: string
             }
             aria-current={active ? 'page' : undefined}
             className={cn(
-              'relative z-10 flex items-center gap-2 rounded-md px-2.5 py-2 text-sm font-medium transition-colors',
+              'relative z-10 flex items-center gap-2 rounded-md px-2.5 py-2 text-sm font-medium transition-colors max-[900px]:py-3',
               '[&_svg]:transition-transform [&_svg]:duration-150 [&:active_svg]:scale-90',
               active ? 'text-foreground' : 'text-muted-foreground hover:bg-sidebar-accent hover:text-foreground',
             )}
@@ -207,7 +207,7 @@ function SidebarBody({ onSelect }: { onSelect?: (to: string) => void }) {
                   }
                 : undefined
             }
-            className="text-muted-foreground hover:bg-sidebar-accent hover:text-foreground flex items-center gap-2 rounded-md px-2.5 py-2 text-sm font-medium"
+            className="text-muted-foreground hover:bg-sidebar-accent hover:text-foreground flex items-center gap-2 rounded-md px-2.5 py-2 text-sm font-medium max-[900px]:py-3"
           >
             <LayoutDashboard className="size-4" /> {t('nav.backConsole')}
           </Link>
@@ -223,7 +223,7 @@ function SidebarBody({ onSelect }: { onSelect?: (to: string) => void }) {
                     }
                   : undefined
               }
-              className="text-muted-foreground hover:bg-sidebar-accent hover:text-foreground flex items-center gap-2 rounded-md px-2.5 py-2 text-sm font-medium"
+              className="text-muted-foreground hover:bg-sidebar-accent hover:text-foreground flex items-center gap-2 rounded-md px-2.5 py-2 text-sm font-medium max-[900px]:py-3"
             >
               <ShieldCheck className="size-4" /> {t('nav.adminConsole')}
               {!session?.totpEnabled && (session?.passkeyCount ?? 0) === 0 && (
@@ -278,7 +278,7 @@ function AccountMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="h-9 gap-2 px-1.5">
+        <Button variant="ghost" className="gap-2 px-1.5">
           <Avatar className="size-7">
             <AvatarImage src={avatarDataUrl(profile?.avatarImage)} alt="" />
             <AvatarFallback style={{ background: color, color: '#fff' }}>{initials(name)}</AvatarFallback>

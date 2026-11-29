@@ -69,7 +69,7 @@ export default function DeleteCancelPage() {
           ) : infoSkeleton ? (
             <div aria-busy="true" className="space-y-4">
               <Skeleton className="h-20 w-full rounded-md" />
-              <Skeleton className="h-9 w-full" />
+              <Skeleton className="h-10 w-full sm:h-9" />
             </div>
           ) : info.error ? (
             <div className="space-y-3">

@@ -39,12 +39,10 @@ func TestGeneratedAssetsInSync(t *testing.T) {
 // 邮件 logo 的文件名必须与品牌注册表的 logoPath 一致——文件名拼错会让邮件里出现裂图。
 // 这些文件由 scripts/mail-logos.mjs 从各产品真实图标复制/栅格化，不在这里生成。
 func TestMailLogoFilenamesMatchRegistry(t *testing.T) {
-	want := map[string]bool{
-		"auth-v1.png":              true,
-		"CalorieDiary-v1.png":      true,
-		"ExpenseDiary-v1.png":      true,
-		"Shortener-v1.png":         true,
-		"EPassportForMikey-v1.png": true,
+	want := map[string]bool{}
+	for _, slug := range []string{"auth", "CalorieDiary", "ExpenseDiary", "Shortener", "EPassportForMikey"} {
+		want[slug+"-icon.svg"] = true
+		want[slug+"-mail-128.png"] = true
 	}
 	entries, err := os.ReadDir(filepath.Join("..", "..", "internal/ui/static/brand"))
 	if err != nil {
@@ -207,22 +205,18 @@ func TestSiteIconsShareBrandBackground(t *testing.T) {
 // 不在这里重画。这里只钉住「文件在、尺寸对、互不相同」——真正的同源由同步脚本保证。
 func TestMailLogosExist(t *testing.T) {
 	seen := map[string]string{}
-	for _, name := range []string{"auth-v1.png", "CalorieDiary-v1.png", "ExpenseDiary-v1.png", "Shortener-v1.png", "EPassportForMikey-v1.png"} {
+	for _, name := range []string{"auth-mail-128.png", "CalorieDiary-mail-128.png", "ExpenseDiary-mail-128.png", "Shortener-mail-128.png", "EPassportForMikey-mail-128.png"} {
 		data := readAsset(t, "internal/ui/static/brand/"+name)
 		img, err := png.Decode(bytes.NewReader(data))
 		if err != nil {
 			t.Fatalf("解码 %s: %v", name, err)
 		}
-		if name != "EPassportForMikey-v1.png" {
-			if img.Bounds().Dx() != 128 || img.Bounds().Dy() != 128 {
-				t.Errorf("%s 应为 128px，得到 %v", name, img.Bounds())
-			}
+		if img.Bounds().Dx() != 128 || img.Bounds().Dy() != 128 {
+			t.Errorf("%s 应为 128px，得到 %v", name, img.Bounds())
 		}
-		// 角上透明＝带圆角的 App 图标；奇奇岛是站点 favicon 原图，不要求
-		if name != "EPassportForMikey-v1.png" {
-			if a := pxAtAlpha(img, 0, 0); a != 0 {
-				t.Errorf("%s 左上角应透明，得到 alpha=%d", name, a)
-			}
+		// 角上透明＝带圆角的品牌图标（白底那两个靠投影描边界，同样留透明角）
+		if a := pxAtAlpha(img, 0, 0); a != 0 {
+			t.Errorf("%s 左上角应透明，得到 alpha=%d", name, a)
 		}
 		sum := fmt.Sprintf("%x", sha256.Sum256(data))
 		if other, dup := seen[sum]; dup {

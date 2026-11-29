@@ -103,6 +103,20 @@ test('邮箱验证码输入：单输入框分格展示且无严重无障碍问�
   await noSeriousA11y(page)
 })
 
+test('验证码输入框与「获取验证码」按钮在两个断点等高', async ({ page }) => {
+  await mockApi(page, false)
+  // 窄屏（<640px）与宽屏各自一组控件高度（40/36），同一行内必须一致；
+  // 曾经 OTP 写死 h-11，宽屏下比按钮高 8px。
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto('/web/login')
+    await page.getByRole('tab', { name: '邮箱验证码' }).click()
+    const otp = await page.getByRole('textbox', { name: '验证码' }).locator('..').boundingBox()
+    const send = await page.getByRole('button', { name: '获取验证码' }).boundingBox()
+    expect(otp?.height, `${width}px 验证码输入框与获取验证码按钮不等高`).toBe(send?.height)
+  }
+})
+
 test('控制台展示安全评分与最近登录', async ({ page }) => {
   await mockApi(page)
   await page.goto('/web/console')
@@ -288,7 +302,7 @@ test('授权同意页显示应用图标与当前账号，可切换账号', async
           tx: 'demo-tx',
           app: 'Shortener',
           appName: '屑涵短链',
-          icon: '/brand/Shortener-favicon.svg',
+          icon: '/brand/Shortener-icon.svg',
           redirectHost: 'tio.fyi',
           email: session.email,
           scopes: ['你的账号标识（7 位数字 ID）', '你的邮箱地址'],
@@ -298,7 +312,7 @@ test('授权同意页显示应用图标与当前账号，可切换账号', async
 
   await page.goto('/oauth/authorize?client_id=demo&response_type=code&state=x&challenge=y')
   // 应用图标用各项目自己的 favicon 站内副本，不再用首字占位。
-  await expect(page.locator('img[src="/brand/Shortener-favicon.svg"]')).toBeVisible()
+  await expect(page.locator('img[src="/brand/Shortener-icon.svg"]')).toBeVisible()
   await expect(page.getByText('屑涵短链').first()).toBeVisible()
   await expect(page.getByText(session.email)).toBeVisible()
 

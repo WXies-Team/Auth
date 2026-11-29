@@ -37,7 +37,6 @@ export function Pagination({ page, pageSize, total, onPage, className }: Props) 
             <Button
               key={n}
               variant={n === current ? 'default' : 'ghost'}
-              size="sm"
               className="min-w-8 px-2"
               onClick={() => onPage(n)}
               aria-current={n === current ? 'page' : undefined}

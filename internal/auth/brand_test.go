@@ -85,7 +85,7 @@ func TestBrandEmailStrings(t *testing.T) {
 	}
 }
 
-// 品牌头部的托管 logo：src 是 https://auth.horatio.cn/brand/<slug>-v1.png、带
+// 品牌头部的托管 logo：src 是 https://auth.horatio.cn/brand/<slug>-mail-128.png、带
 // alt 与显式宽高、外层 td 刷品牌主色（裂图时露出的也是品牌色块），且每封信都真的
 // 引用它——对不上就会发出**裂图**，logoPath 与静态路由/生成器三方同口径。
 func TestBrandEmailLogoURL(t *testing.T) {
