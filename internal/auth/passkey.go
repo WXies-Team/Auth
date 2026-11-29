@@ -819,6 +819,10 @@ func (s *Service) MarkPasskeyLogin(sid int64, credentialID string) {
 	if s.credBySID == nil {
 		s.credBySID = map[int64]string{}
 	}
+	// 只为列表页高亮服务：超上限直接清空重建，杜绝长期运行下按会话数无界增长。
+	if len(s.credBySID) >= 8192 {
+		s.credBySID = map[int64]string{}
+	}
 	s.credBySID[sid] = credentialID
 }
 

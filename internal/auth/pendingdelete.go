@@ -248,6 +248,19 @@ func (s *Service) finishDelete(uid int64, email string, meta SessionMeta) error 
 	return nil
 }
 
+// purgeByUserID / purgeByUID 是注销时必须清空的按用户外键表。分成两组是因为
+// 列名不同（user_id vs uid）；新增任何带这两列的 PII 表都要落进对应清单，
+// pendingdelete_test.go 会解析 schema.sql 做结构性断言，漏了直接红。
+var (
+	purgeByUserID = []string{
+		"passkeys", "totp_factors", "recovery_codes", "webauthn_challenges",
+		"login_states", "trusted_devices", "user_profile",
+	}
+	purgeByUID = []string{
+		"admin_scopes", "project_access", "user_bans", "login_ips", "oauth_consents",
+	}
+)
+
 // purgeAccount 是注销的**钩子 + 清库主体**（自原 DeleteAccount 抽出，W3 要求可复用）：
 // 先让两个日记服务清各自的业务数据（钩子全成功才动本服务的行，见 [Hooks]），
 // 再删本服务持有的数据。语义与抽出前逐字一致——钩子幂等可重入，重试即救济。
@@ -282,15 +295,16 @@ func (s *Service) purgeAccount(userID int64, email string) error {
 	// 外加两步登录的中间态——它们是 5 分钟的在途凭证，账号没了还挂着就是一张废票。
 	// user_profile 也在列：档案归身份提供方，账号删了还留着昵称/头像就是隐私残留
 	//（日记侧的对应资料行由注销钩子清，本服务这行只能在这里删）。
-	for _, table := range []string{"passkeys", "totp_factors", "recovery_codes", "webauthn_challenges", "login_states", "trusted_devices", "user_profile"} {
+	for _, table := range purgeByUserID {
 		if _, err := tx.ExecContext(db.QueryCtx(),
 			"DELETE FROM "+table+" WHERE user_id = ?", userID); err != nil {
 			return fmt.Errorf("清空 %s: %w", table, err)
 		}
 	}
-	// 同列名 uid 的三张表单独清：授权 / 项目名单 / 封禁指向已注销账号既无意义
-	// 也是残留（uid 复用时会把前任的权限与处罚送给人）。
-	for _, table := range []string{"admin_scopes", "project_access", "user_bans"} {
+	// 同列名 uid 的表单独清：授权 / 项目名单 / 封禁指向已注销账号既无意义
+	// 也是残留（uid 复用时会把前任的权限与处罚送给人）；login_ips 是历史 IP、
+	// oauth_consents 是授权应用列表，都按 uid 存 PII，必须一起清。
+	for _, table := range purgeByUID {
 		if _, err := tx.ExecContext(db.QueryCtx(),
 			"DELETE FROM "+table+" WHERE uid = ?", userID); err != nil {
 			return fmt.Errorf("清空 %s: %w", table, err)
@@ -303,6 +317,11 @@ func (s *Service) purgeAccount(userID int64, email string) error {
 	if _, err := tx.ExecContext(db.QueryCtx(),
 		"DELETE FROM ai_usage WHERE scope = 'user' AND subject = ?", fmt.Sprintf("%d", userID)); err != nil {
 		return fmt.Errorf("清空 AI 用量: %w", err)
+	}
+	// 搜索用量同款：scope='user' 且 subject 是 uid 十进制串。global 行保留。
+	if _, err := tx.ExecContext(db.QueryCtx(),
+		"DELETE FROM search_usage WHERE scope = 'user' AND subject = ?", fmt.Sprintf("%d", userID)); err != nil {
+		return fmt.Errorf("清空搜索用量: %w", err)
 	}
 	// 审计行**留着但匿名化**：删掉它等于给「注销自己账号就能抹掉操作痕迹」开后门，
 	// 事件本身要继续对得起 ASVS V16；邮箱清空后行里只剩 uid，账号已不存在。

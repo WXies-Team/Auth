@@ -7,6 +7,8 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"net/url"
+	"strings"
 	"time"
 )
 
@@ -91,6 +93,12 @@ func (h *Hooks) BeforeDelete(uid int64, email string) error {
 			slog.Warn("注销钩子未配置，跳过该 App 的业务数据清理", "app", app.app, "uid", uid)
 			continue
 		}
+		// 钩子地址来自 app_config（可被运维改）：http:// 会把共享 Bearer token
+		// 明文发出去，只放行 https 与环回 http。
+		if err := checkHookURL(url); err != nil {
+			slog.Error("注销钩子地址不安全，注销中止", "app", app.app, "url", url, "err", err)
+			return &HTTPError{Code: 503, Message: "注销失败，请稍后重试"}
+		}
 		// status 为 0 表示对端没给响应（连接错/超时），错误串里带着根因
 		status, err := h.post(url, token, uid)
 		if err != nil {
@@ -102,6 +110,27 @@ func (h *Hooks) BeforeDelete(uid int64, email string) error {
 			"status", status, "email", maskEmail(email))
 	}
 	return nil
+}
+
+// checkHookURL 只放行 https，或指向环回的 http（同机部署的合法兜底）。
+// 共享 Bearer token 不能明文出网。
+func checkHookURL(raw string) error {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return fmt.Errorf("解析地址: %w", err)
+	}
+	switch u.Scheme {
+	case "https":
+		return nil
+	case "http":
+		host := u.Hostname()
+		if host == "localhost" || host == "::1" || strings.HasPrefix(host, "127.") {
+			return nil
+		}
+		return fmt.Errorf("http 只允许环回地址")
+	default:
+		return fmt.Errorf("不支持的 scheme %q", u.Scheme)
+	}
 }
 
 // post 往一个钩子端点发 {"uid":<users.id>}，200 即成功——端点幂等（删 0 行也算成功），

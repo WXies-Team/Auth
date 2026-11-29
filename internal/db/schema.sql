@@ -52,7 +52,8 @@ CREATE TABLE IF NOT EXISTS otp_codes (
     PRIMARY KEY (id),
     KEY idx_otp_active (email, purpose, used, created_at),
     KEY idx_otp_day (email, created_at),
-    KEY idx_otp_uid (uid, purpose)
+    KEY idx_otp_uid (uid, purpose),
+    KEY idx_otp_code_hash (code_hash)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_general_ci;
 
 -- 应用级配置：改库即热生效（读取带 10s 进程缓存，见 internal/config）。
@@ -186,7 +187,10 @@ CREATE TABLE IF NOT EXISTS audit_logs (
     PRIMARY KEY (id),
     KEY idx_audit_actor (actor_uid, ts),
     KEY idx_audit_target (target_uid, ts),
-    KEY idx_audit_action (action, ts)
+    KEY idx_audit_action (action, ts),
+    -- 管理台审计页默认 ORDER BY ts DESC, id DESC 且带 COUNT(*)：没有 (ts,id)
+    -- 时每次翻页都是全表排序 + 全表计数。
+    KEY idx_audit_ts (ts, id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_general_ci;
 
 -- passkey 凭证。rp_id 必须自己存列——库只按它校验仪式，不替你按 RP 分区凭证。
@@ -289,6 +293,7 @@ CREATE TABLE IF NOT EXISTS user_invites (
   expires_at BIGINT NOT NULL,
   accepted_at BIGINT NOT NULL DEFAULT 0,
   revoked_at BIGINT NOT NULL DEFAULT 0,
+  UNIQUE KEY uq_invites_token (token_hash),
   KEY idx_invites_email (email, accepted_at, revoked_at, expires_at)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_general_ci;
 
@@ -343,4 +348,26 @@ CREATE TABLE IF NOT EXISTS login_ips (
   last_seen_at BIGINT NOT NULL,
   PRIMARY KEY (uid, ip),
   KEY idx_login_ips_last (uid, last_seen_at)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_general_ci;
+
+-- Parallel free 搜索网关：按 query 缓存短摘录；命中不扣日额。
+CREATE TABLE IF NOT EXISTS search_cache (
+    query_hash    VARCHAR(64) PRIMARY KEY,
+    query_norm    TEXT NOT NULL,
+    provider      VARCHAR(32) NOT NULL,
+    response_json MEDIUMTEXT NOT NULL,
+    created_at    BIGINT NOT NULL,
+    expires_at    BIGINT NOT NULL,
+    hit_count     INT NOT NULL DEFAULT 0,
+    -- 过期清扫按 expires_at 删行，没有索引就是全表扫。
+    KEY idx_search_cache_expires (expires_at)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_general_ci;
+
+-- 搜索用量：scope=user/global，与 ai_usage 分开，不占 AI 识别额度。
+CREATE TABLE IF NOT EXISTS search_usage (
+    scope   VARCHAR(8)  NOT NULL,
+    subject VARCHAR(32) NOT NULL,
+    day     VARCHAR(10) NOT NULL,
+    count   INT         NOT NULL,
+    PRIMARY KEY (scope, subject, day)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_general_ci;

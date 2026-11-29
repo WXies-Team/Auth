@@ -234,30 +234,22 @@ func (s *Service) SetConfig(f ConfigFunc) { s.cfg = f }
 // 邮箱侧 XSS）可绕过 TOTP 直接用验证码登录。接受该风险的前提是邮箱通道的
 // 安全性强于验证器丢失场景；若某天要收紧，入口就在这里——给 checkLoginCode
 // 路加同款 enforce 判定即可，不要另起开关。
+// enforceTOTPFor 判定「老密码端点是否必须拒绝这次登录」。口径（2026-11 收紧）：
+// **只要账号启用了 TOTP，/auth/login 一律拒绝**——该端点没有第二因子的入参，
+// 放行等于给已开 2FA 的账号留一条只凭密码的旁路。双端客户端都已改走
+// /web/login/password + /web/login/totp 两步编排，不再依赖本端点做密码登录。
+//
+// 保留 "app" 参数与项目策略读取：未来若出现无法升级的第三方调用方，可按项目
+// 关闭强认证（策略列 enforce_legacy_upgrade=0 且账号未绑 TOTP 时才放行），
+// 但**不再**把「TOTP 已启用 + 某 App 不在名单」当成放行条件。
 func (s *Service) enforceTOTPFor(app string, uid int64) bool {
 	if app == "" {
 		return false
 	}
-	// 项目策略列是新的唯一入口；历史 totp_enforce_apps 键继续作为兼容回退读取
-	// （项目页保存策略时会摘掉该 app，避免「关了还生效」）。
-	legacy := false
-	if _, _, _, colLegacy, err := s.projectPolicy(app); err == nil {
-		legacy = colLegacy
-	}
-	if !legacy && s.enforceCfg != nil {
-		raw, err := s.enforceCfg("totp_enforce_apps")
-		if err != nil {
-			slog.Warn("读 totp_enforce_apps 失败，按未配置处理", "err", err)
-		} else {
-			legacy = containsCSV(raw, app)
-		}
-	}
-	if !legacy {
-		return false
-	}
 	enabled, err := s.TOTPEnabled(uid)
 	if err != nil {
-		// DB 抖动时不拦：开关的目的是渐进迁移，不是把老客户端误杀在抖动上
+		// DB 抖动时不拦：安全默认是拒绝，但把一次超时变成全站登录失败更糟；
+		// 下一请求会重新判定。
 		slog.Warn("查两步验证状态失败，放行老端点登录", "uid", uid, "err", err)
 		return false
 	}

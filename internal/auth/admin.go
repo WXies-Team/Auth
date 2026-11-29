@@ -973,7 +973,7 @@ func (s *Service) AdminRevokeUserSessions(actor Caller, targetUID int64) (err er
 // 非白名单键一律 404：后台不该变成「能改库里任意键」的口子。
 // fcm* 前缀已随 FCM 凭据退出分发端点一并移除（见 cmd/server/config.go 头注释）：
 // 库里的 fcm_* 旧键不再出现在配置中心，也不可再编辑。
-var adminConfigPrefixes = []string{"mail_", "hook_", "llm_", "ai_", "audit_"}
+var adminConfigPrefixes = []string{"mail_", "hook_", "llm_", "ai_", "audit_", "search_"}
 
 // isSecretConfigKey 判定「只显示末 4 位」的键。
 //
@@ -1133,15 +1133,23 @@ var (
 		"allow_self_register":   true,
 		"password_breach_check": true,
 		"risk_new_ip_mfa":       true,
+		"search_enabled":        true,
 	}
 	configNumberRanges = map[string][2]int{
-		"mail_smtp_port":        {1, 65535},
-		"ai_rate_per_minute":    {1, 1000000},
-		"ai_concurrency":        {1, 1000},
-		"ai_concurrency_global": {1, 1000},
-		"ai_daily_per_user":     {1, 100000000},
-		"ai_daily_global":       {1, 100000000},
-		"audit_retention_days":  {7, 365},
+		"mail_smtp_port":         {1, 65535},
+		"ai_rate_per_minute":     {1, 1000000},
+		"ai_concurrency":         {1, 1000},
+		"ai_concurrency_global":  {1, 1000},
+		"ai_daily_per_user":      {1, 100000000},
+		"ai_daily_global":        {1, 100000000},
+		"search_timeout_ms":      {200, 10000},
+		"search_cache_ttl_hours": {1, 8760},
+		"search_max_results":     {1, 5},
+		"search_rate_per_minute": {1, 100000},
+		"search_concurrency":     {1, 1000},
+		"search_daily_per_user":  {1, 100000000},
+		"search_daily_global":    {1, 100000000},
+		"audit_retention_days":   {7, 365},
 	}
 )
 

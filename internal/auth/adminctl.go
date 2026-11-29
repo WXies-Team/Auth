@@ -583,6 +583,13 @@ func (s *Service) AdminProjectCandidates(scope AdminScope, app, rawQuery string,
 	}
 	where := ` WHERE role <> 'super'`
 	args := []any{}
+	if !scope.Super {
+		// 项目级管理员只能看到「在该项目里有痕迹」的用户：有该 app 的会话，
+		// 或已被加进该项目的成员名单。否则空查询就是一份全站邮箱目录。
+		where += ` AND (id IN (SELECT user_id FROM sessions WHERE app = ?)
+		              OR id IN (SELECT uid FROM project_access WHERE app = ?))`
+		args = append(args, app, app)
+	}
 	if q != "" {
 		where += ` AND (LOWER(email) LIKE LOWER(?) OR id = ?)`
 		args = append(args, "%"+q+"%", numericOrZero(q))

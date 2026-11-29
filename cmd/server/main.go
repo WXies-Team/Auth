@@ -155,6 +155,8 @@ func main() {
 	// W3 到期注销清扫：启动立即跑一遍、之后每小时一轮（进程内 goroutine，
 	// 单实例假设与进程内限流一致），随优雅关闭信号一起退出
 	go authSvc.RunPendingDeleteSweeper(ctx)
+	// 保留期清理（验证码 / 审计 / AI 用量 / 死会话 / 搜索缓存与用量）：每小时一轮
+	go authSvc.RunRetentionSweeper(ctx)
 	go func() {
 		<-ctx.Done()
 		slog.Info("收到退出信号，等待在途请求完成")
@@ -582,7 +584,8 @@ func withLogging(next http.Handler) http.Handler {
 		rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
 		next.ServeHTTP(rec, r)
 		slog.Info("request", "method", r.Method, "path", r.URL.Path,
-			"status", rec.status, "took", time.Since(start).Round(time.Millisecond))
+			"status", rec.status, "ip", clientIP(r),
+			"took", time.Since(start).Round(time.Millisecond))
 	})
 }
 

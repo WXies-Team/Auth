@@ -1,6 +1,6 @@
 module github.com/WXies-Team/Auth
 
-go 1.27.1
+go 1.27.4
 
 require (
 	github.com/bwmarrin/snowflake v0.3.0

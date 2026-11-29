@@ -256,6 +256,17 @@ var extraIndexes = []indexDef{
 	// 老库这条幂等补齐。回滚：ALTER TABLE oauth_consents DROP INDEX idx_oauth_consents_uid;
 	{"oauth_consents", "idx_oauth_consents_uid",
 		"ALTER TABLE oauth_consents ADD INDEX idx_oauth_consents_uid (uid, last_used_at), ALGORITHM=INPLACE, LOCK=NONE"},
+	// 审计页 ORDER BY ts DESC + COUNT(*) 的覆盖索引；老库补。
+	{"audit_logs", "idx_audit_ts",
+		"ALTER TABLE audit_logs ADD INDEX idx_audit_ts (ts, id), ALGORITHM=INPLACE, LOCK=NONE"},
+	// 验证码/邀请 token 按哈希点查；没有索引时每条都是全表扫。
+	{"otp_codes", "idx_otp_code_hash",
+		"ALTER TABLE otp_codes ADD INDEX idx_otp_code_hash (code_hash), ALGORITHM=INPLACE, LOCK=NONE"},
+	{"user_invites", "uq_invites_token",
+		"ALTER TABLE user_invites ADD UNIQUE KEY uq_invites_token (token_hash), ALGORITHM=INPLACE, LOCK=NONE"},
+	// 搜索缓存的过期清扫。
+	{"search_cache", "idx_search_cache_expires",
+		"ALTER TABLE search_cache ADD INDEX idx_search_cache_expires (expires_at), ALGORITHM=INPLACE, LOCK=NONE"},
 }
 
 // ensureIndex 幂等地补一个索引：先查 information_schema.statistics，没有才执行 DDL。

@@ -12,6 +12,7 @@ import (
 	"github.com/WXies-Team/Auth/internal/auth"
 	"github.com/WXies-Team/Auth/internal/config"
 	"github.com/WXies-Team/Auth/internal/protocol"
+	"github.com/WXies-Team/Auth/internal/search"
 )
 
 // registerRoutes 挂全部端点：
@@ -329,6 +330,14 @@ func registerRoutes(mux *http.ServeMux, authSvc *auth.Service, cfg *config.Store
 	// 恰好是测试隔离所需）。
 	// 内部凭据闸（M3）与环回守卫同批挂在最外层：先挡公网来源，再验 hook_token。
 	quotaSvc := ai.NewService(pool, limiter.allow)
+	searchSvc := search.New(pool, func(key, def string) string {
+		v, err := cfg.Require(key)
+		if err != nil || v == "" {
+			return def
+		}
+		return v
+	})
+	mux.Handle("POST /internal/search", withLogging(loopbackOnly(internalTokenGate(cfg.Require, searchHandler(searchSvc)))))
 	mux.Handle("POST /internal/ai/check", withLogging(loopbackOnly(internalTokenGate(cfg.Require, internalAICheck(cfg, quotaSvc)))))
 	mux.Handle("POST /internal/ai/consume", withLogging(loopbackOnly(internalTokenGate(cfg.Require, internalAIConsume(quotaSvc)))))
 	mux.Handle("POST /internal/ai/release", withLogging(loopbackOnly(internalTokenGate(cfg.Require, internalAIRelease(quotaSvc)))))

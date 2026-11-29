@@ -209,6 +209,19 @@ func registerAdminRoutes(mux *http.ServeMux, svc *auth.Service, cfg *config.Stor
 		if !ok {
 			return
 		}
+		// app-admin 只能看自己项目范围内的用户；范围外与不存在同回 404，
+		// 不给 uid 枚举探针。
+		if !ac.super {
+			visible, err := svc.UserHasSessionInApps(uid, ac.apps)
+			if err != nil {
+				writeResult(w, nil, err)
+				return
+			}
+			if !visible {
+				http.NotFound(w, r)
+				return
+			}
+		}
 		prof, err := svc.GetProfile(uid)
 		if err != nil {
 			writeResult(w, nil, err)

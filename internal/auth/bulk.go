@@ -135,22 +135,27 @@ func (s *Service) AdminBulk(actor Caller, scope AdminScope, kind string, uids []
 	batchID := strconv.FormatInt(s.ids.Generate().Int64(), 10)
 	items := make([]BulkItem, 0, len(uids))
 	for _, uid := range uids {
+		// 逐项独立错误：绝不复用外层 err（漏写的分支会继承上一项的结果，
+		// 曾导致 session_revoke 全部回 ok 却什么都没做）。
+		var ierr error
 		switch kind {
 		case bulkKindPasswordReset:
 			// 逐用户与单发同语义：16 位强随机 + 默认强制改密 + 通知邮件。
 			// tmp 回执当场丢弃——批量的凭证只进各自的邮件，不进面板、不进日志。
-			_, err = s.AdminResetPassword(actor, scope, uid, AdminPasswordReset{
+			_, ierr = s.AdminResetPassword(actor, scope, uid, AdminPasswordReset{
 				Mode: "generate", ForceChange: true, Notify: true, BatchID: batchID,
 			})
 		case bulkKindBan:
 			in.BatchID = batchID
-			err = s.AdminBan(actor, scope, uid, in)
+			ierr = s.AdminBan(actor, scope, uid, in)
 		case bulkKindUnban:
-			err = s.AdminUnban(actor, scope, uid, in.App, batchID)
+			ierr = s.AdminUnban(actor, scope, uid, in.App, batchID)
+		case bulkKindSessionRevoke:
+			ierr = s.AdminRevokeUserSessions(actor, uid)
 		}
-		item := BulkItem{UID: uid, OK: err == nil}
-		if err != nil {
-			item.Message = bulkErrText(err)
+		item := BulkItem{UID: uid, OK: ierr == nil}
+		if ierr != nil {
+			item.Message = bulkErrText(ierr)
 		}
 		items = append(items, item)
 	}

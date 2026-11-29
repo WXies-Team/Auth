@@ -243,6 +243,27 @@ func (s *Service) RevokeSession(userID, sid int64, apps []string) error {
 	return nil
 }
 
+// UserHasSessionInApps 判定目标用户是否在给定 app 范围内有会话。管理端的
+// 按 uid 取数口（头像等）用它在 app-admin 场景下收口：只有某项目 scope 的
+// 管理员不该能枚举全站 uid。
+func (s *Service) UserHasSessionInApps(uid int64, apps []string) (bool, error) {
+	if uid <= 0 || len(apps) == 0 {
+		return false, nil
+	}
+	args := []any{uid}
+	for _, a := range apps {
+		args = append(args, a)
+	}
+	var ok bool
+	err := s.pool.QueryRowContext(db.QueryCtx(),
+		"SELECT EXISTS(SELECT 1 FROM sessions WHERE user_id = ? AND app IN ("+placeholders(len(apps))+"))",
+		args...).Scan(&ok)
+	if err != nil {
+		return false, fmt.Errorf("查用户会话范围: %w", err)
+	}
+	return ok, nil
+}
+
 // msgSessionGone 是「查无此行 / 不属于你 / 不在你的可见范围」三态共用的一句话：
 // 三者分开说等于把存在性探针白送给调用方。
 const msgSessionGone = "该会话不存在或已退出，请刷新设备列表后重试"

@@ -123,15 +123,8 @@ func (s *otpStore) issue(uid int64, purpose, email string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	// 过期行清理：表常年只有几十~几百行，全表扫可忽略；失败不挡发码
-	_, _ = s.pool.ExecContext(ctx, "DELETE FROM otp_codes WHERE created_at < ?", now.Add(-otpRetention).UnixMilli())
-	// 审计行的 90 天保留期同样挂在发码路径上清（规格 A1.4：不引入后台 goroutine，
-	// 借高频且已有的清理点顺手做）
-	cleanAuditLogs(s.pool)
-	// AI 用量行的 90 天保留期同批清（n4）：看板只读近 30 天，过期行只剩对账价值
-	cleanAIUsage(s.pool)
-	// 会话僵尸行同批清（n6）：撤销/绝对过期满 30 天才删，回看窗内留着
-	cleanDeadSessions(s.pool)
+	// 过期行（验证码 / 审计 / AI 用量 / 死会话 / 搜索缓存）统一由后台
+	// RunRetentionSweeper 每小时清一轮，发码路径不再串行跑全表 DELETE。
 	return code, nil
 }
 
