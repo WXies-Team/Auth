@@ -39,7 +39,11 @@ type iconSpec struct {
 	// viewBox > 0 时按 lucide 的 24 视口缩放进 boxFrac 居中方框（日记站口径：
 	// 108 画布、64 方框、字形不按自身外包盒放大）；0 = 按字形外包盒归一化。
 	viewBox float64
-	paths   []string
+	// bgTop/bgBottom 可选：底色的竖直渐变端点（零值 = 纯色 miuixBlue）。日记 App 的
+	// 启动图标就是 #4D95FF→#2B6DE8 的渐变，邮件 logo 跟着它走，否则同一产品两套底色。
+	bgTop    color.RGBA
+	bgBottom color.RGBA
+	paths    []string
 }
 
 // transformFor 把字形外包盒缩放居中到 size×size 画布，返回 (scale, tx, ty)。
@@ -184,8 +188,19 @@ func renderIcon(spec iconSpec) (*image.NRGBA, error) {
 				continue
 			}
 			samples := subSamples * subSamples
-			// 纯色 #3482FF 实底（不做任何渐变），字形描边向白色混（AA）
-			base := miuixBlue
+			// 底色：给了渐变端点就按行插值，否则纯色 #3482FF；字形描边向白色混（AA）
+			top := spec.bgTop
+			if top.A == 0 {
+				top = miuixBlue
+			}
+			bottom := spec.bgBottom
+			if bottom.A == 0 {
+				bottom = top
+			}
+			base := top
+			if spec.size > 1 {
+				base = lerpColor(top, bottom, float64(y)/float64(spec.size-1))
+			}
 			c := base
 			if stroke > 0 {
 				c = lerpColor(base, white, float64(stroke)/float64(inside))
@@ -252,7 +267,7 @@ func siteIconSVG(label string, paths []string) (string, error) {
 // brandSVG 生成品牌邮件 logo 的矢量源：**纯色 #3482FF 超椭圆实底 + 白描边字形**，
 // 与 encodePNG 的品牌画法同款（squircle 用 128 点采样折线逼近——SVG 里没有
 // 超椭圆原语，折线在 64px 设计尺寸下看不出棱角）。
-func brandSVG(size float64, label string, paths []string) (string, error) {
+func brandSVG(size float64, label string, paths []string, top, bottom color.RGBA, boxFrac float64) (string, error) {
 	var all []seg
 	for _, d := range paths {
 		got, err := flatten(d)
@@ -278,13 +293,26 @@ func brandSVG(size float64, label string, paths []string) (string, error) {
 	}
 	sq.WriteString("Z")
 
-	s, tx, ty := transformFor(iconSpec{size: int(size), boxFrac: 0.76}, all)
+	if top.A == 0 {
+		top = miuixBlue
+	}
+	if bottom.A == 0 {
+		bottom = top
+	}
+	s, tx, ty := transformFor(iconSpec{size: int(size), boxFrac: boxFrac}, all)
+	fill := "#3482FF"
+	defs := ""
+	if top != bottom {
+		fill = "url(#bg)"
+		defs = fmt.Sprintf("<defs><linearGradient id=\"bg\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#%02X%02X%02X\"/><stop offset=\"1\" stop-color=\"#%02X%02X%02X\"/></linearGradient></defs>\n",
+			top.R, top.G, top.B, bottom.R, bottom.G, bottom.B)
+	}
 	var b strings.Builder
 	fmt.Fprintf(&b, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %g %g" width="%g" height="%g" role="img" aria-label="%s">
 <title>%s</title>
-<path d="M%s" fill="#3482FF"/>
+%s<path d="M%s" fill="%s"/>
 <g transform="translate(%.3f %.3f) scale(%.5f)" fill="none" stroke="#FFFFFF" stroke-width="%.3f" stroke-linecap="round" stroke-linejoin="round">
-`, size, size, size, size, label, label, strings.TrimSpace(sq.String()), tx, ty, s, strokePxFor(int(size))/s)
+`, size, size, size, size, label, label, defs, strings.TrimSpace(sq.String()), fill, tx, ty, s, strokePxFor(int(size))/s)
 	for _, d := range paths {
 		fmt.Fprintf(&b, "<path d=\"%s\"/>\n", d)
 	}

@@ -39,6 +39,16 @@ func designMails(b brand) map[string]func() (string, string, string) {
 		"注销撤销":  func() (string, string, string) { return deleteCancelledEmail(b) },
 		"注销完成":  func() (string, string, string) { return deleteDoneEmail(b) },
 		"新登录提醒": func() (string, string, string) { return loginNotifyEmail(b, "Pixel 8", "热量日记", at) },
+		"新地点提醒": func() (string, string, string) {
+			return loginIPNotifyEmail(b, "Pixel 8", "热量日记", "203.0.113.7", at)
+		},
+		"恢复码": func() (string, string, string) { return recoveryCodesChangedEmail(b, at) },
+		"关两步": func() (string, string, string) { return mfaDisabledNoticeEmail(b, at) },
+		"动 Passkey": func() (string, string, string) {
+			return passkeyChangedNoticeEmail(b, true, "MacBook Pro", at)
+		},
+		"管理员重置 MFA": func() (string, string, string) { return mfaResetNoticeEmail(b, at) },
+		"SMTP 测试":   func() (string, string, string) { return smtpTestEmail(b) },
 		"邀请": func() (string, string, string) {
 			return inviteEmail(b, siteBase+"/web/invite?token=abc", "admin@example.com", at)
 		},
@@ -160,6 +170,40 @@ func TestEveryTemplateHasPreheader(t *testing.T) {
 		}
 		if strings.TrimSpace(pre) == subject {
 			t.Errorf("%s 预览行不该复读主题 %q", name, subject)
+		}
+	}
+}
+
+var hiddenRe = regexp.MustCompile(`(?s)<div style="display:none;.*?</div>`)
+
+// 块序契约：安全说明恒在主按钮之后（没有按钮的信收尾），且每封最多出现一次。
+// 这条钉住的是 2026-11-29 的返工——同一句话一封在按钮上方、一封在下方。
+func TestSecurityNoteSitsBelowAction(t *testing.T) {
+	for _, app := range []string{"CalorieDiary", ""} {
+		b := brandFor(app)
+		for name, build := range designMails(b) {
+			_, htmlBody, text := build()
+			// 预览行是隐藏 div，也算进「不是你」的计数：先剥掉再看正文块序
+			visible := hiddenRe.ReplaceAllString(htmlBody, "")
+			if n := strings.Count(visible, "不是你"); n > 1 {
+				t.Errorf("app=%q 的%s 正文里「不是你」出现 %d 次", app, name, n)
+			}
+			if n := strings.Count(text, "不是你"); n > 1 {
+				t.Errorf("app=%q 的%s纯文本里「不是你」出现 %d 次", app, name, n)
+			}
+			ctaAt := strings.Index(visible, `bgcolor="`+b.primaryHex+`"`)
+			secAt := strings.Index(visible, "不是你")
+			if ctaAt >= 0 && secAt >= 0 && secAt < ctaAt {
+				t.Errorf("app=%q 的%s安全说明在按钮上方（返工前的老问题）", app, name)
+			}
+			// 纯文本：按钮的降级 URL 行之后才允许出现安全说明
+			if ctaAt >= 0 && secAt >= 0 {
+				urlAt := strings.Index(text, "http")
+				secTxtAt := strings.Index(text, "不是你")
+				if urlAt >= 0 && secTxtAt >= 0 && secTxtAt < urlAt {
+					t.Errorf("app=%q 的%s纯文本安全说明在链接行之前", app, name)
+				}
+			}
 		}
 	}
 }

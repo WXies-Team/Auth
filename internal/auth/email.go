@@ -143,13 +143,13 @@ var brands = map[string]brand{
 	"EPassportForMikey": {
 		name:   "奇奇岛护照",
 		prefix: "【奇奇岛护照】", account: "奇奇岛护照账号",
-		primaryHex: "#1363D6", logoPath: "/brand/EPassportForMikey-v1.png",
+		primaryHex: "#1363D6", logoPath: "/brand/EPassportForMikey-favicon.png",
 		iconPath: "/brand/EPassportForMikey-favicon.png",
 	},
 	"Shortener": {
 		name:   "屑涵短链",
 		prefix: "【屑涵短链】", account: "屑涵短链账号",
-		primaryHex: "#1363D6", logoPath: "/brand/Shortener-v1.png",
+		primaryHex: "#1363D6", logoPath: "/brand/Shortener-site.png",
 		iconPath: "/brand/Shortener-favicon.svg",
 	},
 }
@@ -368,15 +368,22 @@ type block interface {
 	renderText() string
 }
 
-// mailBody 是模板与外壳之间的唯一契约：模板只描述「这封信有什么」（原始未转义的
-// 字符串 + 块顺序），render 统一产出 multipart/alternative 的两个部件。
+// mailBody 是模板与外壳之间的唯一契约。字段顺序**就是**渲染顺序，模板不能自己
+// 决定块序——「不是你操作？」这类说明永远在按钮之后，不会一封在上面、一封在下面。
 //
-// 没有眉题字段：品牌与页面性质已经由卡片上方的品牌行、卡片里的标题说清，
-// 再补一行「品牌 · 账号安全」只是把布局已经表达的事重复一遍。
+//	标题 → 验证码 → 发生了什么 → 明细 → 时效/条件 → 主按钮 → 安全说明 → 次要说明
+//
+// 没有眉题字段：品牌与页面性质已经由卡片上方的品牌行、卡片里的标题说清。
 type mailBody struct {
-	title     string // 主标题（h1；主题行按模板各自的定案另给）
-	preheader string // 收件箱预览行：与主题互补，**不放验证码**
-	blocks    []block
+	title     string  // 主标题（h1；主题行按模板各自的定案另给）
+	preheader string  // 收件箱预览行：与主题互补，**不放验证码**
+	lead      [][]seg // 事件陈述：一段话一个元素
+	code      *codeCard
+	details   []row // 明细卡：设备/项目/时间/范围
+	note      []seg // 按钮前的事实说明（有效期、下次登录用哪个邮箱）
+	action    *cta  // 主按钮；每封最多一个
+	security  []seg // 「不是你操作」；恒在按钮之后，没有按钮时收尾
+	footnote  []seg // 次要说明（如提醒设置入口）；恒在最后
 }
 
 // render 产出 HTML 与纯文本。转义只发生在这里：动态串（邮箱、设备名、邀请人、码）
@@ -384,14 +391,32 @@ type mailBody struct {
 //
 // 版式与 web 授权页一一对应：画布铺底 → 品牌行（32px 标 + 18px 名，居中、下留 24）
 // → 卡片（448px 上限、纯白、1px 描边、14px 圆角、24px 内边距）→ 20px 标题 →
-// 内容块 → 页脚。关键样式全部内联；<style> 只放一段窄屏媒体查询，被剥掉也能读。
+// 按上面的固定块序 → 页脚。关键样式全部内联；<style> 只放一段窄屏媒体查询。
 func (m mailBody) render(b brand) (htmlBody, text string) {
 	var inner strings.Builder
 	inner.WriteString(`            <h1 style="` + emailFont + `margin:0 0 16px;font-size:20px;font-weight:600;line-height:1.4;letter-spacing:-0.01em;color:` + mailInk + `;">` +
 		html.EscapeString(m.title) + `</h1>
 `)
-	for _, blk := range m.blocks {
-		inner.WriteString(blk.renderHTML(b))
+	if m.code != nil {
+		inner.WriteString(m.code.renderHTML(b))
+	}
+	for _, p := range m.lead {
+		inner.WriteString(para{segs: p}.renderHTML(b))
+	}
+	if len(m.details) > 0 {
+		inner.WriteString(panel{rows: m.details}.renderHTML(b))
+	}
+	if len(m.note) > 0 {
+		inner.WriteString(para{kind: pMeta, segs: m.note}.renderHTML(b))
+	}
+	if m.action != nil {
+		inner.WriteString(m.action.renderHTML(b))
+	}
+	if len(m.security) > 0 {
+		inner.WriteString(para{kind: pMeta, segs: m.security}.renderHTML(b))
+	}
+	if len(m.footnote) > 0 {
+		inner.WriteString(para{kind: pMeta, segs: m.footnote}.renderHTML(b))
 	}
 
 	htmlBody = `<!DOCTYPE html>
@@ -435,13 +460,29 @@ func (m mailBody) render(b brand) (htmlBody, text string) {
 </body>
 </html>`
 
-	// 纯文本：标题 → 块（空行分隔）→ 反钓鱼声明 → 分隔线与落款。
-	// 链接在句中保留标签、句后另起一行给完整 URL。
+	// 纯文本与 HTML 同序同源：链接在句中保留标签、句后另起一行给完整 URL。
 	text = m.title
-	for _, blk := range m.blocks {
-		text += "\n\n" + blk.renderText()
+	if m.code != nil {
+		text += "\n\n" + m.code.renderText()
 	}
-	text += ""
+	for _, p := range m.lead {
+		text += "\n\n" + para{segs: p}.renderText()
+	}
+	if len(m.details) > 0 {
+		text += "\n\n" + panel{rows: m.details}.renderText()
+	}
+	if len(m.note) > 0 {
+		text += "\n\n" + para{segs: m.note}.renderText()
+	}
+	if m.action != nil {
+		text += "\n\n" + m.action.renderText()
+	}
+	if len(m.security) > 0 {
+		text += "\n\n" + para{segs: m.security}.renderText()
+	}
+	if len(m.footnote) > 0 {
+		text += "\n\n" + para{segs: m.footnote}.renderText()
+	}
 	return htmlBody, text
 }
 
@@ -466,106 +507,86 @@ func LastMailError() string {
 // safeTime 是通知信里时间戳的统一形态（本地时区，分钟精度够用户对时）。
 func safeTime(t time.Time) string { return t.Format("2006-01-02 15:04") }
 
-// codeEmail 拼验证码信（注册 / 找回密码 / 修改密码 / 登录 / 登录两步验证 / 注销账号 /
-// 修改邮箱七类共用）。结构按业界 OTP 模板的最短形态：码卡 → 一句用法 → 一条兜底与安全说明。
-//
-// **零链接零 CTA**：OTP 信带链接会教用户在安全邮件里点链接；「去哪填码」由发起登记的那一端
-// 完成——账号台、两个日记 App、奇奇岛护照与短链都能发码，模板不假设收件人正在用哪一个。
-// action 只会是七个字面量之一，code 只含数字；渲染点仍统一转义。
+// codeEmail 拼验证码信（注册 / 找回密码 / 修改密码 / 登录 / 两步验证 / 注销账号 /
+// 修改邮箱七类共用）。码卡在标题之后，其余按固定块序：一句用法 → 一句兜底 → 一句安全说明。
+// **零链接零 CTA**：OTP 信带链接会教用户在安全邮件里点链接。
 func codeEmail(b brand, action, code string) (subject, htmlBody, text string) {
 	subject = b.prefix + action + "验证码"
 	m := mailBody{
 		title:     action + "验证码",
 		preheader: action + "验证码 5 分钟内有效。",
-		blocks: []block{
-			codeCard{code: code, expiry: "5 分钟内有效"},
-			para{segs: []seg{plain("回到你刚才发起操作的界面，输入这 6 位验证码，完成" + action + "。")}},
-			para{kind: pMeta, segs: []seg{plain("同一个邮箱 60 秒内只能发送一次验证码。不是你操作？忽略这封邮件——我们不会向你索要验证码。")}},
-		},
+		code:      &codeCard{code: code, expiry: "5 分钟内有效"},
+		lead:      [][]seg{{plain("回到你刚才发起操作的界面，输入这 6 位验证码，完成" + action + "。")}},
+		note:      []seg{plain("同一个邮箱 60 秒内只能发送一次验证码。")},
+		security:  []seg{plain("不是你操作？忽略这封邮件——我们不会向你索要验证码。")},
 	}
 	htmlBody, text = m.render(b)
 	return subject, htmlBody, text
 }
 
-// changeEmailNoticeEmail 改绑邮箱后的通知信（旧、新邮箱各一封）：说清「哪个邮箱变成了
-// 什么」，再给非本人操作时的下一步。
-//
-// 旧邮箱那封是安全警报：正文**零可点链接**（改绑本身已由验证码把关，警报信再挂按钮
-// 只会给钓鱼信递刀），下一步只用文字说清；新邮箱那封是使用指引，保留账号台按钮。
+// changeEmailNoticeEmail 改绑邮箱后的通知信（旧、新邮箱各一封）。
+// 旧邮箱那封是安全警报：**零可点链接**，下一步只用文字说清。
 func changeEmailNoticeEmail(b brand, toNew bool, oldEmail, newEmail string) (subject, htmlBody, text string) {
 	if toNew {
 		subject = b.prefix + "新邮箱已绑定"
-		lead := newEmail + " 已成为" + b.account + "的绑定邮箱（原绑定邮箱 " + oldEmail + "），自 " + safeTime(time.Now()) + " 起生效，该账号的验证码会发到这里。"
 		m := mailBody{
 			title:     "新邮箱已绑定",
 			preheader: "新邮箱已绑定，下次登录请使用新邮箱。",
-			blocks: []block{
-				para{segs: []seg{plain(lead)}},
-				para{segs: []seg{plain("下次登录请使用新邮箱。")}},
-				para{kind: pMeta, segs: []seg{plain("不是你操作？请立即联系管理员。")}},
-				cta{label: "管理账号", href: accountURL},
-			},
+			lead:      [][]seg{{plain(newEmail + " 已成为" + b.account + "的绑定邮箱（原绑定邮箱 " + oldEmail + "），自 " + safeTime(time.Now()) + " 起生效，该账号的验证码会发到这里。")}},
+			note:      []seg{plain("下次登录请使用新邮箱。")},
+			action:    &cta{label: "管理账号", href: accountURL},
+			security:  []seg{plain("不是你操作？请立即联系管理员。")},
 		}
 		htmlBody, text = m.render(b)
 		return subject, htmlBody, text
 	}
 	subject = b.prefix + "绑定邮箱已更换"
-	lead := "你的账号绑定邮箱已于 " + safeTime(time.Now()) + " 由 " + oldEmail + " 改为 " + newEmail + "。"
 	m := mailBody{
 		title:     "绑定邮箱已更换",
 		preheader: "你的绑定邮箱已更换。不是你操作？请立即修改密码并联系管理员。",
-		blocks: []block{
-			para{segs: []seg{plain(lead)}},
-			para{kind: pMeta, segs: []seg{plain("不是你操作？请立即修改密码并联系管理员；也可用「找回密码」自助重置。")}},
-		},
+		lead:      [][]seg{{plain("你的账号绑定邮箱已于 " + safeTime(time.Now()) + " 由 " + oldEmail + " 改为 " + newEmail + "。")}},
+		security:  []seg{plain("不是你操作？请立即修改密码并联系管理员；也可用「找回密码」自助重置。")},
 	}
 	htmlBody, text = m.render(b)
 	return subject, htmlBody, text
 }
 
-// ---- 账号生命周期（密码重置 / 改密确认 / 注销三封 / MFA 与 Passkey 变更）----
-
-// passwordResetNoticeEmail 管理员重置密码的通知信：事件主句 + 时效 + 一个按钮 +
-// 非本人操作找管理员。不带 uid、角色、操作者等额外账号信息。
+// passwordResetNoticeEmail 管理员重置密码的通知信：事件 + 时效 + 一个按钮 + 安全说明。
 func passwordResetNoticeEmail(b brand, setupURL string) (subject, htmlBody, text string) {
 	subject = b.prefix + "密码已被重置"
-	lead := "管理员已于 " + safeTime(time.Now()) + " 重置了你的密码。下面的链接 1 小时内有效，只能用一次。"
 	m := mailBody{
 		title:     "你的密码已被重置",
 		preheader: "你的密码已被管理员重置，请在 1 小时内设置新密码。",
-		blocks: []block{
-			para{segs: []seg{plain(lead)}},
-			cta{label: "设置新密码", href: setupURL},
-			para{kind: pMeta, segs: []seg{plain("不是你操作？请联系管理员。")}},
-		},
+		lead:      [][]seg{{plain("管理员已于 " + safeTime(time.Now()) + " 重置了你的密码。")}},
+		note:      []seg{plain("下面的链接 1 小时内有效，只能用一次。")},
+		action:    &cta{label: "设置新密码", href: setupURL},
+		security:  []seg{plain("不是你操作？请联系管理员。")},
 	}
 	htmlBody, text = m.render(b)
 	return subject, htmlBody, text
 }
 
-// passwordChangedNoticeEmail 自助改密成功后的确认信：时间 + 「本人无需行动」+
-// 会话范围 + 非本人时的两个入口 + 账号台按钮。**不含任何密码字段**。
+// passwordChangedNoticeEmail 自助改密成功后的确认信：时间 + 「本人无需操作」+
+// 会话范围 + 两个自查入口 + 账号台按钮。**不含任何密码字段**。
 func passwordChangedNoticeEmail(b brand, at time.Time) (subject, htmlBody, text string) {
 	const securityURL, sessionsURL = siteBase + "/web/console/security", siteBase + "/web/console/sessions"
 	subject = b.prefix + "密码已修改"
 	lead := "你的账号密码已于 " + safeTime(at) + " 修改成功。"
-	const reassure, scopeLine = "如果是你本人操作，无需任何操作。", "其他设备上的登录已全部退出，当前设备保持登录。"
-	warn := []seg{
-		plain("如果不是你，请立即"),
-		linked("修改密码", securityURL),
-		plain("并"),
-		linked("审查登录设备", sessionsURL),
-		plain("。"),
-	}
 	m := mailBody{
 		title:     "密码已修改",
-		preheader: lead + reassure,
-		blocks: []block{
-			para{segs: []seg{plain(lead)}},
-			para{segs: []seg{plain(reassure)}},
-			para{segs: []seg{plain(scopeLine)}},
-			para{kind: pMeta, segs: warn},
-			cta{label: "管理账号", href: accountURL},
+		preheader: lead + "如果是你本人操作，无需任何操作。",
+		lead: [][]seg{
+			{plain(lead)},
+			{plain("如果是你本人操作，无需任何操作。")},
+			{plain("其他设备上的登录已全部退出，当前设备保持登录。")},
+		},
+		action: &cta{label: "管理账号", href: accountURL},
+		security: []seg{
+			plain("如果不是你，请立即"),
+			linked("修改密码", securityURL),
+			plain("并"),
+			linked("审查登录设备", sessionsURL),
+			plain("。"),
 		},
 	}
 	htmlBody, text = m.render(b)
@@ -579,11 +600,9 @@ func recoveryCodesChangedEmail(b brand, at time.Time) (subject, htmlBody, text s
 	m := mailBody{
 		title:     "恢复码已重新生成",
 		preheader: lead,
-		blocks: []block{
-			para{segs: []seg{plain(lead)}},
-			para{kind: pMeta, segs: []seg{plain("不是你操作？请立即修改密码并检查登录设备。")}},
-			cta{label: "安全设置", href: siteBase + "/web/console/security"},
-		},
+		lead:      [][]seg{{plain(lead)}},
+		action:    &cta{label: "安全设置", href: siteBase + "/web/console/security"},
+		security:  []seg{plain("不是你操作？请立即修改密码并检查登录设备。")},
 	}
 	htmlBody, text = m.render(b)
 	return subject, htmlBody, text
@@ -596,11 +615,9 @@ func mfaDisabledNoticeEmail(b brand, at time.Time) (subject, htmlBody, text stri
 	m := mailBody{
 		title:     "两步验证已关闭",
 		preheader: lead,
-		blocks: []block{
-			para{segs: []seg{plain(lead)}},
-			para{kind: pMeta, segs: []seg{plain("不是你操作？请立即修改密码并重新开启两步验证。")}},
-			cta{label: "安全设置", href: siteBase + "/web/console/security"},
-		},
+		lead:      [][]seg{{plain(lead)}},
+		action:    &cta{label: "安全设置", href: siteBase + "/web/console/security"},
+		security:  []seg{plain("不是你操作？请立即修改密码并重新开启两步验证。")},
 	}
 	htmlBody, text = m.render(b)
 	return subject, htmlBody, text
@@ -617,11 +634,9 @@ func passkeyChangedNoticeEmail(b brand, added bool, name string, at time.Time) (
 	m := mailBody{
 		title:     "Passkey 已" + action,
 		preheader: lead,
-		blocks: []block{
-			para{segs: []seg{plain(lead)}},
-			para{kind: pMeta, segs: []seg{plain("不是你操作？请立即修改密码并联系管理员。")}},
-			cta{label: "管理 Passkey", href: siteBase + "/web/console/passkeys"},
-		},
+		lead:      [][]seg{{plain(lead)}},
+		action:    &cta{label: "管理 Passkey", href: siteBase + "/web/console/passkeys"},
+		security:  []seg{plain("不是你操作？请立即修改密码并联系管理员。")},
 	}
 	htmlBody, text = m.render(b)
 	return subject, htmlBody, text
@@ -630,13 +645,10 @@ func passkeyChangedNoticeEmail(b brand, added bool, name string, at time.Time) (
 // smtpTestEmail 是配置中心「发送测试邮件」用的最小邮件：只验证 SMTP 链路。
 func smtpTestEmail(b brand) (subject, htmlBody, text string) {
 	subject = b.prefix + "SMTP 测试"
-	now := safeTime(time.Now())
 	m := mailBody{
 		title:     "SMTP 配置可用",
 		preheader: "收到这封信说明 Auth 的 SMTP 发信链路正常。",
-		blocks: []block{
-			para{segs: []seg{plain("这是一封测试邮件，发送时间 " + now + "。收到它说明发信凭据与网络均正常，无需回复。")}},
-		},
+		lead:      [][]seg{{plain("这是一封测试邮件，发送时间 " + safeTime(time.Now()) + "。收到它说明发信凭据与网络均正常，无需回复。")}},
 	}
 	htmlBody, text = m.render(b)
 	return subject, htmlBody, text
@@ -649,11 +661,9 @@ func mfaResetNoticeEmail(b brand, at time.Time) (subject, htmlBody, text string)
 	m := mailBody{
 		title:     "两步验证已被重置",
 		preheader: lead,
-		blocks: []block{
-			para{segs: []seg{plain(lead)}},
-			cta{label: "重新绑定", href: siteBase + "/web/console/security"},
-			para{kind: pMeta, segs: []seg{plain("不是你操作？请立即联系管理员并修改密码。")}},
-		},
+		lead:      [][]seg{{plain(lead)}},
+		action:    &cta{label: "重新绑定", href: siteBase + "/web/console/security"},
+		security:  []seg{plain("不是你操作？请立即联系管理员并修改密码。")},
 	}
 	htmlBody, text = m.render(b)
 	return subject, htmlBody, text
@@ -666,16 +676,14 @@ func deleteRequestEmail(b brand, cancelURL string, dueAt time.Time) (subject, ht
 	m := mailBody{
 		title:     "注销申请已提交",
 		preheader: "注销将于 " + due + " 执行，在此之前可以撤销。",
-		blocks: []block{
-			para{segs: []seg{plain("我们已收到你注销账号的申请，将于 " + due + " 执行。")}},
-			panel{rows: []row{
-				{value: "注销后将执行："},
-				{value: "· 注销你在本服务下接入的全部项目"},
-				{value: "· 清空所有项目的数据（不可恢复）"},
-			}},
-			cta{label: "撤销注销", href: cancelURL},
-			para{kind: pMeta, segs: []seg{plain("不是你操作？请使用上面的「撤销注销」按钮，并联系管理员。")}},
+		lead:      [][]seg{{plain("我们已收到你注销账号的申请，将于 " + due + " 执行。")}},
+		details: []row{
+			{value: "注销后将执行："},
+			{value: "· 注销你在本服务下接入的全部项目"},
+			{value: "· 清空所有项目的数据（不可恢复）"},
 		},
+		action:   &cta{label: "撤销注销", href: cancelURL},
+		security: []seg{plain("不是你操作？请使用上面的「撤销注销」按钮，并联系管理员。")},
 	}
 	htmlBody, text = m.render(b)
 	return subject, htmlBody, text
@@ -687,11 +695,9 @@ func deleteCancelledEmail(b brand) (subject, htmlBody, text string) {
 	m := mailBody{
 		title:     "注销已撤销",
 		preheader: "注销已撤销，你的账号和数据是安全的。",
-		blocks: []block{
-			para{segs: []seg{plain("你的账号注销申请已撤销，账号与数据一切照常。")}},
-			para{kind: pMeta, segs: []seg{plain("不是你操作？请立即修改密码并检查登录设备。")}},
-			cta{label: "管理账号", href: accountURL},
-		},
+		lead:      [][]seg{{plain("你的账号注销申请已撤销，账号与数据一切照常。")}},
+		action:    &cta{label: "管理账号", href: accountURL},
+		security:  []seg{plain("不是你操作？请立即修改密码并检查登录设备。")},
 	}
 	htmlBody, text = m.render(b)
 	return subject, htmlBody, text
@@ -704,9 +710,7 @@ func deleteDoneEmail(b brand) (subject, htmlBody, text string) {
 	m := mailBody{
 		title:     "账号已注销",
 		preheader: fact,
-		blocks: []block{
-			para{segs: []seg{plain(fact)}},
-		},
+		lead:      [][]seg{{plain(fact)}},
 	}
 	htmlBody, text = m.render(b)
 	return subject, htmlBody, text
@@ -717,36 +721,30 @@ func deleteDoneEmail(b brand) (subject, htmlBody, text string) {
 func adminChangeEmailNoticeEmail(b brand, toNew bool, oldEmail, newEmail string) (subject, htmlBody, text string) {
 	if toNew {
 		subject = b.prefix + "新邮箱已生效"
-		lead := newEmail + " 已成为" + b.account + "的登录邮箱（由管理员设置，原登录邮箱 " + oldEmail + "），该账号的验证码会发到这里。"
 		m := mailBody{
 			title:     "新邮箱已成为登录邮箱",
 			preheader: "新邮箱已生效，下次登录请使用新邮箱。",
-			blocks: []block{
-				para{segs: []seg{plain(lead)}},
-				para{segs: []seg{plain("下次登录请使用新邮箱。")}},
-				para{kind: pMeta, segs: []seg{plain("不是你知情的操作？请联系管理员。")}},
-				cta{label: "管理账号", href: accountURL},
-			},
+			lead:      [][]seg{{plain(newEmail + " 已成为" + b.account + "的登录邮箱（由管理员设置，原登录邮箱 " + oldEmail + "），该账号的验证码会发到这里。")}},
+			note:      []seg{plain("下次登录请使用新邮箱。")},
+			action:    &cta{label: "管理账号", href: accountURL},
+			security:  []seg{plain("不是你知情的操作？请联系管理员。")},
 		}
 		htmlBody, text = m.render(b)
 		return subject, htmlBody, text
 	}
 	subject = b.prefix + "登录邮箱已被管理员更换"
-	lead := "你的账号登录邮箱已于 " + safeTime(time.Now()) + " 由管理员从 " + oldEmail + " 更换为 " + newEmail + "，验证码将发往新邮箱。"
 	m := mailBody{
 		title:     "登录邮箱已被管理员更换",
 		preheader: "登录邮箱已被管理员更换。不是你知情？请立即修改密码并联系管理员。",
-		blocks: []block{
-			para{segs: []seg{plain(lead)}},
-			para{kind: pMeta, segs: []seg{plain("不是你知情的操作？请立即修改密码并联系管理员。")}},
-		},
+		lead:      [][]seg{{plain("你的账号登录邮箱已于 " + safeTime(time.Now()) + " 由管理员从 " + oldEmail + " 更换为 " + newEmail + "，验证码将发往新邮箱。")}},
+		security:  []seg{plain("不是你知情的操作？请立即修改密码并联系管理员。")},
 	}
 	htmlBody, text = m.render(b)
 	return subject, htmlBody, text
 }
 
-// loginNotifyEmail 新设备登录提醒：事件主句 → 安心句 → 设备/项目/时间明细 →
-// 「不是你」的改密入口 → 审查设备按钮 → 提醒设置。**不带 IP**（设备名才是用户能对号的凭据）。
+// loginNotifyEmail 新设备登录提醒：事件 + 安心句 → 明细 → 审查设备按钮 → 安全说明 →
+// 提醒设置。**不带 IP**（设备名才是用户能对号的凭据）。
 func loginNotifyEmail(b brand, device, appLabel string, at time.Time) (subject, htmlBody, text string) {
 	subject = b.prefix + "新设备登录提醒"
 	securityURL, sessionsURL := siteBase+"/web/console/security", siteBase+"/web/console/sessions"
@@ -754,32 +752,32 @@ func loginNotifyEmail(b brand, device, appLabel string, at time.Time) (subject, 
 	m := mailBody{
 		title:     "检测到新设备登录",
 		preheader: "检测到新设备登录（" + device + "）。" + reassure,
-		blocks: []block{
-			para{segs: []seg{plain("你的账号刚刚在一台新设备上登录。")}},
-			para{segs: []seg{plain(reassure)}},
-			panel{rows: []row{
-				{label: "设备", value: device},
-				{label: "项目", value: appLabel},
-				{label: "时间", value: safeTime(at)},
-			}},
-			para{kind: pMeta, segs: []seg{
-				plain("如果不是你，请立即"),
-				linked("修改密码", securityURL),
-				plain("。"),
-			}},
-			cta{label: "审查登录设备", href: sessionsURL},
-			para{kind: pMeta, segs: []seg{
-				plain("登录提醒可在"),
-				linked("账号设置", accountURL),
-				plain("中调整。"),
-			}},
+		lead: [][]seg{
+			{plain("你的账号刚刚在一台新设备上登录。")},
+			{plain(reassure)},
+		},
+		details: []row{
+			{label: "设备", value: device},
+			{label: "项目", value: appLabel},
+			{label: "时间", value: safeTime(at)},
+		},
+		action: &cta{label: "审查登录设备", href: sessionsURL},
+		security: []seg{
+			plain("如果不是你，请立即"),
+			linked("修改密码", securityURL),
+			plain("。"),
+		},
+		footnote: []seg{
+			plain("登录提醒可在"),
+			linked("账号设置", accountURL),
+			plain("中调整。"),
 		},
 	}
 	htmlBody, text = m.render(b)
 	return subject, htmlBody, text
 }
 
-// loginIPNotifyEmail 新地点登录提醒：结构与新设备信同源，只换判断依据。
+// loginIPNotifyEmail 新地点登录提醒：与新设备信同序，只换判断依据。
 func loginIPNotifyEmail(b brand, device, appLabel, ip string, at time.Time) (subject, htmlBody, text string) {
 	subject = b.prefix + "新地点登录提醒"
 	securityURL, sessionsURL := siteBase+"/web/console/security", siteBase+"/web/console/sessions"
@@ -787,26 +785,26 @@ func loginIPNotifyEmail(b brand, device, appLabel, ip string, at time.Time) (sub
 	m := mailBody{
 		title:     "检测到新地点登录",
 		preheader: "检测到新地点登录（" + ip + "）。" + reassure,
-		blocks: []block{
-			para{segs: []seg{plain("你的账号刚刚从一个以前没见过的 IP 地址登录。")}},
-			para{segs: []seg{plain(reassure)}},
-			panel{rows: []row{
-				{label: "设备", value: device},
-				{label: "项目", value: appLabel},
-				{label: "IP", value: ip},
-				{label: "时间", value: safeTime(at)},
-			}},
-			para{kind: pMeta, segs: []seg{
-				plain("如果不是你，请立即"),
-				linked("修改密码", securityURL),
-				plain("。"),
-			}},
-			cta{label: "审查登录设备", href: sessionsURL},
-			para{kind: pMeta, segs: []seg{
-				plain("登录提醒可在"),
-				linked("账号设置", accountURL),
-				plain("中调整。"),
-			}},
+		lead: [][]seg{
+			{plain("你的账号刚刚从一个以前没见过的 IP 地址登录。")},
+			{plain(reassure)},
+		},
+		details: []row{
+			{label: "设备", value: device},
+			{label: "项目", value: appLabel},
+			{label: "IP", value: ip},
+			{label: "时间", value: safeTime(at)},
+		},
+		action: &cta{label: "审查登录设备", href: sessionsURL},
+		security: []seg{
+			plain("如果不是你，请立即"),
+			linked("修改密码", securityURL),
+			plain("。"),
+		},
+		footnote: []seg{
+			plain("登录提醒可在"),
+			linked("账号设置", accountURL),
+			plain("中调整。"),
 		},
 	}
 	htmlBody, text = m.render(b)
@@ -816,7 +814,6 @@ func loginIPNotifyEmail(b brand, device, appLabel, ip string, at time.Time) (sub
 // inviteEmail 邀请建号的链接信：谁邀请、做什么、链接何时失效、单 CTA。
 func inviteEmail(b brand, inviteURL, inviter string, expiresAt time.Time) (subject, htmlBody, text string) {
 	subject = b.prefix + "邀请你创建账号"
-	expireLine := "此链接 24 小时内有效（" + safeTime(expiresAt) + " 前）；链接被使用、撤销或过期后即失效。"
 	if inviter == "" {
 		inviter = "一位管理员"
 	}
@@ -824,12 +821,10 @@ func inviteEmail(b brand, inviteURL, inviter string, expiresAt time.Time) (subje
 	m := mailBody{
 		title:     "邀请你创建账号",
 		preheader: inviter + " 邀请你创建账号，链接 24 小时内有效。",
-		blocks: []block{
-			para{segs: []seg{plain(lead)}},
-			panel{rows: []row{{value: expireLine}}},
-			cta{label: "设置密码并加入", href: inviteURL},
-			para{kind: pMeta, segs: []seg{plain("不是你知情的邀请？忽略这封邮件即可，不会有任何变化。")}},
-		},
+		lead:      [][]seg{{plain(lead)}},
+		note:      []seg{plain("此链接 24 小时内有效（" + safeTime(expiresAt) + " 前）；链接被使用、撤销或过期后即失效。")},
+		action:    &cta{label: "设置密码并加入", href: inviteURL},
+		security:  []seg{plain("不是你知情的邀请？忽略这封邮件即可，不会有任何变化。")},
 	}
 	htmlBody, text = m.render(b)
 	return subject, htmlBody, text

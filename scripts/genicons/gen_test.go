@@ -224,60 +224,86 @@ func TestSiteIconsShareBrandBackground(t *testing.T) {
 				t.Errorf("%s logo 角 (%d,%d) 应透明（超椭圆切角），得到 alpha=%d", name, c[0], c[1], a)
 			}
 		}
-		// ② 采样点逐点断言：上/下/左/右四边中点都在字形外包盒之外，必须是
-		//    **不透明的 #3482FF 实底**——顶底同色即证明没有任何竖直渐变
-		for _, p := range [][2]int{{64, 8}, {64, 120}, {8, 64}, {120, 64}} {
-			r, g, b, a := px(img, p[0], p[1])
-			if a != 255 || r != 0x34 || g != 0x82 || b != 0xFF {
-				t.Errorf("%s logo (%d,%d) 应为纯色 #3482FF 实底，得到 rgba(%d,%d,%d,%d)",
-					name, p[0], p[1], r, g, b, a)
+		// ② 采样点：日记 App 的启动图标是 #4D95FF→#2B6DE8 的竖直渐变，
+		//    其余品牌仍是 #3482FF 纯色。两边都要顶亮底暗/同色，不能反。
+		grad := name == "CalorieDiary" || name == "ExpenseDiary"
+		topR, topG, topB, topA := px(img, 64, 8)
+		botR, botG, botB, botA := px(img, 64, 120)
+		if grad {
+			if topA != 255 || botA != 255 {
+				t.Errorf("%s logo 顶/底应为不透明实底，得到 alpha=%d/%d", name, topA, botA)
+			}
+			if topR <= botR || topG <= botG || topB <= botB {
+				t.Errorf("%s logo 应为顶亮底暗的渐变，得到顶 rgba(%d,%d,%d) 底 rgba(%d,%d,%d)",
+					name, topR, topG, topB, botR, botG, botB)
+			}
+			if topB < 0xF0 || botB > 0xF0 {
+				t.Errorf("%s logo 渐变端点超出 #4D95FF→#2B6DE8 范围，得到顶 b=%d 底 b=%d", name, topB, botB)
+			}
+		} else {
+			for _, p := range [][2]int{{64, 8}, {64, 120}, {8, 64}, {120, 64}} {
+				r, g, b, a := px(img, p[0], p[1])
+				if a != 255 || r != 0x34 || g != 0x82 || b != 0xFF {
+					t.Errorf("%s logo (%d,%d) 应为纯色 #3482FF 实底，得到 rgba(%d,%d,%d,%d)",
+						name, p[0], p[1], r, g, b, a)
+				}
 			}
 		}
-		// ③ 全图逐像素：底与字形都只能是「蓝或白」——两个端点的 B 通道都是 0xFF，
-		//    任何渐变色（品红 b=149、渐变蓝底 b=232）都会在这里露馅
+		// ③ 全图逐像素：底只能是品牌蓝（渐变时在其两端之间）+ 白色字形
+		minB := uint8(0xFF)
+		if grad {
+			minB = 0xE8 // 渐变底端 #2B6DE8
+		}
 		var solid, whiteGlyph, bad int
 		var badSample string
 		for y := 0; y < img.Bounds().Dy(); y++ {
 			for x := 0; x < img.Bounds().Dx(); x++ {
 				r, g, b, a := px(img, x, y)
-				if a == 0 {
+				// 只看不透明像素：半透明边缘是「蓝→透明」的混合，不代表底色偏色
+				if a != 255 {
 					continue
 				}
-				if b != 0xFF || r < 0x34 || g < 0x82 {
+				switch {
+				case b < minB || r < 0x2B || g < 0x6D:
 					bad++
 					if badSample == "" {
 						badSample = fmt.Sprintf("(%d,%d) rgba(%d,%d,%d,%d)", x, y, r, g, b, a)
 					}
-					continue
-				}
-				if a == 255 && r == 0x34 && g == 0x82 {
+				case a == 255 && r == 0x34 && g == 0x82:
 					solid++
-				}
-				if a == 255 && r > 245 && g > 245 {
+				case a == 255 && r > 245 && g > 245:
 					whiteGlyph++
 				}
 			}
 		}
 		if bad != 0 {
-			t.Errorf("%s 有 %d 个非「纯蓝/白」像素（首例 %s）——底必须是纯色 #3482FF 实底，不许渐变",
-				name, bad, badSample)
+			t.Errorf("%s 有 %d 个非品牌蓝/白像素（首例 %s）", name, bad, badSample)
 		}
-		if solid == 0 {
+		if solid == 0 && !grad {
 			t.Errorf("%s 缺不透明实底像素", name)
 		}
 		if whiteGlyph == 0 {
 			t.Errorf("%s 缺白色矢量前景", name)
 		}
-		// ④ 矢量源：同款蓝底白字形、无渐变，alt/title 文案在
+		// ④ 矢量源：与位图同一套底色；alt/title 文案在
 		svg := string(readAsset(t, "internal/ui/static/brand/"+name+".svg"))
-		for _, want := range []string{`fill="#3482FF"`, `stroke="#FFFFFF"`, brandLabels[name]} {
-			if !strings.Contains(svg, want) {
-				t.Errorf("%s.svg 缺 %q", name, want)
-			}
+		if !strings.Contains(svg, `stroke="#FFFFFF"`) || !strings.Contains(svg, brandLabels[name]) {
+			t.Errorf("%s.svg 缺白描边或品牌文案", name)
 		}
-		for _, bad := range []string{"linearGradient", "url(#"} {
-			if strings.Contains(svg, bad) {
-				t.Errorf("%s.svg 不该带渐变，却含 %q", name, bad)
+		if grad {
+			for _, want := range []string{"linearGradient", `fill="url(#bg)"`, "#4D95FF", "#2B6DE8"} {
+				if !strings.Contains(svg, want) {
+					t.Errorf("%s.svg 缺 %q", name, want)
+				}
+			}
+		} else {
+			if !strings.Contains(svg, `fill="#3482FF"`) {
+				t.Errorf("%s.svg 缺纯色底", name)
+			}
+			for _, bad := range []string{"linearGradient", "url(#"} {
+				if strings.Contains(svg, bad) {
+					t.Errorf("%s.svg 不该带渐变，却含 %q", name, bad)
+				}
 			}
 		}
 	}

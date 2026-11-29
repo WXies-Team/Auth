@@ -29,6 +29,7 @@ import (
 	"bytes"
 	"flag"
 	"fmt"
+	"image/color"
 	"os"
 	"path/filepath"
 	"strings"
@@ -75,6 +76,20 @@ var brandGlyphs = map[string][]string{
 	"auth":              shieldPaths,
 }
 
+// brandPaints 是品牌 logo 的底色与字形占比：两个日记 App 的启动图标是
+// #4D95FF→#2B6DE8 的竖直渐变（见各自 ic_launcher_background.xml），邮件 logo
+// 必须同一套底色，否则同一产品出现两种图标；其余品牌仍是 #3482FF 纯色。
+var brandPaints = map[string]struct {
+	top, bottom color.RGBA
+	boxFrac     float64
+}{
+	"CalorieDiary":      {color.RGBA{0x4D, 0x95, 0xFF, 0xFF}, color.RGBA{0x2B, 0x6D, 0xE8, 0xFF}, 0.76},
+	"ExpenseDiary":      {color.RGBA{0x4D, 0x95, 0xFF, 0xFF}, color.RGBA{0x2B, 0x6D, 0xE8, 0xFF}, 0.76},
+	"EPassportForMikey": {boxFrac: 0.76},
+	"Shortener":         {boxFrac: 0.76},
+	"auth":              {boxFrac: 0.76},
+}
+
 // brandLabels 是 logo 的 alt/title 文案（与 auth 品牌注册表的 name 同值）。
 var brandLabels = map[string]string{
 	"CalorieDiary":      "热量日记",
@@ -97,12 +112,17 @@ func generate() ([]fileOut, error) {
 	// 品牌邮件 logo：64px 设计尺寸 @2x = 128px，超椭圆切角 + 纯色 #3482FF 实底 +
 	// 白字形（字形外包盒占 76% ≈ 四周 12% 内边距）。矢量源同款（squircle 用采样折线逼近）。
 	for _, name := range []string{"CalorieDiary", "ExpenseDiary", "EPassportForMikey", "Shortener", "auth"} {
-		png, err := encodePNG(iconSpec{size: 128, cutCorners: true, boxFrac: 0.76, paths: brandGlyphs[name]})
+		paint := brandPaints[name]
+		png, err := encodePNG(iconSpec{
+			size: 128, cutCorners: true, boxFrac: paint.boxFrac,
+			bgTop: paint.top, bgBottom: paint.bottom,
+			paths: brandGlyphs[name],
+		})
 		if err != nil {
 			return nil, fmt.Errorf("画 %s 品牌 logo: %w", name, err)
 		}
 		out = append(out, fileOut{"internal/ui/static/brand/" + name + "-v1.png", png})
-		svg, err := brandSVG(64, brandLabels[name], brandGlyphs[name])
+		svg, err := brandSVG(64, brandLabels[name], brandGlyphs[name], paint.top, paint.bottom, paint.boxFrac)
 		if err != nil {
 			return nil, fmt.Errorf("画 %s 品牌 logo 矢量源: %w", name, err)
 		}
