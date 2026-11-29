@@ -112,7 +112,7 @@ test('控制台展示安全评分与最近登录', async ({ page }) => {
   await noSeriousA11y(page)
 })
 
-test('管理员未绑定 MFA 时展示绑定引导而不是空表', async ({ page }) => {
+test('管理员未绑定两步验证时展示绑定引导而不是空表', async ({ page }) => {
   await mockApi(page, true)
   await page.route('**/web/session', (route) =>
     route.fulfill({ json: { ...session, totpEnabled: false, passkeyCount: 0 } }),
@@ -122,7 +122,7 @@ test('管理员未绑定 MFA 时展示绑定引导而不是空表', async ({ pag
   await page.goto('/web/console')
   await expect(page.getByText(/管理后台暂不可用/)).toBeVisible()
   await expect(page.getByRole('link', { name: '去绑定' })).toHaveAttribute('href', '/web/console/security')
-  await expect(page.getByText('待绑定 MFA')).toBeVisible()
+  await expect(page.getByText('待绑定两步验证')).toBeVisible()
 
   await page.goto('/web/admin')
   await expect(page.getByText('管理后台需要两步验证', { exact: true })).toBeVisible()
@@ -133,7 +133,7 @@ test('切换控制台页面外壳保持，导航不出现第二套骨架', async
   await mockApi(page, true)
   await page.goto('/web/console')
   await expect(page.getByRole('link', { name: '概览' })).toBeVisible()
-  await page.getByRole('link', { name: '登录会话' }).click()
+  await page.getByRole('link', { name: '登录会话', exact: true }).click()
   // 页面模块已随主包加载，导航不再经过 chunk 兜底：外壳与标题立即可见。
   await expect(page.getByRole('heading', { name: '登录会话' })).toBeVisible()
   await expect(page.getByRole('link', { name: '概览' })).toBeVisible()
@@ -195,7 +195,7 @@ test('配置中心用类型化控件，项目级策略在项目访问页', async
   await expect(page.getByText('默认关闭', { exact: true })).toBeVisible()
   await expect(page.getByText('默认值', { exact: true }).first()).toBeVisible()
   // 项目级开关已从全局配置中心移除，避免与项目访问页重复。
-  await expect(page.getByText('强制 2FA 项目')).toHaveCount(0)
+  await expect(page.getByText('要求两步验证')).toHaveCount(0)
   // 显式关闭的布尔开关必须如实显示「已关闭」，不能因名字含 password 被当凭据掩码。
   await expect(page.getByText('已关闭', { exact: true })).toBeVisible()
   // 布尔项直接拨开关（没有编辑弹窗）：先把关闭的开关拨开，确认写的是 1。
@@ -252,9 +252,9 @@ test('配置中心用类型化控件，项目级策略在项目访问页', async
   await expect.poll(() => savedLLM).toBe('https://llm.example.com/v1')
   await expect(page.getByRole('dialog')).toHaveCount(0)
 
-  // 项目策略（要求 MFA / 旧客户端升级）归项目访问页，一个项目一组开关。
+  // 项目策略（要求两步验证 / 旧客户端升级）归项目访问页，一个项目一组开关。
   await page.goto('/web/admin/access')
-  await expect(page.getByText('要求 MFA')).toBeVisible()
+  await expect(page.getByText('要求两步验证')).toBeVisible()
   await page.getByRole('button', { name: '配置' }).first().click()
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByRole('switch', { name: /要求两步验证/ })).toBeChecked()
