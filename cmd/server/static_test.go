@@ -64,7 +64,7 @@ func TestBrandLogoRoutesServed(t *testing.T) {
 	}{
 		{"/brand/CalorieDiary-v1.png", "image/png", []byte("\x89PNG\r\n\x1a\n")},
 		{"/brand/ExpenseDiary-v1.png", "image/png", []byte("\x89PNG\r\n\x1a\n")},
-		{"/brand/EPassportForMikey-favicon.png", "image/png", []byte("\x89PNG\r\n\x1a\n")},
+		{"/brand/EPassportForMikey-v1.png", "image/png", []byte("\x89PNG\r\n\x1a\n")},
 		{"/brand/Shortener-v1.png", "image/png", []byte("\x89PNG\r\n\x1a\n")},
 		{"/brand/auth-v1.png", "image/png", []byte("\x89PNG\r\n\x1a\n")},
 	}

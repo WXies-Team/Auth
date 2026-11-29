@@ -80,5 +80,6 @@ await browser.close()
 // 站点 favicon / 启动图标不套这层：平台会自己加阴影，烘进去会双重化。
 execFileSync('python3', [join(root, 'scripts/add-shadow.py'), outDir], { stdio: 'inherit' })
 
-writeFileSync(join(outDir, 'EPassportForMikey-favicon.png'), readFileSync(passport))
-console.log('复制 EPassportForMikey/resource/images/favicon/favicon.png → /brand/EPassportForMikey-favicon.png')
+// 奇奇岛：源图是 512 的站点 favicon，按其它品牌同样的 128 邮件尺寸落盘（文件名也统一成 -v1）
+execFileSync('magick', [passport, '-resize', '128x128', join(outDir, 'EPassportForMikey-v1.png')], { stdio: 'inherit' })
+console.log('EPassportForMikey/resource/images/favicon/favicon.png → /brand/EPassportForMikey-v1.png (128)')

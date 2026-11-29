@@ -144,8 +144,8 @@ var brands = map[string]brand{
 	"EPassportForMikey": {
 		name:   "奇奇岛护照",
 		prefix: "【奇奇岛护照】", account: "奇奇岛护照账号",
-		primaryHex: "#1363D6", logoPath: "/brand/EPassportForMikey-favicon.png",
-		iconPath: "/brand/EPassportForMikey-favicon.png",
+		primaryHex: "#1363D6", logoPath: "/brand/EPassportForMikey-v1.png",
+		iconPath: "/brand/EPassportForMikey-v1.png",
 	},
 	"Shortener": {
 		name:   "屑涵短链",
