@@ -264,62 +264,6 @@ func siteIconSVG(label string, paths []string) (string, error) {
 	return b.String(), nil
 }
 
-// brandSVG 生成品牌邮件 logo 的矢量源：**纯色 #3482FF 超椭圆实底 + 白描边字形**，
-// 与 encodePNG 的品牌画法同款（squircle 用 128 点采样折线逼近——SVG 里没有
-// 超椭圆原语，折线在 64px 设计尺寸下看不出棱角）。
-func brandSVG(size float64, label string, paths []string, top, bottom color.RGBA, boxFrac float64) (string, error) {
-	var all []seg
-	for _, d := range paths {
-		got, err := flatten(d)
-		if err != nil {
-			return "", err
-		}
-		all = append(all, got...)
-	}
-	if len(all) == 0 {
-		return "", fmt.Errorf("字形路径为空")
-	}
-	half := size / 2
-	var sq strings.Builder
-	const pts = 128
-	for i := 0; i < pts; i++ {
-		theta := 2 * math.Pi * float64(i) / pts
-		u := math.Copysign(math.Pow(math.Abs(math.Cos(theta)), 2/squircleN), math.Cos(theta))
-		v := math.Copysign(math.Pow(math.Abs(math.Sin(theta)), 2/squircleN), math.Sin(theta))
-		if i > 0 {
-			sq.WriteString("L")
-		}
-		fmt.Fprintf(&sq, "%.3f %.3f ", half+u*half, half+v*half)
-	}
-	sq.WriteString("Z")
-
-	if top.A == 0 {
-		top = miuixBlue
-	}
-	if bottom.A == 0 {
-		bottom = top
-	}
-	s, tx, ty := transformFor(iconSpec{size: int(size), boxFrac: boxFrac}, all)
-	fill := "#3482FF"
-	defs := ""
-	if top != bottom {
-		fill = "url(#bg)"
-		defs = fmt.Sprintf("<defs><linearGradient id=\"bg\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#%02X%02X%02X\"/><stop offset=\"1\" stop-color=\"#%02X%02X%02X\"/></linearGradient></defs>\n",
-			top.R, top.G, top.B, bottom.R, bottom.G, bottom.B)
-	}
-	var b strings.Builder
-	fmt.Fprintf(&b, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %g %g" width="%g" height="%g" role="img" aria-label="%s">
-<title>%s</title>
-%s<path d="M%s" fill="%s"/>
-<g transform="translate(%.3f %.3f) scale(%.5f)" fill="none" stroke="#FFFFFF" stroke-width="%.3f" stroke-linecap="round" stroke-linejoin="round">
-`, size, size, size, size, label, label, defs, strings.TrimSpace(sq.String()), fill, tx, ty, s, strokePxFor(int(size))/s)
-	for _, d := range paths {
-		fmt.Fprintf(&b, "<path d=\"%s\"/>\n", d)
-	}
-	b.WriteString("</g>\n</svg>\n")
-	return b.String(), nil
-}
-
 // encodeICO 打一个 32bpp BMP 条目式 ICO（16/32/48 三档）。位图条目比 PNG-in-ICO
 // 兼容面大（老 Windows 的缩略图与某些浏览器只认位图条目）。蓝底超椭圆之外仍是透明：
 // 32bpp 的 alpha 通道（Vista+ 采纳）+ AND 掩码按 alpha 置位——只看掩码的老客户端

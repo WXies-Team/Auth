@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"encoding/binary"
 	"fmt"
 	"image"
@@ -20,8 +21,8 @@ func TestGeneratedAssetsInSync(t *testing.T) {
 	if err != nil {
 		t.Fatalf("生成资产: %v", err)
 	}
-	if len(files) != 20 {
-		t.Fatalf("资产清单应为 20 份（5 品牌 PNG + 5 品牌 SVG + 5 站点图标 × 2 个目录），得到 %d", len(files))
+	if len(files) != 10 {
+		t.Fatalf("资产清单应为 10 份（5 个站点图标 × 2 个目录；品牌邮件 logo 不在这里生成），得到 %d", len(files))
 	}
 	for _, f := range files {
 		got, err := os.ReadFile(filepath.Join("..", "..", f.rel))
@@ -35,34 +36,31 @@ func TestGeneratedAssetsInSync(t *testing.T) {
 	}
 }
 
-// 品牌邮件 logo 的文件名必须与品牌注册表的 logoPath 口径一致
-// （<slug>-v1.png + 矢量源 <slug>.svg）——文件名拼错会让邮件里出现裂图。
-func TestBrandLogoFilenamesMatchRegistryConvention(t *testing.T) {
+// 邮件 logo 的文件名必须与品牌注册表的 logoPath 一致——文件名拼错会让邮件里出现裂图。
+// 这些文件由 scripts/mail-logos.mjs 从各产品真实图标复制/栅格化，不在这里生成。
+func TestMailLogoFilenamesMatchRegistry(t *testing.T) {
 	want := map[string]bool{
-		"CalorieDiary-v1.png": true, "ExpenseDiary-v1.png": true,
-		"EPassportForMikey-v1.png": true, "Shortener-v1.png": true,
-		"auth-v1.png":      true,
-		"CalorieDiary.svg": true, "ExpenseDiary.svg": true,
-		"EPassportForMikey.svg": true, "Shortener.svg": true,
-		"auth.svg": true,
+		"auth-v1.png":                   true,
+		"CalorieDiary-v1.png":           true,
+		"ExpenseDiary-v1.png":           true,
+		"Shortener-v1.png":              true,
+		"EPassportForMikey-favicon.png": true,
 	}
-	files, err := generate()
+	entries, err := os.ReadDir(filepath.Join("..", "..", "internal/ui/static/brand"))
 	if err != nil {
-		t.Fatalf("生成资产: %v", err)
+		t.Fatalf("读 brand 目录: %v", err)
 	}
 	got := map[string]bool{}
-	for _, f := range files {
-		if dir, name := filepath.Split(f.rel); dir == "internal/ui/static/brand/" {
-			got[name] = true
-		}
+	for _, e := range entries {
+		got[e.Name()] = true
 	}
 	for name := range want {
 		if !got[name] {
-			t.Errorf("缺品牌 logo %s", name)
+			t.Errorf("缺邮件 logo %s（跑 node scripts/mail-logos.mjs）", name)
 		}
 	}
 	if len(got) != len(want) {
-		t.Errorf("品牌 logo 应恰为 %v，得到 %v", want, got)
+		t.Errorf("brand 目录应恰为 %v，得到 %v", want, got)
 	}
 }
 
@@ -117,13 +115,6 @@ func TestSiteIconsShareBrandBackground(t *testing.T) {
 	for _, bad := range []string{"linearGradient", "url(#"} {
 		if strings.Contains(svg, bad) {
 			t.Errorf("favicon.svg 不该带渐变，却含 %q", bad)
-		}
-	}
-	// 站点 favicon 与品牌位的画法一致：同样的蓝底 + 白盾（尺寸不同，数值不同）
-	brandSVG := string(readAsset(t, "internal/ui/static/brand/auth.svg"))
-	for _, want := range []string{`fill="#3482FF"`, `stroke="#FFFFFF"`, shieldPaths[0]} {
-		if !strings.Contains(brandSVG, want) {
-			t.Errorf("brand/auth.svg 缺 %q", want)
 		}
 	}
 
@@ -209,103 +200,34 @@ func TestSiteIconsShareBrandBackground(t *testing.T) {
 		}
 	}
 
-	// ---- 品牌 logo（含 Auth 邮件位）：纯色 #3482FF 实底（**零渐变**）+ 白矢量 + 超椭圆切角 ----
-	for _, name := range []string{"CalorieDiary", "ExpenseDiary", "EPassportForMikey", "Shortener", "auth"} {
-		img, err := png.Decode(bytes.NewReader(readAsset(t, "internal/ui/static/brand/"+name+"-v1.png")))
+}
+
+// 邮件模板的品牌 logo 由 scripts/mail-logos.mjs 从各产品真实图标复制/栅格化，
+// 不在这里重画。这里只钉住「文件在、尺寸对、互不相同」——真正的同源由同步脚本保证。
+func TestMailLogosExist(t *testing.T) {
+	seen := map[string]string{}
+	for _, name := range []string{"auth-v1.png", "CalorieDiary-v1.png", "ExpenseDiary-v1.png", "Shortener-v1.png", "EPassportForMikey-favicon.png"} {
+		data := readAsset(t, "internal/ui/static/brand/"+name)
+		img, err := png.Decode(bytes.NewReader(data))
 		if err != nil {
-			t.Fatalf("解码 %s-v1.png: %v", name, err)
+			t.Fatalf("解码 %s: %v", name, err)
 		}
-		if img.Bounds().Dx() != 128 || img.Bounds().Dy() != 128 {
-			t.Errorf("%s-v1.png 应为 128px（64@2x），得到 %v", name, img.Bounds())
-		}
-		// ① 四角是超椭圆切角（透明）
-		for _, c := range [][2]int{{0, 0}, {127, 0}, {0, 127}, {127, 127}} {
-			if a := pxAtAlpha(img, c[0], c[1]); a != 0 {
-				t.Errorf("%s logo 角 (%d,%d) 应透明（超椭圆切角），得到 alpha=%d", name, c[0], c[1], a)
+		if name != "EPassportForMikey-favicon.png" {
+			if img.Bounds().Dx() != 128 || img.Bounds().Dy() != 128 {
+				t.Errorf("%s 应为 128px，得到 %v", name, img.Bounds())
 			}
 		}
-		// ② 采样点：日记 App 的启动图标是 #4D95FF→#2B6DE8 的竖直渐变，
-		//    其余品牌仍是 #3482FF 纯色。两边都要顶亮底暗/同色，不能反。
-		grad := name == "CalorieDiary" || name == "ExpenseDiary"
-		topR, topG, topB, topA := px(img, 64, 8)
-		botR, botG, botB, botA := px(img, 64, 120)
-		if grad {
-			if topA != 255 || botA != 255 {
-				t.Errorf("%s logo 顶/底应为不透明实底，得到 alpha=%d/%d", name, topA, botA)
-			}
-			if topR <= botR || topG <= botG || topB <= botB {
-				t.Errorf("%s logo 应为顶亮底暗的渐变，得到顶 rgba(%d,%d,%d) 底 rgba(%d,%d,%d)",
-					name, topR, topG, topB, botR, botG, botB)
-			}
-			if topB < 0xF0 || botB > 0xF0 {
-				t.Errorf("%s logo 渐变端点超出 #4D95FF→#2B6DE8 范围，得到顶 b=%d 底 b=%d", name, topB, botB)
-			}
-		} else {
-			for _, p := range [][2]int{{64, 8}, {64, 120}, {8, 64}, {120, 64}} {
-				r, g, b, a := px(img, p[0], p[1])
-				if a != 255 || r != 0x34 || g != 0x82 || b != 0xFF {
-					t.Errorf("%s logo (%d,%d) 应为纯色 #3482FF 实底，得到 rgba(%d,%d,%d,%d)",
-						name, p[0], p[1], r, g, b, a)
-				}
+		// 角上透明＝带圆角的 App 图标；奇奇岛是站点 favicon 原图，不要求
+		if name != "EPassportForMikey-favicon.png" {
+			if a := pxAtAlpha(img, 0, 0); a != 0 {
+				t.Errorf("%s 左上角应透明，得到 alpha=%d", name, a)
 			}
 		}
-		// ③ 全图逐像素：底只能是品牌蓝（渐变时在其两端之间）+ 白色字形
-		minB := uint8(0xFF)
-		if grad {
-			minB = 0xE8 // 渐变底端 #2B6DE8
+		sum := fmt.Sprintf("%x", sha256.Sum256(data))
+		if other, dup := seen[sum]; dup {
+			t.Errorf("%s 与 %s 是同一张图——品牌图标必须各用各的", name, other)
 		}
-		var solid, whiteGlyph, bad int
-		var badSample string
-		for y := 0; y < img.Bounds().Dy(); y++ {
-			for x := 0; x < img.Bounds().Dx(); x++ {
-				r, g, b, a := px(img, x, y)
-				// 只看不透明像素：半透明边缘是「蓝→透明」的混合，不代表底色偏色
-				if a != 255 {
-					continue
-				}
-				switch {
-				case b < minB || r < 0x2B || g < 0x6D:
-					bad++
-					if badSample == "" {
-						badSample = fmt.Sprintf("(%d,%d) rgba(%d,%d,%d,%d)", x, y, r, g, b, a)
-					}
-				case a == 255 && r == 0x34 && g == 0x82:
-					solid++
-				case a == 255 && r > 245 && g > 245:
-					whiteGlyph++
-				}
-			}
-		}
-		if bad != 0 {
-			t.Errorf("%s 有 %d 个非品牌蓝/白像素（首例 %s）", name, bad, badSample)
-		}
-		if solid == 0 && !grad {
-			t.Errorf("%s 缺不透明实底像素", name)
-		}
-		if whiteGlyph == 0 {
-			t.Errorf("%s 缺白色矢量前景", name)
-		}
-		// ④ 矢量源：与位图同一套底色；alt/title 文案在
-		svg := string(readAsset(t, "internal/ui/static/brand/"+name+".svg"))
-		if !strings.Contains(svg, `stroke="#FFFFFF"`) || !strings.Contains(svg, brandLabels[name]) {
-			t.Errorf("%s.svg 缺白描边或品牌文案", name)
-		}
-		if grad {
-			for _, want := range []string{"linearGradient", `fill="url(#bg)"`, "#4D95FF", "#2B6DE8"} {
-				if !strings.Contains(svg, want) {
-					t.Errorf("%s.svg 缺 %q", name, want)
-				}
-			}
-		} else {
-			if !strings.Contains(svg, `fill="#3482FF"`) {
-				t.Errorf("%s.svg 缺纯色底", name)
-			}
-			for _, bad := range []string{"linearGradient", "url(#"} {
-				if strings.Contains(svg, bad) {
-					t.Errorf("%s.svg 不该带渐变，却含 %q", name, bad)
-				}
-			}
-		}
+		seen[sum] = name
 	}
 }
 
@@ -328,46 +250,6 @@ func glyphMask(img image.Image, white bool) []bool {
 	return m
 }
 
-// 字形口径（全渠道统一）：auth = **shield 素盾**（2026-10-21 换装，favicon 三件套与
-// 品牌邮件 logo 同出一份 path data），flame/receipt 只属于两个日记品牌。
-// 比对方式：品牌 logo（品牌画法）与同一套路径现渲染的站点画法，**字形掩码必须逐像素
-// 一致**——映射被改错立刻红。
-func TestBrandLogoGlyphMapping(t *testing.T) {
-	cases := []struct {
-		file  string
-		paths []string
-	}{
-		{"CalorieDiary", flamePaths},
-		{"ExpenseDiary", receiptPaths},
-		{"EPassportForMikey", stampPaths},
-		{"Shortener", linkPaths},
-		{"auth", shieldPaths},
-	}
-	for _, c := range cases {
-		img, err := png.Decode(bytes.NewReader(readAsset(t, "internal/ui/static/brand/"+c.file+"-v1.png")))
-		if err != nil {
-			t.Fatalf("解码 %s-v1.png: %v", c.file, err)
-		}
-		ref, err := renderIcon(iconSpec{size: 128, cutCorners: true, boxFrac: 0.76, paths: c.paths})
-		if err != nil {
-			t.Fatalf("渲染参照字形: %v", err)
-		}
-		got, want := glyphMask(img, true), glyphMask(ref, true)
-		if len(got) != len(want) {
-			t.Fatalf("%s 尺寸与参照不一致", c.file)
-		}
-		diff := 0
-		for i := range got {
-			if got[i] != want[i] {
-				diff++
-			}
-		}
-		if diff != 0 {
-			t.Errorf("%s-v1.png 的字形与参照路径不一致（%d 像素差）——品牌→字形映射被改错了", c.file, diff)
-		}
-	}
-}
-
 func pxAtAlpha(img image.Image, x, y int) uint8 {
 	_, _, _, a := px(img, x, y)
 	return a
@@ -378,10 +260,11 @@ func pxAtAlpha(img image.Image, x, y int) uint8 {
 // 与 v0.462.0 同串）——钉住生成器里的 shieldPaths，字形被改一眼红。
 const officialShield = "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"
 
-// 全渠道一个图形（2026-10-21 拍板）：Auth 品牌字形只有素盾这一份——
+// 全渠道一个图形：Auth 品牌字形只有素盾这一份——
 // ① shieldPaths 必须与 lucide 官方 shield 逐字一致；
-// ② favicon.svg 的字形路径 == brand/auth.svg 的前景字形 == shieldPaths（同源单出）。
-// 任何一处被单独改字形（比如只换了 favicon 或只换了邮件 logo），这里立刻红。
+// ② favicon.svg 的字形路径 == shieldPaths。邮件 logo 直接栅格化这张 favicon
+//
+//	（scripts/mail-logos.mjs），所以三处天然同源。
 func TestAuthGlyphSingleSourceShield(t *testing.T) {
 	if len(shieldPaths) != 1 || shieldPaths[0] != officialShield {
 		t.Errorf("shieldPaths 与 lucide 官方 icons/shield.svg 不符（字形被改了？）:\n%v", shieldPaths)
@@ -395,14 +278,14 @@ func TestAuthGlyphSingleSourceShield(t *testing.T) {
 		return out
 	}
 	// ② favicon.svg / brand/auth.svg：第 1 条是超椭圆底（M...Z 折线），其后才是字形
-	for _, rel := range []string{"internal/ui/static/favicon.svg", "internal/ui/static/brand/auth.svg"} {
+	for _, rel := range []string{"internal/ui/static/favicon.svg"} {
 		ds := pathDs(rel)
 		if len(ds) != len(shieldPaths)+1 {
 			t.Fatalf("%s 应为 1 条超椭圆底 + %d 条字形，得到 %d 条", rel, len(shieldPaths), len(ds))
 		}
 		for i, d := range shieldPaths {
 			if ds[i+1] != d {
-				t.Errorf("%s 字形[%d] 与 shieldPaths 不一致——站点/品牌位脱离了同源:\n got %s\nwant %s", rel, i, ds[i+1], d)
+				t.Errorf("%s 字形[%d] 与 shieldPaths 不一致——favicon 脱离了同源:\n got %s\nwant %s", rel, i, ds[i+1], d)
 			}
 		}
 	}

@@ -114,8 +114,9 @@ type brand struct {
 	// #1363D6（白字 5.55 / 压卡 5.36 / 压画布 5.03）。品牌面的 #3482FF 只留在
 	// logo 资产里（scripts/genicons 画、gen_test 断言钉死）——两者不同值是有意的。
 	primaryHex string
-	// logoPath 是托管 logo 的站内路径（/brand/<slug>-v1.png，internal/ui 静态路由，
-	// scripts/genicons 生成）。品牌表按此口径引用，brand_test 逐个断言非空。
+	// logoPath 是托管 logo 的站内路径（internal/ui 静态路由）。文件由
+	// scripts/mail-logos.mjs 从各产品**正在用的图标**复制/栅格化：账号台 favicon、
+	// DiarySite 的卡片图标、短链 favicon、奇奇岛 favicon。genicons 不生成它们。
 	logoPath string
 	// iconPath 是应用**自己站点**的 favicon 站内副本（/brand/<slug>-favicon.<ext>，
 	// 从各项目 public/ 原样复制，不经 genicons 重绘），OAuth 同意页用它显示应用身份。
@@ -149,7 +150,7 @@ var brands = map[string]brand{
 	"Shortener": {
 		name:   "屑涵短链",
 		prefix: "【屑涵短链】", account: "屑涵短链账号",
-		primaryHex: "#1363D6", logoPath: "/brand/Shortener-site.png",
+		primaryHex: "#1363D6", logoPath: "/brand/Shortener-v1.png",
 		iconPath: "/brand/Shortener-favicon.svg",
 	},
 }

@@ -4,9 +4,6 @@ package main
 // **纯色 miuix 品牌蓝 #3482FF 实底 + 白色矢量，squircle 外形**（2026-11-27 作者拍板：
 // 站点图标也带底，与邮件里的 Auth logo 完全一致）。
 //
-//	internal/ui/static/brand/<slug>-v1.png  品牌 logo（128px = 64@2x，单版本；
-//	                                        邮件以 https://auth.horatio.cn/brand/ 引用）
-//	internal/ui/static/brand/<slug>.svg     同款矢量源（squircle 用采样折线逼近）
 //	internal/ui/static/favicon.svg          108 视口 / 8% 留白 / 64 字形方框（与日记站图标同几何）
 //	internal/ui/static/favicon.ico          16/32/48 三档，蓝底 squircle
 //	internal/ui/static/apple-touch-icon.png 180px 满幅蓝底（iOS 自己套圆角）
@@ -15,6 +12,10 @@ package main
 //
 // 站点图标同时写一份到 web/public/（Vite 构建的公开目录），两处字节一致，
 // 由 TestGeneratedAssetsInSync 钉死，避免手工复制漂移。
+//
+// **邮件模板的品牌 logo 不在这里生成**：它们必须与各产品正在用的图标逐像素一致，
+// 由 scripts/mail-logos.mjs 从源头复制/栅格化（账号台 favicon、DiarySite 的卡片图标、
+// 短链 favicon、奇奇岛 favicon）。genicons 再画一版就会立刻漂移。
 //
 // 用法（仓库根目录）：
 //
@@ -29,7 +30,6 @@ import (
 	"bytes"
 	"flag"
 	"fmt"
-	"image/color"
 	"os"
 	"path/filepath"
 	"strings"
@@ -66,39 +66,6 @@ var (
 	}
 )
 
-// brandGlyphs 是品牌 logo 的字形（键 = 文件名 slug）。auth = shield 素盾，与站点
-// favicon 三件套**同一份 path data**——全渠道一个图形（gen_test 有同源断言钉死）。
-var brandGlyphs = map[string][]string{
-	"CalorieDiary":      flamePaths,
-	"ExpenseDiary":      receiptPaths,
-	"EPassportForMikey": stampPaths,
-	"Shortener":         linkPaths,
-	"auth":              shieldPaths,
-}
-
-// brandPaints 是品牌 logo 的底色与字形占比：两个日记 App 的启动图标是
-// #4D95FF→#2B6DE8 的竖直渐变（见各自 ic_launcher_background.xml），邮件 logo
-// 必须同一套底色，否则同一产品出现两种图标；其余品牌仍是 #3482FF 纯色。
-var brandPaints = map[string]struct {
-	top, bottom color.RGBA
-	boxFrac     float64
-}{
-	"CalorieDiary":      {color.RGBA{0x4D, 0x95, 0xFF, 0xFF}, color.RGBA{0x2B, 0x6D, 0xE8, 0xFF}, 0.76},
-	"ExpenseDiary":      {color.RGBA{0x4D, 0x95, 0xFF, 0xFF}, color.RGBA{0x2B, 0x6D, 0xE8, 0xFF}, 0.76},
-	"EPassportForMikey": {boxFrac: 0.76},
-	"Shortener":         {boxFrac: 0.76},
-	"auth":              {boxFrac: 0.76},
-}
-
-// brandLabels 是 logo 的 alt/title 文案（与 auth 品牌注册表的 name 同值）。
-var brandLabels = map[string]string{
-	"CalorieDiary":      "热量日记",
-	"ExpenseDiary":      "开支日记",
-	"EPassportForMikey": "奇奇岛护照",
-	"Shortener":         "屑涵短链",
-	"auth":              "Auth",
-}
-
 // fileOut 是一份待写资产：rel 相对仓库根。
 type fileOut struct {
 	rel  string
@@ -109,27 +76,7 @@ type fileOut struct {
 func generate() ([]fileOut, error) {
 	var out []fileOut
 
-	// 品牌邮件 logo：64px 设计尺寸 @2x = 128px，超椭圆切角 + 纯色 #3482FF 实底 +
-	// 白字形（字形外包盒占 76% ≈ 四周 12% 内边距）。矢量源同款（squircle 用采样折线逼近）。
-	for _, name := range []string{"CalorieDiary", "ExpenseDiary", "EPassportForMikey", "Shortener", "auth"} {
-		paint := brandPaints[name]
-		png, err := encodePNG(iconSpec{
-			size: 128, cutCorners: true, boxFrac: paint.boxFrac,
-			bgTop: paint.top, bgBottom: paint.bottom,
-			paths: brandGlyphs[name],
-		})
-		if err != nil {
-			return nil, fmt.Errorf("画 %s 品牌 logo: %w", name, err)
-		}
-		out = append(out, fileOut{"internal/ui/static/brand/" + name + "-v1.png", png})
-		svg, err := brandSVG(64, brandLabels[name], brandGlyphs[name], paint.top, paint.bottom, paint.boxFrac)
-		if err != nil {
-			return nil, fmt.Errorf("画 %s 品牌 logo 矢量源: %w", name, err)
-		}
-		out = append(out, fileOut{"internal/ui/static/brand/" + name + ".svg", []byte(svg)})
-	}
-
-	// 站点图标：与品牌邮件 logo 同一画法（蓝底 + 白盾）。favicon 保留超椭圆切角；
+	// 站点图标：蓝底 + 白盾。favicon 保留超椭圆切角；
 	// apple-touch / PWA 图标满幅不切角——iOS 与 Android 启动器自己套蒙版，
 	// 满幅实底才不会在蒙版外露黑边。字形统一 70% 外包盒，落在 maskable 安全区内。
 	type namedFile struct {
