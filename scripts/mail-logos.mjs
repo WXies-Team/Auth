@@ -10,8 +10,8 @@
 //   Shortener         ← Shortener/public/icon.svg
 //   EPassportForMikey ← EPassportForMikey/icon.svg（由 line art 描出的矢量）
 //
-// 邮件只能吃 PNG：Gmail 剥离 SVG、Outlook Classic 不支持，两家也都不认 CSS filter，
-// 所以位图上的阴影是烘死的；网页那边用 icon.svg + CSS drop-shadow，不再烘。
+// 邮件只能吃 PNG（Gmail 剥离 SVG、Outlook Classic 不支持），但**不烘任何阴影**：
+// 边界由邮件模板里的浅色底块（#F4F6F9 + 圆角）给，和网页的 CSS 投影是同一套思路。
 //
 // 用法（仓库根目录）：node scripts/mail-logos.mjs
 // 依赖 Auth/web 的 playwright（开发机与 CI 都有）。
@@ -19,7 +19,6 @@ import playwright from '../web/node_modules/playwright/index.js'
 const { chromium } = playwright
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { execFileSync } from 'node:child_process'
 import { dirname, join } from 'node:path'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -83,6 +82,3 @@ for (const [name, raw] of jobs) {
 }
 await browser.close()
 
-// 邮件里的位图补一层柔和外阴影（白色底与浅色卡片会融在一起）。网页那边不烘，
-// 由 CSS drop-shadow 现画。
-execFileSync('python3', [join(root, 'scripts/add-shadow.py'), outDir], { stdio: 'inherit' })

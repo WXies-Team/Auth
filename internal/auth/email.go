@@ -112,7 +112,8 @@ type brand struct {
 	// primaryHex 是品牌主色在邮件里**承载文字的形态**（CTA 按钮白字底、正文文字
 	// 链接）：#3482FF 压白字 3.63:1、压卡 3.51:1 都不到 AA，取同色相压深的
 	// #1363D6（白字 5.55 / 压卡 5.36 / 压画布 5.03）。品牌面的 #3482FF 只留在
-	// logo 资产里（scripts/genicons 画、gen_test 断言钉死）——两者不同值是有意的。
+	// 图标本体里——两者不同值是有意的。图标自身不带投影，边界由容器（网页 CSS /
+	// 邮件里的浅色底块）给。
 	primaryHex string
 	// logoPath 是托管 logo 的站内路径（internal/ui 静态路由）。文件由
 	// scripts/mail-logos.mjs 从各产品**正在用的图标**复制/栅格化：账号台 favicon、
@@ -447,7 +448,7 @@ func (m mailBody) render(b brand) (htmlBody, text string) {
     <td align="center" class="wrap" style="padding:32px 12px;">
       <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px;">
         <tr>
-          <td style="padding:0 8px 0 0;vertical-align:middle;"><img src="` + b.logoURL() + `" width="32" height="32" alt="` + html.EscapeString(b.name) + `" border="0" style="display:block;width:32px;height:32px;border:0;"></td>
+          <td style="padding:0 8px 0 0;vertical-align:middle;"><img src="` + b.logoURL() + `" width="32" height="32" alt="` + html.EscapeString(b.name) + `" border="0" style="display:block;width:32px;height:32px;border:0;background:#F4F6F9;border-radius:8px;"></td>
           <td style="vertical-align:middle;"><span style="` + emailFont + `font-size:18px;font-weight:600;line-height:1.3;letter-spacing:-0.01em;color:` + mailInk + `;">` + html.EscapeString(b.name) + `</span></td>
         </tr>
       </table>
