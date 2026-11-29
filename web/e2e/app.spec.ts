@@ -291,7 +291,7 @@ test('授权同意页显示应用图标与当前账号，可切换账号', async
           icon: '/brand/Shortener-favicon.svg',
           redirectHost: 'tio.fyi',
           email: session.email,
-          scopes: ['你的账号标识（uid）', '你的邮箱地址'],
+          scopes: ['你的账号标识（7 位数字 ID）', '你的邮箱地址'],
         },
       }),
   )

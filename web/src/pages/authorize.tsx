@@ -283,16 +283,13 @@ export function ConsentCard({
               <div className="space-y-2">
                 <p className="text-sm font-medium">该应用将获得</p>
                 <ul className="space-y-2">
-                  {(data.scopes?.length ? data.scopes : ['你的账号标识（uid）', '你的邮箱地址']).map((s) => (
+                  {(data.scopes?.length ? data.scopes : ['你的账号标识（7 位数字 ID）', '你的邮箱地址']).map((s) => (
                     <li key={s} className="flex items-start gap-2 text-sm">
                       <CircleCheck className="text-success mt-0.5 size-4 shrink-0" />
                       <span>{s}</span>
                     </li>
                   ))}
                 </ul>
-                <p className="text-muted-foreground text-xs">
-                  只用于在你登录该应用时识别身份，不会用于其他用途。
-                </p>
               </div>
 
               <Alert variant="warning">
@@ -302,7 +299,6 @@ export function ConsentCard({
                     完成后会回到 <span className="text-foreground font-medium">{appName}</span>（
                     <span className="font-mono [overflow-wrap:anywhere]">{data.redirectHost}</span>），它不是本站域名。
                   </p>
-                  <p className="mt-1">请确认这是你信任的应用。</p>
                 </AlertDescription>
               </Alert>
 
