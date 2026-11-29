@@ -957,7 +957,7 @@ func TestDiaryCodePurposeMatchesServerWhitelist(t *testing.T) {
 }
 
 // login_2fa（两步验证第二步的邮箱码）发码：白名单四值之一、只对已开两步验证的
-// 账号发、主题按 <prefix><场景>验证码 口径出「登录两步验证验证码」，码与
+// 账号发、主题按 <prefix><场景>验证码 口径出「两步验证验证码」，码与
 // purpose=login 的登录码分键（拿两步码去走邮箱验证码登录只会吃到「过期」）。
 func TestSendCodeLogin2FARequiresTwoFactor(t *testing.T) {
 	svc, mailer := newTestService(t)
@@ -985,15 +985,15 @@ func TestSendCodeLogin2FARequiresTwoFactor(t *testing.T) {
 	if _, err := svc.EnableTOTP(c, currentCode(t, setup.Secret)); err != nil {
 		t.Fatalf("enable: %v", err)
 	}
-	// 已开两步验证：发码成功，主题 = 【Auth】登录两步验证验证码（缺省品牌 Auth）
+	// 已开两步验证：发码成功，主题 = 【Auth】两步验证验证码（缺省品牌 Auth）
 	if err := svc.SendCode("2fa-send@example.com", PurposeLogin2FA, ""); err != nil {
 		t.Fatalf("发两步邮箱码: %v", err)
 	}
 	if mailer.to != "2fa-send@example.com" {
 		t.Errorf("两步码应发给本人，得到 %q", mailer.to)
 	}
-	if mailer.subject != "【Auth】登录两步验证验证码" {
-		t.Errorf("两步码主题应为「【Auth】登录两步验证验证码」，得到 %q", mailer.subject)
+	if mailer.subject != "【Auth】两步验证验证码" {
+		t.Errorf("两步码主题应为「【Auth】两步验证验证码」，得到 %q", mailer.subject)
 	}
 	code := codeIn(t, mailer)
 	// purpose 分键：两步码不能在邮箱验证码登录路用（该路无行 → 「过期」）
