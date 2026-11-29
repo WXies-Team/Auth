@@ -304,7 +304,7 @@ export function ConsentCard({
 
               <div className="flex flex-col-reverse gap-2 sm:grid sm:grid-cols-2">
                 <Button variant="outline" className="w-full" onClick={() => submitDecision(data.tx, 'deny')}>
-                  取消
+                  拒绝
                 </Button>
                 <Button className="w-full" onClick={() => submitDecision(data.tx, 'allow')}>允许授权</Button>
               </div>
