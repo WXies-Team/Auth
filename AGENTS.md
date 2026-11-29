@@ -17,6 +17,11 @@ Go+MySQL unified account service behind `auth.horatio.cn` (register/login, email
 
 Before finishing: `JWT_SECRET` and `TOTP_ENC_KEY` must each be ≥32 bytes or the server refuses to start; losing `TOTP_ENC_KEY` invalidates every bound TOTP (recovery codes only). The commands themselves are the Definition of done below.
 
+## 图标
+- 源：`web/public/icon.svg`，由 `/home/Horatio/brand-icons/build.mjs` 写入（规范：`~/.config/opencode/docs/icons.md`）。
+- 邮件品牌图：`node scripts/mail-logos.mjs` 从各产品图标栅格化到 `internal/ui/static/brand/`，128px 带投影。
+- 改完跑 `go test ./...`（静态路由与品牌资产断言）与 `cd web && npm run build`（`dist` 才带新文件）。
+
 ## Context loading
 
 | Task | Read |

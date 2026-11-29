@@ -201,10 +201,15 @@
     linear-gradient(to bottom, transparent, color-mix(in oklch, var(--background) 92%, var(--foreground) 2%));
 }
 
-/* 品牌标记投影：白色/浅底图标在浅色页头上需要一层边界（平台不会替你加） */
-@utility mark-shadow {
-  /* Apple 图标投影：纯黑、offset ≈ 尺寸的 1%、blur ≈ 4%、alpha 30% */
+/* Apple 图标投影（模仿 macOS 图标模板：offset≈1%、blur≈2–4.5%、纯黑 30%），按显示尺寸分三档 */
+@utility mark-shadow-sm {
   filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.30));
+}
+@utility mark-shadow {
+  filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.30));
+}
+@utility mark-shadow-lg {
+  filter: drop-shadow(0 2px 6px rgb(0 0 0 / 0.30));
 }
 
 @utility scrollbar-none {
