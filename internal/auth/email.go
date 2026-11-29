@@ -480,7 +480,7 @@ func codeEmail(b brand, action, code string) (subject, htmlBody, text string) {
 		blocks: []block{
 			codeCard{code: code, expiry: "5 分钟内有效"},
 			para{segs: []seg{plain("回到你刚才发起操作的界面，输入这 6 位验证码，完成" + action + "。")}},
-			para{kind: pMeta, segs: []seg{plain("没收到？60 秒后可重新发送。不是你操作？忽略这封邮件——我们不会向你索要验证码。")}},
+			para{kind: pMeta, segs: []seg{plain("同一个邮箱 60 秒内只能发送一次验证码。不是你操作？忽略这封邮件——我们不会向你索要验证码。")}},
 		},
 	}
 	htmlBody, text = m.render(b)
