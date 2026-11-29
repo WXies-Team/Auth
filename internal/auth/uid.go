@@ -49,7 +49,7 @@ func randUserID() (int64, error) {
 
 // newUserID 造一个「insert 成功即落库」的 7 位 uid：gen 出候选号，insert 落 users 行。
 //
-// 撞号交给数据库判：候选撞 users 主键就换号重试，最多 uidTries 次。其它错误原样上抛
+// 撞号交给数据库判：候选撞 users 主键就换号重试，最多 uidTries 次。其他错误原样上抛
 // ——邮箱唯一键的 1062 若也进重试，注册会白转 10 次再报同样的错，见 isDuplicateUID。
 //
 // gen / insert 由调用方注入：Register 与 EnsureUsers 各自把本事务里的 INSERT 传进来，

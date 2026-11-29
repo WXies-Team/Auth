@@ -263,7 +263,7 @@ type AdminEmailChange struct {
 //	      app-admin 只能对「当前在任一其授权项目下有活跃会话」的用户
 //	      （无 → 403 你没有该用户的管理权限）。
 //	校验：邮箱格式（validateEmail）；与原邮箱相同 → 400 邮箱未变化；
-//	      已被其它账号占用 → 400 该邮箱已被其它账号使用（撞库唯一性）。
+//	      已被其他账号占用 → 400 该邮箱已被其他账号使用（撞库唯一性）。
 //	行为：直接 UPDATE users.email，**不 bump token_version**（uid 是权威标识，
 //	      会话全部保留——与自助改绑同口径）；顺手烧掉该用户全部进行中的自助改邮验证码
 //	      （按 uid 烧 purpose=email_change 的在途码，防「管理员改完用户又拿旧码
@@ -290,7 +290,7 @@ func (s *Service) AdminChangeEmail(actor Caller, scope AdminScope, targetUID int
 	if verr := validateEmail(email); verr != nil {
 		return verr
 	}
-	// 目标存在（404）与根收口（403）——先于其它校验表态；回执里的旧邮箱是后续判定的底稿
+	// 目标存在（404）与根收口（403）——先于其他校验表态；回执里的旧邮箱是后续判定的底稿
 	oldEmail, err = s.adminTarget(actor, targetUID)
 	if err != nil {
 		return err
@@ -313,7 +313,7 @@ func (s *Service) AdminChangeEmail(actor Caller, scope AdminScope, targetUID int
 		return xerr
 	}
 	if exists {
-		return badRequest("该邮箱已被其它账号使用")
+		return badRequest("该邮箱已被其他账号使用")
 	}
 	ctx := db.SlowCtx()
 	tx, err := s.pool.BeginTx(ctx, nil)
@@ -326,7 +326,7 @@ func (s *Service) AdminChangeEmail(actor Caller, scope AdminScope, targetUID int
 		// 并发下另一个账号先占了这个邮箱：uq_users_email 挡住，翻译成同一句人话
 		var me *mysql.MySQLError
 		if errors.As(err, &me) && me.Number == 1062 {
-			return badRequest("该邮箱已被其它账号使用")
+			return badRequest("该邮箱已被其他账号使用")
 		}
 		return fmt.Errorf("更换邮箱: %w", err)
 	}
@@ -685,7 +685,7 @@ func (s *Service) AdminListProjects(scope AdminScope) ([]AdminProject, error) {
 		}
 		_ = rows.Close()
 		// 项目管理员（契约缺口 #1）：admin_scopes 在册用户。app-admin 视角只看
-		// 自己被授权的项目，这里自然只回该项目管理员，不泄露其它项目的人员。
+		// 自己被授权的项目，这里自然只回该项目管理员，不泄露其他项目的人员。
 		adminRows, err := s.pool.QueryContext(ctx,
 			"SELECT a.uid, u.email FROM admin_scopes a JOIN users u ON u.id = a.uid"+
 				" WHERE a.app = ? AND u.role = ? ORDER BY a.granted_at, a.uid", app, adminRoleAdmin)
@@ -783,7 +783,7 @@ func (s *Service) AdminRevokeAccess(actor Caller, scope AdminScope, app, rawEmai
 	uid, uerr := s.uidByEmail(rawEmail)
 	if uerr != nil {
 		// 404（邮箱查无）= 幂等无事可做：没有这个人就没有要移除的行与会话。
-		// 其它错误（格式 400 / DB 错）照抛。
+		// 其他错误（格式 400 / DB 错）照抛。
 		var he *HTTPError
 		if errors.As(uerr, &he) && he.Code == 404 {
 			return nil

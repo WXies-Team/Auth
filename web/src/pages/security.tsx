@@ -260,7 +260,7 @@ export default function SecurityPage() {
           </CardHeader>
           <CardContent className="space-y-4">
             <ul className="text-muted-foreground space-y-1 text-sm">
-              <li>· 支持 Google Authenticator、1Password、Bitwarden 等 TOTP 应用。</li>
+              <li>· 支持 Google Authenticator、1Password、Bitwarden 等两步验证应用。</li>
               <li>· 开启时一次性发放 10 枚恢复码，忘记带手机时使用。</li>
               <li>· 关闭或重生成恢复码需要验证当前动态码或一枚恢复码。</li>
             </ul>

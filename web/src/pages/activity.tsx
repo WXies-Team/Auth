@@ -18,8 +18,8 @@ const ACTION_LABEL: Record<string, string> = {
   'login.fail': '登录失败',
   'password.change': '修改密码',
   'password.reset': '重置密码',
-  'email.change': '改绑邮箱',
-  'user.email_change': '改绑邮箱',
+  'email.change': '修改邮箱',
+  'user.email_change': '修改邮箱',
   'passkey.create': '添加 Passkey',
   'passkey.rename': 'Passkey 改名',
   'passkey.delete': '删除 Passkey',
@@ -83,10 +83,10 @@ export default function ActivityPage() {
     <div className="space-y-6">
       <PageHeader
         title="安全活动"
-        description="查看最近的登录、改密、凭证变更与会话操作；发现不认识的活动时立即改密并退出其它设备。"
+        description="查看最近的登录、修改密码、凭证变更与会话操作；发现不认识的活动时立即修改密码并退出其他设备。"
         actions={
           <Button variant="outline" size="sm" asChild>
-            <a href="/web/console/sessions">管理登录设备</a>
+            <a href="/web/console/sessions">管理登录会话</a>
           </Button>
         }
       />
@@ -96,7 +96,7 @@ export default function ActivityPage() {
           {showSkeleton ? (
             <ListSkeleton rows={4} />
           ) : rows.length === 0 ? (
-            <EmptyState icon={Activity} title="还没有安全活动" description="登录、改密或管理凭证后，事件会出现在这里。" />
+            <EmptyState icon={Activity} title="还没有安全活动" description="登录、修改密码或管理凭证后，事件会出现在这里。" />
           ) : (
             <ul className="divide-y">
               {rows.map((row) => (

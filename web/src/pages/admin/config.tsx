@@ -43,7 +43,7 @@ const GROUPS: { section: Section; title: string; desc: string; keys: string[] }[
   {
     section: 'common',
     title: '注册与风险控制',
-    desc: '自助注册默认关闭；泄露库校验与「新 IP 强制 2FA」默认开启。',
+    desc: '自助注册默认关闭；泄露库校验与「新 IP 强制两步验证」默认开启。',
     keys: ['allow_self_register', 'password_breach_check', 'risk_new_ip_mfa'],
   },
   {
@@ -101,7 +101,7 @@ const FIELDS: Record<string, FieldMeta> = {
   password_breach_check: {
     kind: 'bool',
     defaultOn: true,
-    help: '注册/改密时用 HIBP k-Anonymity 检查是否已泄露；第三方不可用时放行。',
+    help: '注册/修改密码时用 HIBP k-Anonymity 检查是否已泄露；第三方不可用时放行。',
   },
   risk_new_ip_mfa: {
     kind: 'bool',
@@ -178,7 +178,7 @@ const LABELS: Record<string, string> = {
   audit_retention_days: '审计保留天数',
   allow_self_register: '开放自助注册',
   password_breach_check: '密码泄露库校验',
-  risk_new_ip_mfa: '新 IP 强制 2FA',
+  risk_new_ip_mfa: '新 IP 强制两步验证',
 }
 
 export default function AdminConfigPage() {

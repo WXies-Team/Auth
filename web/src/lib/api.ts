@@ -3,7 +3,7 @@ import type { ApiErrorBody } from './types'
 export class ApiError extends Error {
   status: number
   reason?: string
-  /** OAuth 错误回执里的应用身份（其它接口为空） */
+  /** OAuth 错误回执里的应用身份（其他接口为空） */
   app?: string
   appName?: string
   redirectHost?: string

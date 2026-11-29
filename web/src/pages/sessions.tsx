@@ -31,7 +31,7 @@ export default function SessionsPage() {
     setBusy(true)
     try {
       await api.del(`/api/sessions/${target.id}`)
-      toast.success('已退出该设备')
+      toast.success('已退出该设备的登录会话')
       setTarget(null)
       await qc.invalidateQueries({ queryKey: ['sessions'] })
     } catch (err) {
@@ -45,7 +45,7 @@ export default function SessionsPage() {
     setBusy(true)
     try {
       await api.post('/api/sessions/revoke-others', {})
-      toast.success('已退出其它设备')
+      toast.success('已退出其他登录会话')
       setRevokeOthers(false)
       await qc.invalidateQueries({ queryKey: ['sessions'] })
     } catch (err) {
@@ -59,7 +59,7 @@ export default function SessionsPage() {
     <div className="space-y-6">
       <PageHeader
         title="登录会话"
-        description="管理当前登录的设备；发现陌生设备时立即退出。"
+        description="管理当前登录的会话；发现陌生设备时立即退出。"
         actions={
           <>
             <Button variant="outline" size="sm" onClick={() => void refetch()} disabled={isFetching}>
@@ -67,7 +67,7 @@ export default function SessionsPage() {
             </Button>
             {others.length > 0 && (
               <Button variant="outline" size="sm" onClick={() => setRevokeOthers(true)}>
-                <LogOut /> 退出其它设备
+                <LogOut /> 退出其他登录会话
               </Button>
             )}
           </>
@@ -81,7 +81,7 @@ export default function SessionsPage() {
           ) : rows.length === 0 ? (
             <EmptyState
               icon={MonitorSmartphone}
-              title="只有当前设备处于登录状态"
+              title="只有当前这台设备有登录会话"
               description="在新设备上登录后，会话会出现在这里。"
             />
           ) : (
@@ -120,13 +120,13 @@ export default function SessionsPage() {
       <ConfirmDialog
         open={!!target}
         onOpenChange={(v) => !v && setTarget(null)}
-        title="退出这台设备？"
+        title="退出这台设备的登录会话？"
         description={
           <>
             <span className="font-medium">{target?.device || '未知设备'}</span> 将立即失去访问权限，需要重新登录。
           </>
         }
-        confirmLabel="退出设备"
+        confirmLabel="退出登录会话"
         destructive
         busy={busy}
         onConfirm={kick}
@@ -134,7 +134,7 @@ export default function SessionsPage() {
       <ConfirmDialog
         open={revokeOthers}
         onOpenChange={setRevokeOthers}
-        title={`退出其它 ${others.length} 台设备？`}
+        title={`退出其他 ${others.length} 个登录会话？`}
         description="这些设备会立即失去访问权限，本机保持登录。"
         confirmLabel="全部退出"
         destructive

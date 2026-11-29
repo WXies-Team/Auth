@@ -279,7 +279,7 @@ func (s *Service) revokeSessionFamily(sid, family, uid int64, email string) {
 //   - 宽限窗里的旧 token 不能拿来续命。否则被偷的旧 cookie 只要在 30 秒内刷一次，
 //     就能换一枚新的 90 天 token，轮换把攻击窗口压小的意义全部抵消。
 //
-// 不改 token_version、不动其它会话行：只换这一条会话的凭据。
+// 不改 token_version、不动其他会话行：只换这一条会话的凭据。
 func (s *Service) RotateWebSession(sid int64, expectedHash string) (*WebSession, error) {
 	if expectedHash == "" {
 		return nil, unauthorized("登录已过期，请重新登录")
@@ -330,7 +330,7 @@ func (s *Service) RotateWebSession(sid int64, expectedHash string) (*WebSession,
 			"SELECT COUNT(*) FROM sessions WHERE id = ? AND revoked_at IS NULL", sid).Scan(&alive); qerr == nil && alive == 0 {
 			return nil, unauthorized("登录已过期，请重新登录")
 		}
-		return nil, &HTTPError{Code: 409, Message: "会话已在其它请求中更新，请刷新页面后重试"}
+		return nil, &HTTPError{Code: 409, Message: "会话已在其他请求中更新，请刷新页面后重试"}
 	}
 	return &WebSession{
 		SID: sid, Token: token, CSRFToken: csrf,

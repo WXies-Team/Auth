@@ -7,7 +7,7 @@ import (
 )
 
 // 真库端到端：授权记录 → 数据导出 → 安全活动 → 撤销；管理员重置 MFA 清凭证并通知。
-// 无 TEST_MYSQL_DSN 时整组 Skip（与包内其它真库用例同策略）。
+// 无 TEST_MYSQL_DSN 时整组 Skip（与包内其他真库用例同策略）。
 func TestAccountFeaturesEndToEnd(t *testing.T) {
 	svc, mailer := newTestService(t)
 	user := registerViaCode(t, svc, mailer, "features@example.com", "correct-horse-1")

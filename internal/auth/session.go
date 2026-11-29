@@ -310,7 +310,7 @@ func (s *Service) RevokeSessions(userID int64, ids []int64, apps []string) (int,
 	return int(n), nil
 }
 
-// RevokeOtherSessions 撤掉除 keepSID 外的会话（「退出其它设备」），只动
+// RevokeOtherSessions 撤掉除 keepSID 外的会话（「退出其他设备」），只动
 // **可见范围内**的行（apps 空 = 不限）。**不碰 token_version**：只在会话层动手，
 // 当前设备的 token 照用——与踢人同一套语义。
 func (s *Service) RevokeOtherSessions(userID, keepSID int64, apps []string) error {

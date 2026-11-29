@@ -229,7 +229,7 @@ function SidebarBody({ onSelect }: { onSelect?: (to: string) => void }) {
               <ShieldCheck className="size-4" /> {t('nav.adminConsole')}
               {!session?.totpEnabled && (session?.passkeyCount ?? 0) === 0 && (
                 <span className="rounded bg-warning/15 px-1.5 py-0.5 text-xs font-medium text-warning">
-                  待绑定 MFA
+                  待绑定两步验证
                 </span>
               )}
             </Link>
@@ -377,7 +377,7 @@ function Topbar() {
 }
 
 // 模拟登录横幅：固定在页面顶部（占布局高度，不遮内容），只提供「退出模拟」。
-// 其它写操作入口由服务端只读闸兜底，这里只负责让身份一眼可见。
+// 其他写操作入口由服务端只读闸兜底，这里只负责让身份一眼可见。
 function ImpersonationBanner() {
   const { session } = useAuth()
   const [busy, setBusy] = React.useState(false)

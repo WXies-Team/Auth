@@ -6,7 +6,7 @@ import (
 )
 
 // 老库补列的三件事：探测到位（缺则补）、二跑幂等、DDL 不进 schema.sql。
-// 需要真库（TEST_MYSQL_DSN），缺省跳过——与本仓其它真库用例同策略。
+// 需要真库（TEST_MYSQL_DSN），缺省跳过——与本仓其他真库用例同策略。
 func TestEnsureColumnProbesAndIsIdempotent(t *testing.T) {
 	dsn := os.Getenv("TEST_MYSQL_DSN")
 	if dsn == "" {

@@ -260,7 +260,7 @@ var extraIndexes = []indexDef{
 
 // ensureIndex 幂等地补一个索引：先查 information_schema.statistics，没有才执行 DDL。
 // 并发启动时两个实例可能同时探测到缺失，后到者撞 1061 Duplicate key name；
-// 重新探测确认已存在就按成功处理，不吞掉其它 DDL 错误。
+// 重新探测确认已存在就按成功处理，不吞掉其他 DDL 错误。
 func ensureIndex(pool *sql.DB, table, index, ddl string) error {
 	var found int
 	probe := "SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = ? AND index_name = ?"

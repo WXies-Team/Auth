@@ -351,7 +351,7 @@ export default function LoginPage() {
                 <Label htmlFor="new-pw2">确认新密码</Label>
                 <PasswordInput id="new-pw2" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
               </div>
-              <p className="text-muted-foreground text-xs">至少 8 位。改密后其它设备会被登出。</p>
+              <p className="text-muted-foreground text-xs">至少 8 位。修改密码后其他设备会被登出。</p>
               <Button type="submit" className="w-full" disabled={busy}>
                 {busy && <Loader2 className="animate-spin" />} {t('login.saveContinue')}
               </Button>

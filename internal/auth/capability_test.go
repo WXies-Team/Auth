@@ -148,7 +148,7 @@ func asHTTPError(err error, target **HTTPError) bool {
 	return false
 }
 
-// ---- 真库用例（无 TEST_MYSQL_DSN 时 Skip，与包内其它真库测试同策略）----
+// ---- 真库用例（无 TEST_MYSQL_DSN 时 Skip，与包内其他真库测试同策略）----
 
 // TestRootAccountResolvedByUID：库里有 RootUID 行时，即使邮箱不是兜底地址，
 // 根判定仍按 uid 成立（换绑邮箱不失权）。非根 super 不能冒充。
@@ -358,7 +358,7 @@ func TestRootSuperFailsClosedWithoutResolution(t *testing.T) {
 
 // 根账号的收口要覆盖**全部**管理写操作：整户踢会话也必须走 adminTarget，
 // 否则非根 su 能把破窗账号的全部设备定向踢下线（只影响可用性，但违反
-// 「只有根能操作该账号」的口径）。顺带钉住「目标不存在 = 404」与其它端点一致。
+// 「只有根能操作该账号」的口径）。顺带钉住「目标不存在 = 404」与其他端点一致。
 func TestAdminRevokeUserSessionsProtectsRoot(t *testing.T) {
 	svc, mailer := newTestService(t)
 	now := time.Now().UnixMilli()

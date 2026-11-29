@@ -605,7 +605,7 @@ func passwordChangedNoticeEmail(b brand, at time.Time) (subject, htmlBody, text 
 	const securityURL, sessionsURL = siteBase + "/web/console/security", siteBase + "/web/console/sessions"
 	subject = b.prefix + "密码已修改"
 	lead := "你的账号密码已于 " + safeTime(at) + " 修改成功。"
-	const reassure, scopeLine = "如果是你本人操作，无需任何行动。", "其它设备上的登录已全部退出，当前设备保持登录。"
+	const reassure, scopeLine = "如果是你本人操作，无需任何行动。", "其他设备上的登录已全部退出，当前设备保持登录。"
 	warn := []seg{
 		plain("若非本人操作，请立即"),
 		linked("修改密码", securityURL),
@@ -837,7 +837,7 @@ func adminChangeEmailNoticeEmail(b brand, toNew bool, oldEmail, newEmail string)
 
 // loginNotifyEmail 新设备登录提醒（W1）：五段式——检测到新设备登录 → 降噪先手句
 // （「如果是你本人，无需任何行动。」）→ 设备/项目/时间明细卡 → 「不是我」的两步
-// （改密 + 退出其它设备，各带 auth web 深链）→ 审查设备按钮与「管理登录提醒」次文
+// （改密 + 退出其他设备，各带 auth web 深链）→ 审查设备按钮与「管理登录提醒」次文
 // → 页脚（含反钓鱼声明）。**不带 IP**——业界登录告警的反面清单项，既非用户可对号
 // 的凭据，又给钓鱼信递素材。品牌按登录来源：App 登录取该 App 品牌，web 登录取中性
 // Auth（调用方 brandFor(app) 传入）。
@@ -859,7 +859,7 @@ func loginNotifyEmail(b brand, device, appLabel string, at time.Time) (subject, 
 			}},
 			para{kind: pWarn, segs: []seg{
 				plain("如果这不是你本人的操作，请"),
-				linked("立即修改密码并退出其它设备", securityURL),
+				linked("立即修改密码并退出其他设备", securityURL),
 				plain("。"),
 			}},
 			cta{label: "审查登录设备", href: sessionsURL},
@@ -895,7 +895,7 @@ func loginIPNotifyEmail(b brand, device, appLabel, ip string, at time.Time) (sub
 			}},
 			para{kind: pWarn, segs: []seg{
 				plain("如果这不是你本人的操作，请"),
-				linked("立即修改密码并退出其它设备", securityURL),
+				linked("立即修改密码并退出其他设备", securityURL),
 				plain("。"),
 			}},
 			cta{label: "审查登录设备", href: sessionsURL},

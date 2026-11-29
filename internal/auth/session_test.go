@@ -191,7 +191,7 @@ func TestSessionDeviceLabelHealsLegacyRows(t *testing.T) {
 }
 
 // 会话生命周期：登录建行 → 列表含 current 与解析出的设备标签 → 踢目标（被踢 401、
-// 其它仍 200）→ revoke-others 只剩 current → 踢自己幂等 → logout 两层一起吊销。
+// 其他仍 200）→ revoke-others 只剩 current → 踢自己幂等 → logout 两层一起吊销。
 func TestSessionLifecycle(t *testing.T) {
 	svc, mailer := newTestService(t)
 	const androidUA = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
@@ -303,7 +303,7 @@ func TestSessionLifecycle(t *testing.T) {
 		t.Fatalf("C 的 token 校验失败: %v", err)
 	}
 	if err := svc.RevokeOtherSessions(callerUID, cB.SID, nil); err != nil {
-		t.Fatalf("退出其它设备失败: %v", err)
+		t.Fatalf("退出其他设备失败: %v", err)
 	}
 	verifyDead(respC.Token, "C")
 	verifyOK(respB.Token, "B（当前设备）")

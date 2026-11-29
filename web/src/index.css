@@ -216,7 +216,7 @@
    取值参照公开的动效规范（Atlassian / Carbon / M3 Expressive / Memorisely）：
    - 交互 120ms，浮层 180~300ms，页面 260ms；同一类元素退出比进入快约 30%
    - 进入用 ease-out（快起、慢停），退出用 ease-in（加速离场，表示不会自己回来）
-   - 只动 opacity / transform / 颜色，不碰宽高与其它布局属性
+   - 只动 opacity / transform / 颜色，不碰宽高与其他布局属性
    - 页面内容按区块错峰进入（40ms 一档，最多 4 档），整屏总时长控制在 500ms 内
 
    模式表：fade+rise = 页面区块 / 卡片；scale+fade = 菜单、弹窗；slide = 抽屉、

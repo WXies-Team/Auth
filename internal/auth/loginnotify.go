@@ -8,7 +8,7 @@ import (
 	"github.com/WXies-Team/Auth/internal/db"
 )
 
-// 新设备登录提醒（W1）：登录成功建会话后，若本次 UA 的规范化指纹与该用户**其它**
+// 新设备登录提醒（W1）：登录成功建会话后，若本次 UA 的规范化指纹与该用户**其他**
 // 活跃会话的 UA 集合无匹配，就发一封提醒信。判定与发信都收口在 notifyNewLoginDevice
 // 一处——completeLogin（web 密码/2FA/passkey、App passkey）、Login、LoginByEmailCode
 // 与 OAuth token 兑换四族建会话路径都调它，新增登录路只要记得接这一处。
@@ -29,7 +29,7 @@ import (
 // App 会话与网页会话分列，跨形态登录同样值得提醒（契约性决策，见 B8 报告 D3）。
 func uaFingerprint(ua string) string { return shortDevice(ua) }
 
-// isNewDevice 判定「本次登录是不是新设备」：指纹不在其它活跃会话的指纹集合里即新。
+// isNewDevice 判定「本次登录是不是新设备」：指纹不在其他活跃会话的指纹集合里即新。
 // 抽成纯函数是为了不依赖数据库就能钉住判定口径。
 func isNewDevice(known map[string]bool, ua string) bool { return !known[uaFingerprint(ua)] }
 

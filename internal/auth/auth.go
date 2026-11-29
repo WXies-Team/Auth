@@ -527,7 +527,7 @@ func (s *Service) Verify(bearer, expectApp string) (*VerifyResult, error) {
 		return nil, unauthorized("登录已过期，请重新登录")
 	}
 	// 封禁与项目白名单在下游入口同样生效（W2/W5）：会话建好后被封/项目开限制的
-	// 老 token 在这里当场 403，body 与其它 verify 错误同形（ApiError {message}）。
+	// 老 token 在这里当场 403，body 与其他 verify 错误同形（ApiError {message}）。
 	// 强制改密**不拦**——由客户端 UI 强制，别让 App 强制屏还没出就被登出（W4）。
 	if err := s.denyReason(uid, aud[0]); err != nil {
 		return nil, err
@@ -1022,7 +1022,7 @@ func (s *Service) SendChangeEmailCode(c Caller, rawEmail string) error {
 // purpose 进 key，注册/找回/登录三种码互不串用——拿注册码来这里登录会得到
 // 「验证码已过期」。**未注册先于验码返回**：没发过码的邮箱若先验码只会回
 // 「验证码已过期」，那不是可执行的下一步，「邮箱未注册，请先注册」才是。
-// 免密登录，与 Login 同语义：只签发、不动 token_version（不吊销其它会话）。
+// 免密登录，与 Login 同语义：只签发、不动 token_version（不吊销其他会话）。
 func (s *Service) LoginByEmailCode(rawEmail, code, app string, meta SessionMeta) (resp *Response, err error) {
 	var uid int64
 	defer func() {

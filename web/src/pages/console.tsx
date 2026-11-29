@@ -159,12 +159,12 @@ export default function ConsolePage() {
                 </p>
               </>
             ) : (
-              <p className="text-muted-foreground text-sm">只有当前设备处于登录状态。</p>
+              <p className="text-muted-foreground text-sm">只有当前这台设备有登录会话。</p>
             )}
             <Separator />
             <Button variant="outline" className="w-full" asChild>
               <Link to="/web/console/sessions">
-                <MonitorSmartphone /> 管理已登录设备
+                <MonitorSmartphone /> 管理登录会话
               </Link>
             </Button>
           </CardContent>
@@ -199,7 +199,7 @@ export default function ConsolePage() {
             <CardHeader>
               <Activity className="text-muted-foreground size-5" />
               <CardTitle>查看安全活动</CardTitle>
-              <CardDescription>登录、改密、凭证变更的时间线。</CardDescription>
+              <CardDescription>登录、修改密码、凭证变更的时间线。</CardDescription>
             </CardHeader>
           </Card>
         </Link>

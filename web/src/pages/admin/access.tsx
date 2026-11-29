@@ -197,7 +197,7 @@ export default function AdminAccessPage() {
                       <ShieldCheck className="size-4" /> 访问策略
                     </p>
                     <p className="text-muted-foreground text-xs">
-                      {p.mfaRequired ? '要求 MFA' : '不强制 MFA'} · {p.sessionDays ? `会话 ${p.sessionDays} 天` : '会话默认 90 天'}
+                      {p.mfaRequired ? '要求两步验证' : '不强制两步验证'} · {p.sessionDays ? `会话 ${p.sessionDays} 天` : '会话默认 90 天'}
                       {p.legacyUpgrade ? ' · 旧客户端强制升级' : ''}
                       {p.allowedDomains.length ? ` · 域名 ${p.allowedDomains.join('、')}` : ''}
                     </p>
@@ -262,7 +262,7 @@ export default function AdminAccessPage() {
         open={!!revokingAdmin}
         onOpenChange={(v) => !v && setRevokingAdmin(null)}
         title={`回收 ${revokingAdmin?.member.email ?? ''} 的项目管理员？`}
-        description="会收回该项目管理员授权；对方的项目管理员角色在没有其它项目授权时会降回普通用户。"
+        description="会收回该项目管理员授权；对方的项目管理员角色在没有其他项目授权时会降回普通用户。"
         confirmLabel="回收"
         destructive
         busy={busy}
@@ -492,7 +492,7 @@ function PolicyDialog({
           <label className="flex items-center justify-between gap-3 text-sm">
             <span>
               要求两步验证
-              <span className="text-muted-foreground block text-xs">未绑定 TOTP/Passkey 的账号不能登录该项目。</span>
+              <span className="text-muted-foreground block text-xs">未绑定两步验证/Passkey 的账号不能登录该项目。</span>
             </span>
             <Switch checked={mfa} onCheckedChange={setMfa} />
           </label>

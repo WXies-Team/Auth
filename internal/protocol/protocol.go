@@ -324,7 +324,7 @@ type ImpersonateRequest struct {
 //
 // RecoveryCode 是本批新增的可选字段：重新验证弹框的「使用恢复码」模式提交到这里。
 // 恢复码与两步验证码在业务层按**格式分流**（与安全页一框二选一同一套判定）：
-// 恢复码单次使用、用掉即废（NIST SP 800-63B §4.2.1.1 的口径），失败不消耗其它因子。
+// 恢复码单次使用、用掉即废（NIST SP 800-63B §4.2.1.1 的口径），失败不消耗其他因子。
 // 老调用方不传它照常工作——多收一个不认识的字段是本服务的既定兼容口径。
 type WebReauthRequest struct {
 	Password     string `json:"password"`

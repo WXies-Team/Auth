@@ -168,7 +168,7 @@ export default function AdminUserDetailPage() {
               <RefreshCw /> 刷新
             </Button>
             <Button variant="outline" size="sm" onClick={() => setDialog('email')}>
-              <Mail /> 改邮箱
+              <Mail /> 修改邮箱
             </Button>
             <Button variant="outline" size="sm" onClick={() => setDialog('password')}>
               <KeyRound /> 重置密码
@@ -179,7 +179,7 @@ export default function AdminUserDetailPage() {
               onClick={() => setDialog('mfa')}
               disabled={data.isRoot && !session?.isRoot}
             >
-              <ShieldOff /> 重置 MFA
+              <ShieldOff /> 重置两步验证
             </Button>
             <Button
               variant="outline"
@@ -432,7 +432,7 @@ export default function AdminUserDetailPage() {
         open={dialog === 'mfa'}
         onOpenChange={(v) => !v && setDialog(null)}
         title="重置两步验证与 Passkey？"
-        description="会清空该用户的 TOTP 因子与全部 Passkey，并吊销全部会话。对方需要用密码重新登录并重新绑定。"
+        description="会清空该用户的两步验证因子与全部 Passkey，并吊销全部会话。对方需要用密码重新登录并重新绑定。"
         confirmLabel="重置并吊销会话"
         destructive
         busy={busy}
@@ -570,7 +570,7 @@ function ResetPasswordDialog({
             </div>
           )}
           <label className="flex items-center gap-2 text-sm">
-            <Checkbox checked={force} onCheckedChange={(v) => setForce(v === true)} /> 下次登录强制改密
+            <Checkbox checked={force} onCheckedChange={(v) => setForce(v === true)} /> 下次登录强制修改密码
           </label>
           <label className="flex items-center gap-2 text-sm">
             <Checkbox checked={notify} onCheckedChange={(v) => setNotify(v === true)} /> 邮件通知用户
@@ -610,7 +610,7 @@ function ChangeEmailDialog({
     setBusy(true)
     try {
       await api.post(`/admin/users/${uid}/email`, { email: email.trim(), reason })
-      toast.success('邮箱已更新')
+      toast.success('邮箱已修改')
       setEmail('')
       onDone()
     } catch (err) {
@@ -624,7 +624,7 @@ function ChangeEmailDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>更换邮箱</DialogTitle>
+          <DialogTitle>修改邮箱</DialogTitle>
           <DialogDescription>新邮箱必须未被占用；新旧邮箱都会收到通知。</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">

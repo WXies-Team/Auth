@@ -48,7 +48,7 @@ func (s *Service) StartImpersonation(actorUID, targetUID int64, reason, actorEma
 		return nil, "", badRequest("模拟原因过长，请控制在 200 字以内")
 	}
 	if actorUID <= 0 || targetUID <= 0 || actorUID == targetUID {
-		return nil, "", badRequest("不能模拟自己，请选择其它账号")
+		return nil, "", badRequest("不能模拟自己，请选择其他账号")
 	}
 	actorRole, err := s.SessionRole(actorUID)
 	if err != nil {

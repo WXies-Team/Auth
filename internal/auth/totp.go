@@ -341,8 +341,8 @@ func (s *Service) EnableTOTP(c Caller, code string) (codes []string, err error) 
 // 恢复码收尾，堵死「丢了手机+没恢复码」之外的任何死锁）。解绑同时删恢复码
 // （恢复码属 2FA 配置的一部分，随关闭一起作废）。
 //
-// **不吊销其它会话、不动 token_version**（GitHub 口径：关闭 2FA 的后果只有失去
-// 组织访问，不登出其它设备；通行做法=关闭只删 2FA 配置本身）。旧行为是
+// **不吊销其他会话、不动 token_version**（GitHub 口径：关闭 2FA 的后果只有失去
+// 组织访问，不登出其他设备；通行做法=关闭只删 2FA 配置本身）。旧行为是
 // RevokeOtherSessions 踢掉除本机外的全部会话——关闭 2FA 是配置变更，不是凭证变更，
 // 已登录设备照常在线；要踢人有设备页的「退出」。审计事件保持不变（totp.disable）。
 func (s *Service) DisableTOTP(c Caller, code string) (err error) {
@@ -394,7 +394,7 @@ func (s *Service) DisableTOTP(c Caller, code string) (err error) {
 		return fmt.Errorf("提交关闭: %w", err)
 	}
 	// 到此为止：只删了 2FA 配置（因子 + 恢复码），会话一律不动——关闭 2FA 不登出
-	// 其它设备（见函数注释）。
+	// 其他设备（见函数注释）。
 	return nil
 }
 

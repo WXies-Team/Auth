@@ -291,7 +291,7 @@ export function ConsentCard({
                   ))}
                 </ul>
                 <p className="text-muted-foreground text-xs">
-                  只用于在你登录该应用时识别身份，不会用于其它用途。
+                  只用于在你登录该应用时识别身份，不会用于其他用途。
                 </p>
               </div>
 

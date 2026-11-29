@@ -186,7 +186,7 @@ export default function AccountPage() {
       <Card>
         <CardHeader>
           <CardTitle>登录邮箱</CardTitle>
-          <CardDescription>当前：{session?.email}。改绑后新旧邮箱都会收到通知。</CardDescription>
+          <CardDescription>当前：{session?.email}。修改邮箱后新旧邮箱都会收到通知。</CardDescription>
         </CardHeader>
         <CardContent>
           <ChangeEmailForm />
@@ -196,7 +196,7 @@ export default function AccountPage() {
       <Card>
         <CardHeader>
           <CardTitle>修改密码</CardTitle>
-          <CardDescription>改密成功后其它设备会被登出，本机保持登录。</CardDescription>
+          <CardDescription>修改密码成功后其他设备会被登出，本机保持登录。</CardDescription>
         </CardHeader>
         <CardContent>
           <ChangePasswordForm />
@@ -342,7 +342,7 @@ function ChangePasswordForm() {
           </div>
         </div>
         <Button type="submit" disabled={busy || newPw.length < 8}>
-          {busy && <Loader2 className="animate-spin" />} 更新密码
+          {busy && <Loader2 className="animate-spin" />} 修改密码
         </Button>
       </form>
     </Tabs>
@@ -363,7 +363,7 @@ function ChangeEmailForm() {
     setBusy(true)
     try {
       await api.post('/auth/change-email', { password, email: email.trim(), code: code.trim() })
-      toast.success('邮箱已更新')
+      toast.success('邮箱已修改')
       setEmail('')
       setCode('')
       setPassword('')
@@ -412,7 +412,7 @@ function ChangeEmailForm() {
         <PasswordInput id="email-pw" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
       </div>
       <Button type="submit" variant="outline" disabled={busy || !email || !code || !password}>
-        {busy && <Loader2 className="animate-spin" />} 改绑邮箱
+        {busy && <Loader2 className="animate-spin" />} 修改邮箱
       </Button>
     </form>
   )

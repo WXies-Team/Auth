@@ -10,7 +10,7 @@ import (
 	"github.com/WXies-Team/Auth/internal/db"
 )
 
-// newTestQuota 连真库（无 TEST_MYSQL_DSN 跳过，与仓内其它真库测试同策略），
+// newTestQuota 连真库（无 TEST_MYSQL_DSN 跳过，与仓内其他真库测试同策略），
 // 每轮清空 ai_usage。
 func newTestQuota(t *testing.T) *Service {
 	t.Helper()

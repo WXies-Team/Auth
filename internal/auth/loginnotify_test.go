@@ -32,7 +32,7 @@ func TestUAFingerprintFamilyLevel(t *testing.T) {
 	}
 }
 
-// 新设备判定：其它活跃会话的指纹集合里没有本次指纹才算新。App UA 与浏览器 UA
+// 新设备判定：其他活跃会话的指纹集合里没有本次指纹才算新。App UA 与浏览器 UA
 // 对同一台手机是两个指纹（契约性决策 D3：跨登录形态同样提醒）。
 func TestIsNewDeviceDecision(t *testing.T) {
 	const winUA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
@@ -41,7 +41,7 @@ func TestIsNewDeviceDecision(t *testing.T) {
 
 	// 没有任何活跃会话：首台设备即新设备
 	if !isNewDevice(map[string]bool{}, winUA) {
-		t.Error("无其它活跃会话时应判为新设备")
+		t.Error("无其他活跃会话时应判为新设备")
 	}
 	// 同族指纹已存在（跨浏览器版本）：不是新设备
 	if isNewDevice(map[string]bool{uaFingerprint(winUA): true}, "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0.0.0 Safari/537.36") {
@@ -57,7 +57,7 @@ func TestIsNewDeviceDecision(t *testing.T) {
 	}
 	// 集合里只有别的设备：本机判新
 	if !isNewDevice(map[string]bool{uaFingerprint(phoneBrowser): true}, winUA) {
-		t.Error("只存在其它设备会话时本机应判为新设备")
+		t.Error("只存在其他设备会话时本机应判为新设备")
 	}
 }
 
@@ -103,10 +103,10 @@ func TestLoginNotifyEmailTemplate(t *testing.T) {
 		}
 		// 「不是我」警示句：HTML 版中间嵌内联文字链（主句+链分开断言），纯文本版保持整句
 		if !strings.Contains(htmlBody, "如果这不是你本人的操作，请<a href=\""+siteBase+"/web/console/security") ||
-			!strings.Contains(htmlBody, "text-decoration:underline;\">立即修改密码并退出其它设备</a>。") {
+			!strings.Contains(htmlBody, "text-decoration:underline;\">立即修改密码并退出其他设备</a>。") {
 			t.Errorf("app=%q HTML 缺内联警示链形态", app)
 		}
-		if !strings.Contains(text, "如果这不是你本人的操作，请立即修改密码并退出其它设备。") {
+		if !strings.Contains(text, "如果这不是你本人的操作，请立即修改密码并退出其他设备。") {
 			t.Errorf("app=%q 纯文本缺完整警示句", app)
 		}
 		// 深链计数按形态分列：sessions 走主按钮（VML 兜底 href + 锚点 href = 2），

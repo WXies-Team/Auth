@@ -249,7 +249,7 @@ export default function AdminUsersPage() {
                   setBulkOpen(true)
                 }}
               >
-                <MonitorSmartphone /> 退出所有会话
+                <MonitorSmartphone /> 吊销所有会话
               </Button>
               <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
                 清空
@@ -318,7 +318,7 @@ export default function AdminUsersPage() {
                     </TableCell>
                     <TableCell>
                       <span className="text-muted-foreground text-xs">
-                        {u.totpEnabled ? '2FA' : '无 2FA'} · {u.passkeyCount} 把 Passkey
+                        {u.totpEnabled ? '两步验证' : '无两步验证'} · {u.passkeyCount} 把 Passkey
                       </span>
                     </TableCell>
                     <TableCell>
@@ -387,7 +387,7 @@ export default function AdminUsersPage() {
                         </Badge>
                         {u.ban ? <Badge variant="destructive">封禁</Badge> : <span className="text-muted-foreground text-xs">正常</span>}
                         <span className="text-muted-foreground text-xs">
-                          {u.totpEnabled ? '2FA' : '无 2FA'} · {u.passkeyCount} 把 Passkey
+                          {u.totpEnabled ? '两步验证' : '无两步验证'} · {u.passkeyCount} 把 Passkey
                         </span>
                       </div>
                     </div>
@@ -593,7 +593,7 @@ export default function AdminUsersPage() {
                 : bulkKind === 'unban'
                   ? '解除封禁'
                   : bulkKind === 'session_revoke'
-                    ? '退出所有会话'
+                    ? '吊销所有会话'
                     : '重置密码'}{' '}
               {selected.size} 个账号？
             </DialogTitle>

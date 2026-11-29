@@ -8,7 +8,7 @@ import (
 )
 
 // W1/W2/W5 的业务层用例：纯判定（本机真跑）+ 真库端到端（无 TEST_MYSQL_DSN 跳过，
-// 与本仓其它真库用例同策略）。
+// 与本仓其他真库用例同策略）。
 
 // ---- 纯单测（无 DB）----
 
@@ -247,7 +247,7 @@ func TestAdminResetPasswordPermissions(t *testing.T) {
 	}
 }
 
-// W2 封禁端到端：app 范围封禁拦该 app 登录（文案元素齐）、其它项目不受牵连；
+// W2 封禁端到端：app 范围封禁拦该 app 登录（文案元素齐）、其他项目不受牵连；
 // 旁路写入的封禁行由 /internal/verify 侧的 denyReason 接住（403）；解封恢复；
 // 过期限时行惰性清理；admin 传 '*' / 过去的 until / 未知 slug 各有其报。
 func TestAdminBanBlocksLoginAndVerify(t *testing.T) {
@@ -301,7 +301,7 @@ func TestAdminBanBlocksLoginAndVerify(t *testing.T) {
 	}
 	// 范围隔离：expense 项目不受牵连
 	if _, err := svc.Login(user.Email, "secret123", "ExpenseDiary", testMeta); err != nil {
-		t.Errorf("app 范围封禁不该牵连其它项目登录: %v", err)
+		t.Errorf("app 范围封禁不该牵连其他项目登录: %v", err)
 	}
 	// 详情页 bans 回执（契约 6）
 	detail, err := svc.AdminUserDetail(user.UID)
@@ -381,7 +381,7 @@ func TestProjectRestrictionAndAccess(t *testing.T) {
 		!strings.Contains(msg, "热量日记") || !strings.Contains(msg, "仅限受邀用户登录") {
 		t.Errorf("名单外登录应 403 且带项目名，得到 %d %q", code, msg)
 	}
-	// 其它项目不受牵连
+	// 其他项目不受牵连
 	if _, err := svc.Login(stranger.Email, "secret123", "ExpenseDiary", testMeta); err != nil {
 		t.Errorf("限制只该作用于本项目: %v", err)
 	}
@@ -541,8 +541,8 @@ func TestAdminChangeEmailFlow(t *testing.T) {
 		t.Errorf("同邮箱（归一化后）应 400「邮箱未变化」，得到 %d %q", code, msg)
 	}
 	takenErr := svc.AdminChangeEmail(admin, AdminScope{Super: true}, target.UID, AdminEmailChange{Email: "b5-taken@example.com"})
-	if code, msg := httpMsg(takenErr); code != 400 || !strings.Contains(msg, "该邮箱已被其它账号使用") {
-		t.Errorf("已占用应 400「该邮箱已被其它账号使用」，得到 %d %q", code, msg)
+	if code, msg := httpMsg(takenErr); code != 400 || !strings.Contains(msg, "该邮箱已被其他账号使用") {
+		t.Errorf("已占用应 400「该邮箱已被其他账号使用」，得到 %d %q", code, msg)
 	}
 
 	// 成功路径

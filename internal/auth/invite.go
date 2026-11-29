@@ -27,7 +27,7 @@ import (
 //   - 邀请带 app 且该项目已开登录白名单时，接受即自动加入 project_access（正是
 //     放行名单要的行）；项目开放则不做授权动作。
 //
-// 权限（与其它管理动作同一套闸）：super 可不带 app 或带任意白名单 app；app-admin
+// 权限（与其他管理动作同一套闸）：super 可不带 app 或带任意白名单 app；app-admin
 // 必带其 scopes 内的 app（空 app / 越权 → 403，未知 slug → 400，adminTargetScope）。
 const (
 	inviteTTL        = 24 * time.Hour

@@ -98,7 +98,7 @@ func TestAdminSearchUsers(t *testing.T) {
 }
 
 // 用户行的 isRoot 由服务端按 uid 判定（UI 不再硬编码 5939716）：
-// 根行 true、其它 false，与 /web/session.isRoot 同一判定。
+// 根行 true、其他 false，与 /web/session.isRoot 同一判定。
 func TestAdminUserRowsExposeIsRoot(t *testing.T) {
 	svc, _ := newTestService(t)
 	svc.rootUID.Store(RootUID)
@@ -311,7 +311,7 @@ func TestAdminSessionsAndRevocation(t *testing.T) {
 // 会话总览的服务端搜索（A4#3）：query 是邮箱片段或精确 uid，过滤在 SQL 里做
 // （邮箱条件要 join users），total / totalUsers 按同一条件数——前端不再拿本页
 // 100 条会话自己过滤（那会漏掉本页之外的用户，页码也数不出用户数）。
-// 真库用例：无 TEST_MYSQL_DSN 时 Skip（与本包其它真库用例同策略），留给 CI。
+// 真库用例：无 TEST_MYSQL_DSN 时 Skip（与本包其他真库用例同策略），留给 CI。
 func TestAdminListSessionsQuery(t *testing.T) {
 	svc, mailer := newTestService(t)
 	a := newPasskeyUser(t, svc, mailer, "sessq-alpha@example.com")
@@ -427,7 +427,7 @@ func TestAdminConfigMaskingAndWrite(t *testing.T) {
 	actor := newPasskeyUser(t, svc, mailer, "admin-cfg@example.com")
 	actor.Meta = testMeta
 
-	// 测试库的 app_config 归本用例管（其它用例的配置都走假 ConfigFunc，不碰这张表）
+	// 测试库的 app_config 归本用例管（其他用例的配置都走假 ConfigFunc，不碰这张表）
 	const secretKey = "mail_smtp_pass"
 	const secretValue = "super-secret-mail-value-8f3a"
 	if _, err := svc.pool.Exec("DELETE FROM app_config"); err != nil {
