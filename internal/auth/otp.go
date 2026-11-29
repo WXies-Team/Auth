@@ -78,7 +78,7 @@ func otpGate(now time.Time, lastSent time.Time, dayCount, recipientCount int) er
 	}
 	// 冷却按「上一次发出」算：失败的发送会被 revoke 掉，不会白烧 60 秒
 	if !lastSent.IsZero() && now.Sub(lastSent) < otpCooldown {
-		return &HTTPError{Code: 429, Message: "发送过于频繁，请60秒后再试"}
+		return &HTTPError{Code: 429, Message: "发送过于频繁，请 60 秒后再试"}
 	}
 	if dayCount >= otpDailyLimit {
 		return &HTTPError{Code: 429, Message: "今日验证码发送次数已达上限，请明天再试"}
