@@ -42,13 +42,13 @@ func TestBrandEmailStrings(t *testing.T) {
 		app, subject, warning, genitive string
 	}{
 		{"CalorieDiary", "【热量日记】注册验证码",
-			"热量日记不会向你要验证码，我们的工作人员也不会。有人索要，就是诈骗，不要理会。",
+			"没收到？60 秒后可重新发送。不是你操作？忽略这封邮件——我们不会向你索要验证码。",
 			"已成为热量日记账号的绑定邮箱"},
 		{"ExpenseDiary", "【开支日记】注册验证码",
-			"开支日记不会向你要验证码，我们的工作人员也不会。有人索要，就是诈骗，不要理会。",
+			"没收到？60 秒后可重新发送。不是你操作？忽略这封邮件——我们不会向你索要验证码。",
 			"已成为开支日记账号的绑定邮箱"},
 		{"", "【Auth】注册验证码",
-			"Auth 不会向你要验证码，我们的工作人员也不会。有人索要，就是诈骗，不要理会。",
+			"没收到？60 秒后可重新发送。不是你操作？忽略这封邮件——我们不会向你索要验证码。",
 			"已成为 Auth 账户的绑定邮箱"},
 	}
 	for _, c := range cases {
@@ -221,8 +221,8 @@ func TestAllEmailTemplatesRenderBothParts(t *testing.T) {
 					t.Errorf("app=%q 的%s HTML 缺 %q", app, name, want)
 				}
 			}
-			if !strings.Contains(text, antiPhish) {
-				t.Errorf("app=%q 的%s纯文本缺反钓鱼声明", app, name)
+			if name != "注销完成" && !strings.Contains(text, "不是") && !strings.Contains(text, "无需任何操作") {
+				t.Errorf("app=%q 的%s纯文本缺「不是你」或「无需操作」说明", app, name)
 			}
 			if strings.Contains(text, "屑涵") || strings.Contains(htmlBody, "屑涵") {
 				t.Errorf("app=%q 的%s仍带页脚落款/版权", app, name)

@@ -72,8 +72,8 @@ func TestCodeEmailKeepsCodeOutOfSubjectAndPreheader(t *testing.T) {
 			t.Errorf("app=%q 预览行不该带验证码: %q", app, pre)
 		}
 		// 预览行与正文同源：写时效就得和码卡里的口径一致
-		if !strings.Contains(pre, "5 分钟内有效") || !strings.Contains(pre, "检查垃圾邮件") {
-			t.Errorf("app=%q 预览行应给时效与垃圾箱指引，得到 %q", app, pre)
+		if !strings.Contains(pre, "5 分钟内有效") {
+			t.Errorf("app=%q 预览行应给时效，得到 %q", app, pre)
 		}
 		if !strings.Contains(text, "123456") {
 			t.Errorf("app=%q 纯文本部件缺验证码", app)
