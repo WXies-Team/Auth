@@ -53,7 +53,7 @@ export default function ConnectionsPage() {
           {showSkeleton ? (
             <ListSkeleton rows={2} action />
           ) : error ? (
-            <EmptyState icon={Unplug} title="暂时无法读取授权列表" description="服务端可能尚未启用授权记录，请稍后再试。" />
+            <EmptyState icon={Unplug} title="授权列表读取失败" description="刷新页面重试；仍然失败请联系管理员。" />
           ) : rows.length === 0 ? (
             <EmptyState
               icon={AppWindow}

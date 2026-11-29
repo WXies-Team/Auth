@@ -5,7 +5,6 @@ import {
   Download,
   Loader2,
   Save,
-  ShieldAlert,
   Trash2,
   Upload,
 } from 'lucide-react'
@@ -85,7 +84,6 @@ export default function AccountPage() {
         avatarImage: profile?.avatarImage ?? null,
         loginNotify: next,
       })
-      toast.success(next ? '已开启新设备登录提醒' : '已关闭新设备登录提醒')
       await qc.invalidateQueries({ queryKey: ['profile'] })
     } catch (err) {
       setLoginNotify(prev)
@@ -95,7 +93,7 @@ export default function AccountPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="账号" description="管理资料、登录凭据、邮箱与账号注销。" />
+      <PageHeader title="账号" />
 
       <Card>
         <CardHeader>
@@ -159,7 +157,7 @@ export default function AccountPage() {
                     <button
                       key={hex}
                       type="button"
-                      aria-label={`颜色 ${i + 1}`}
+                      aria-label={`头像底色 ${i + 1}`}
                       aria-pressed={color === i}
                       onClick={() => setColor(i)}
                       className={cn(
@@ -326,7 +324,7 @@ function ChangePasswordForm() {
                 variant="outline"
                 onClick={() => void api.post('/auth/send-change-code', {}).then(() => toast.success('验证码已发送')).catch((e) => toast.error(e.message))}
               >
-                发送
+                发送验证码
               </Button>
             </div>
           </div>
@@ -402,7 +400,7 @@ function ChangeEmailForm() {
                   .catch((err) => toast.error(err.message))
               }
             >
-              发送
+              发送到新邮箱
             </Button>
           </div>
         </div>
@@ -450,7 +448,7 @@ function DeleteAccount({ email, onDone }: { email: string; onDone: () => void })
           <DialogHeader>
             <DialogTitle>永久注销账号？</DialogTitle>
             <DialogDescription>
-              提交后进入 7 天宽限期，期间所有设备会退出登录；到期后账号与各应用中的业务数据会被删除。
+              提交后 7 天内可撤销，期间所有设备退出登录；到期后账号与各应用中的业务数据一并删除。
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
@@ -473,7 +471,7 @@ function DeleteAccount({ email, onDone }: { email: string; onDone: () => void })
                       .catch((err) => toast.error(err.message))
                   }
                 >
-                  发送
+                  发送注销验证码
                 </Button>
               </div>
             </div>
@@ -481,10 +479,6 @@ function DeleteAccount({ email, onDone }: { email: string; onDone: () => void })
               <Label htmlFor="del-phrase">输入「注销」确认</Label>
               <Input id="del-phrase" value={phrase} onChange={(e) => setPhrase(e.target.value)} placeholder="注销" />
             </div>
-            <Alert variant="warning">
-              <ShieldAlert className="size-4" />
-              <AlertDescription>此操作不可撤销（7 天宽限期内除外）。</AlertDescription>
-            </Alert>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)} disabled={busy}>

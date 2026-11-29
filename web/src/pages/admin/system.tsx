@@ -73,7 +73,6 @@ export default function AdminSystemPage() {
             <Card>
               <CardHeader>
                 <CardTitle>最近检查</CardTitle>
-                <CardDescription>这些是进程内配置，不是外部探活；数据库延迟为本次查询耗时。</CardDescription>
               </CardHeader>
               <CardContent className="space-y-3 text-sm">
                 <div className="flex items-center gap-2">

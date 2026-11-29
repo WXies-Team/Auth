@@ -139,7 +139,7 @@ export default function PasskeysPage() {
                   <Button
                     variant="ghost"
                     size="icon"
-                    aria-label="改名"
+                    aria-label={`给 ${row.name} 改名`}
                     onClick={() => {
                       setRenaming(row)
                       setName(row.name)
@@ -150,7 +150,7 @@ export default function PasskeysPage() {
                   <Button
                     variant="ghost"
                     size="icon"
-                    aria-label="删除"
+                    aria-label={`删除 ${row.name}`}
                     className="text-destructive"
                     onClick={() => setDeleting(row)}
                   >
@@ -178,7 +178,7 @@ export default function PasskeysPage() {
               取消
             </Button>
             <Button onClick={rename} disabled={busy || !name.trim()}>
-              {busy && <Loader2 className="animate-spin" />} 保存
+              {busy && <Loader2 className="animate-spin" />} 保存名称
             </Button>
           </DialogFooter>
         </DialogContent>

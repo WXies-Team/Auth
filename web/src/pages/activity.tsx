@@ -112,7 +112,11 @@ export default function ActivityPage() {
                   <div className="min-w-0 flex-1">
                     <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
                       {label(row.action)}
-                      {row.result !== 'ok' && <Badge variant="destructive">失败</Badge>}
+                      {row.result === 'ok' ? (
+                        <Badge variant="success">成功</Badge>
+                      ) : (
+                        <Badge variant="destructive">失败</Badge>
+                      )}
                     </p>
                     <p className="text-muted-foreground text-xs [overflow-wrap:anywhere]">
                       {dateTime(row.ts)} · {relativeTime(row.ts)}

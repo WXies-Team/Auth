@@ -97,8 +97,8 @@ export default function LoginPage() {
     void refresh().finally(() => window.location.assign(next))
   }
 
-  function fail(err: unknown) {
-    setError(err instanceof Error ? err.message : '操作失败，请重试')
+  function fail(err: unknown, fallback = '登录失败，请稍后重试') {
+    setError(err instanceof Error ? err.message : fallback)
   }
 
   async function submitPassword(e: React.FormEvent) {
@@ -123,7 +123,7 @@ export default function LoginPage() {
       }
       finish(res)
     } catch (err) {
-      fail(err)
+      fail(err, '登录失败，请检查邮箱和密码')
     } finally {
       setBusy(false)
     }

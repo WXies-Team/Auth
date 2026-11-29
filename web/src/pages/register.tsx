@@ -48,7 +48,7 @@ export default function RegisterPage() {
       setNotice('验证码已发送，5 分钟内有效；没收到可查看垃圾箱')
       window.setTimeout(() => setNotice(''), 6000)
     } catch (err) {
-      setError(err instanceof Error ? err.message : '发送失败，请重试')
+      setError(err instanceof Error ? err.message : '验证码没发出去，请检查邮箱地址')
     }
   }
 
@@ -69,7 +69,7 @@ export default function RegisterPage() {
       await refresh()
       window.location.assign('/web/console')
     } catch (err) {
-      setError(err instanceof Error ? err.message : '注册失败，请重试')
+      setError(err instanceof Error ? err.message : '注册失败，请稍后重试或检查邮箱')
     } finally {
       setBusy(false)
     }

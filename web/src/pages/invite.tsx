@@ -47,7 +47,7 @@ export default function InvitePage() {
       toast.success('账号已开通')
       navigate('/web/console', { replace: true })
     } catch (err) {
-      setError(err instanceof Error ? err.message : '接受邀请失败')
+      setError(err instanceof Error ? err.message : '接受邀请失败，请确认邀请链接未过期')
     } finally {
       setBusy(false)
     }

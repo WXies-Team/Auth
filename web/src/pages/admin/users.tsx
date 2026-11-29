@@ -136,7 +136,6 @@ export default function AdminUsersPage() {
     <div className="space-y-6">
       <PageHeader
         title="用户"
-        description="管理账号、角色与封禁，或邀请新成员。"
         actions={
           <Button onClick={() => setInviteOpen(true)}>
             <MailPlus /> 邀请用户
@@ -419,7 +418,17 @@ export default function AdminUsersPage() {
               {invitesSkeleton ? (
                 <TableSkeleton rows={2} columns={5} />
               ) : (invites.data?.invites ?? []).length === 0 ? (
-                <p className="text-muted-foreground py-4 text-sm">没有邀请记录。</p>
+                <EmptyState
+                  icon={MailPlus}
+                  title="还没有邀请记录"
+                  description="被邀请的人打开链接即可设置密码。"
+                  action={
+                    <Button variant="outline" size="sm" onClick={() => setInviteOpen(true)}>
+                      <MailPlus /> 邀请用户
+                    </Button>
+                  }
+                  className="py-8"
+                />
               ) : (
                 <>
                   <div className="hidden lg:block">

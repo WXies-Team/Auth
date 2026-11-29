@@ -30,6 +30,7 @@ import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Skeleton } from '@/components/ui/skeleton'
+import { EmptyState } from '@/components/ui/empty-state'
 import { Separator } from '@/components/ui/separator'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -331,7 +332,17 @@ export default function AdminUserDetailPage() {
           <Card>
             <CardContent className="divide-y p-0">
               {data.sessions.length === 0 ? (
-                <p className="text-muted-foreground p-6 text-sm">没有活跃会话。</p>
+                <EmptyState
+                  icon={MonitorSmartphone}
+                  title="没有活跃会话"
+                  description="该账号当前没有登录中的设备；异常登录可在「会话总览」里逐个吊销。"
+                  action={
+                    <Button variant="outline" size="sm" asChild>
+                      <Link to="/web/admin/sessions">查看会话总览</Link>
+                    </Button>
+                  }
+                  className="py-8"
+                />
               ) : (
                 data.sessions.map((s) => (
                   <div key={s.id} className="flex flex-wrap items-center gap-3 px-4 py-4 sm:px-6">
@@ -357,7 +368,12 @@ export default function AdminUserDetailPage() {
           <Card>
             <CardContent className="divide-y p-0">
               {data.passkeys.length === 0 ? (
-                <p className="text-muted-foreground p-6 text-sm">没有 Passkey。</p>
+                <EmptyState
+                  icon={Fingerprint}
+                  title="没有 Passkey"
+                  description="Passkey 只能由本人登录后在「安全设置」里添加，管理员不能代办。"
+                  className="py-8"
+                />
               ) : (
                 data.passkeys.map((p: Passkey) => (
                   <div key={p.id} className="flex items-center gap-3 px-4 py-4 sm:px-6">
@@ -381,7 +397,17 @@ export default function AdminUserDetailPage() {
               {audit.isLoading ? (
                 <Skeleton className="m-4 h-20" />
               ) : (audit.data?.items ?? []).length === 0 ? (
-                <p className="text-muted-foreground p-6 text-sm">没有相关安全事件。</p>
+                <EmptyState
+                  icon={ShieldCheck}
+                  title="没有相关安全事件"
+                  description="该账号本人视角的活动记录在「安全活动」，全站记录在审计日志。"
+                  action={
+                    <Button variant="outline" size="sm" asChild>
+                      <Link to="/web/admin/audit">查看审计日志</Link>
+                    </Button>
+                  }
+                  className="py-8"
+                />
               ) : (
                 audit.data!.items.map((row) => (
                   <div key={row.id} className="flex flex-wrap items-start gap-3 px-4 py-4 sm:px-6">
@@ -408,7 +434,7 @@ export default function AdminUserDetailPage() {
         onOpenChange={(v) => !v && setPendingRole(null)}
         title={`变更为「${roleName(pendingRole)}」？`}
         description={`当前角色：${roleName(data.role)}。变更立即生效，并写入审计。`}
-        confirmLabel="确认变更"
+        confirmLabel="变更角色"
         busy={busy}
         onConfirm={async () => {
           const r = pendingRole
@@ -583,7 +609,7 @@ function ResetPasswordDialog({
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>取消</Button>
           <Button onClick={run} disabled={busy || (mode === 'manual' && password.length < 8)}>
-            {busy && <Loader2 className="animate-spin" />} 重置
+            {busy && <Loader2 className="animate-spin" />} 重置密码
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -640,7 +666,7 @@ function ChangeEmailDialog({
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>取消</Button>
           <Button onClick={run} disabled={busy || !email.trim()}>
-            {busy && <Loader2 className="animate-spin" />} 保存
+            {busy && <Loader2 className="animate-spin" />} 修改邮箱
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -749,7 +775,7 @@ function ProfileResetDialog({
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>取消</Button>
           <Button onClick={() => onDone(avatar, nickname)} disabled={busy || (!avatar && !nickname)}>
-            {busy && <Loader2 className="animate-spin" />} 重置
+            {busy && <Loader2 className="animate-spin" />} 重置资料
           </Button>
         </DialogFooter>
       </DialogContent>

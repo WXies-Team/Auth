@@ -14,6 +14,7 @@ import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useLoadingSkeleton } from '@/lib/use-loading'
 import { StatCard } from '@/components/ui/stat-card'
+import { EmptyState } from '@/components/ui/empty-state'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -36,7 +37,7 @@ export default function AdminAIPage() {
     <div className="space-y-6">
       <PageHeader
         title="AI 用量"
-        description="查看各用户的 AI 调用次数与限额；没有调用时保持为空。"
+        description="查看各用户的 AI 调用次数与限额。"
         actions={
           <>
             <Select aria-label="时间范围" className="w-32" value={days} onChange={(e) => setDays(e.target.value)}>
@@ -66,7 +67,7 @@ export default function AdminAIPage() {
               icon={Activity}
             />
             <StatCard label="今日活跃" value={data?.activeToday ?? 0} hint="今日有调用的用户数" icon={Users} />
-            <StatCard label="默认限额档" value={data?.defaultsUsed ?? 0} hint="0 = 四档均已显式配置" icon={Settings2} />
+            <StatCard label="默认限额档" value={data?.defaultsUsed ?? 0} hint="0 表示四档都已单独配置" icon={Settings2} />
           </div>
 
           <Card>
@@ -106,7 +107,23 @@ export default function AdminAIPage() {
             </CardHeader>
             <CardContent className="p-0">
               {(data?.users ?? []).length === 0 ? (
-                <p className="text-muted-foreground p-6 text-sm">所选区间内暂无用量记录。</p>
+                <EmptyState
+                  icon={Activity}
+                  title="所选区间内还没有调用"
+                  description={
+                    days === '90'
+                      ? '应用接好 AI 接口后，用量会按用户出现在这里。'
+                      : '把时间范围放宽，或确认应用已接入 AI 接口。'
+                  }
+                  action={
+                    days !== '90' ? (
+                      <Button variant="outline" size="sm" onClick={() => setDays('90')}>
+                        查看近 90 天
+                      </Button>
+                    ) : undefined
+                  }
+                  className="py-8"
+                />
               ) : (
                 <>
                   <div className="hidden lg:block">
@@ -207,7 +224,7 @@ function QuotaDialog({ open, onOpenChange, onDone }: { open: boolean; onOpenChan
       <DialogContent>
         <DialogHeader>
           <DialogTitle>编辑 AI 限额</DialogTitle>
-          <DialogDescription>留空表示不修改。正整数，保存后 ≤10 秒生效。</DialogDescription>
+          <DialogDescription>留空表示不修改。正整数，保存后约 10 秒生效。</DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
           {keys.map(([k, , label]) => (

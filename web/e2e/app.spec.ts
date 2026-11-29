@@ -138,6 +138,8 @@ test('切换控制台页面外壳保持，导航不出现第二套骨架', async
   await expect(page.getByRole('heading', { name: '登录会话' })).toBeVisible()
   await expect(page.getByRole('link', { name: '概览' })).toBeVisible()
   await expect(page.getByRole('main')).toBeVisible()
+  // 顶栏不再提供语言切换：界面只有中文，避免半套英文翻译来回切。
+  await expect(page.getByRole('button', { name: /切换语言|Change language/ })).toHaveCount(0)
 })
 
 test('用户列表可搜索并打开详情入口', async ({ page }) => {

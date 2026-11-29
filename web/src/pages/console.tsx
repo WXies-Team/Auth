@@ -89,11 +89,6 @@ export default function ConsolePage() {
                 <span className="text-muted-foreground tabular-nums">{score}%</span>
               </div>
               <Progress value={score} aria-label="安全评分" />
-              <p className="text-muted-foreground text-xs">
-                {methods === 3
-                  ? '三种方式都已启用，账号恢复能力完整。'
-                  : '建议补齐未启用的方式，降低单点丢失导致无法登录的风险。'}
-              </p>
             </div>
             <Separator />
             <div className="space-y-1">

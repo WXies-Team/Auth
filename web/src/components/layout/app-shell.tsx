@@ -7,7 +7,6 @@ import {
   ChevronDown,
   HeartPulse,
   Fingerprint,
-  Languages,
   LayoutDashboard,
   Lock,
   LogOut,
@@ -25,7 +24,7 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/lib/auth'
-import { useI18n, type Lang } from '@/lib/i18n'
+import { useI18n } from '@/lib/i18n'
 import { api } from '@/lib/api'
 import { useTheme, type Theme } from '@/lib/theme'
 import { AVATAR_PALETTE, avatarDataUrl, roleLabel, initials } from '@/lib/format'
@@ -240,26 +239,6 @@ function SidebarBody({ onSelect }: { onSelect?: (to: string) => void }) {
   )
 }
 
-function LanguageMenu() {
-  const { lang, setLang } = useI18n()
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label={lang === 'zh' ? '切换语言' : 'Change language'}>
-          <Languages />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        {(['zh', 'en'] as Lang[]).map((l) => (
-          <DropdownMenuItem key={l} onClick={() => setLang(l)}>
-            {l === 'zh' ? '中文' : 'English'}
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
-}
-
 function ThemeMenu() {
   const { theme, setTheme } = useTheme()
   const { t } = useI18n()
@@ -370,7 +349,6 @@ function Topbar() {
       </div>
       {session?.isRoot && <span className="text-muted-foreground hidden text-xs sm:inline">{t('shell.rootAdmin')}</span>}
       <ThemeMenu />
-      <LanguageMenu />
       <AccountMenu />
     </header>
   )
@@ -401,7 +379,7 @@ function ImpersonationBanner() {
         disabled={busy}
         className="border-warning-foreground/40 hover:bg-warning-foreground/15 rounded border px-2 py-0.5 font-semibold disabled:opacity-60"
       >
-        {busy ? '退出中…' : '退出模拟'}
+        {busy ? '正在退出' : '退出模拟'}
       </button>
     </div>
   )

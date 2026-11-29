@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import { KeyRound, Loader2, Lock, Plus, Save, Search, ShieldCheck, SlidersHorizontal, Trash2, UserPlus, Users } from 'lucide-react'
 import { api } from '@/lib/api'
@@ -152,7 +153,7 @@ export default function AdminAccessPage() {
                       </li>
                     ))}
                     {p.members.length > 6 && (
-                      <li className="text-muted-foreground px-3 py-2 text-xs">还有 {p.members.length - 6} 人…</li>
+                      <li className="text-muted-foreground px-3 py-2 text-xs">还有 {p.members.length - 6} 人</li>
                     )}
                   </ul>
                 )}
@@ -336,7 +337,17 @@ function MemberDialog({
           {candidatesSkeleton ? (
             <Skeleton className="m-3 h-16" />
           ) : rows.length === 0 ? (
-            <p className="text-muted-foreground p-4 text-sm">没有可添加的用户。</p>
+            <EmptyState
+              icon={UserPlus}
+              title="没有可添加的用户"
+              description="还没注册的人要先在「用户」页发出邀请。"
+              action={
+                <Button variant="outline" size="sm" asChild>
+                  <Link to="/web/admin/users">去邀请用户</Link>
+                </Button>
+              }
+              className="py-8"
+            />
           ) : (
             <ul className="divide-y">
               {rows.map((c) => (
@@ -417,7 +428,17 @@ function AdminDialog({
           {candidatesSkeleton ? (
             <Skeleton className="m-3 h-16" />
           ) : rows.length === 0 ? (
-            <p className="text-muted-foreground p-4 text-sm">没有可授权的用户。</p>
+            <EmptyState
+              icon={Users}
+              title="没有可授权的用户"
+              description="项目管理员只能从已注册账号里选；新成员要先在「用户」页邀请注册。"
+              action={
+                <Button variant="outline" size="sm" asChild>
+                  <Link to="/web/admin/users">去邀请用户</Link>
+                </Button>
+              }
+              className="py-8"
+            />
           ) : (
             <ul className="divide-y">
               {rows.map((c) => (
@@ -485,7 +506,7 @@ function PolicyDialog({
         <DialogHeader>
           <DialogTitle>「{project.name}」访问策略</DialogTitle>
           <DialogDescription>
-            只影响该项目的登录与会话；0 天表示使用默认 90 天。项目级策略都在这里，配置中心只保留全局/跨项目项。
+            只影响该项目的登录与会话；0 天表示使用默认 90 天。
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">

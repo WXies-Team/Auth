@@ -232,11 +232,9 @@ export default function AdminConfigPage() {
 
   // 布尔项只有开/关：直接拨开关就写库，不再套一层编辑弹窗。
   async function setBool(item: ConfigItem, on: boolean) {
-    const label = LABELS[item.key] ?? item.key
     setSavingKey(item.key)
     try {
       await api.put(`/admin/config/${item.key}`, { value: on ? '1' : '0' })
-      toast.success(`${label}已${on ? '开启' : '关闭'}，≤10 秒生效`)
       await qc.invalidateQueries({ queryKey: ['admin-config'] })
     } catch (err) {
       toast.error(err instanceof Error ? err.message : '保存失败')
@@ -280,7 +278,7 @@ export default function AdminConfigPage() {
     <div className="space-y-6">
       <PageHeader
         title="配置中心"
-        description="统一管理部署级配置：邮件、注销钩子、模型接入与限额。项目级策略在「项目访问」页。"
+        description="统一管理部署级配置：邮件、注销钩子、模型接入与限额。"
         actions={
           <Button variant="outline" size="sm" onClick={() => setTestOpen(true)}>
             <Mail /> 发送测试邮件
