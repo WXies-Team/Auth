@@ -60,7 +60,7 @@ import (
 //
 //   - 验证码信**零链接**：OTP 信带登录链接等于教用户在安全邮件里点链接
 //     （oqumail OTP 指南「Do not include links in an OTP email」；Mailflow 排除项：
-//     营销链接、多 CTA）。要「去哪填码」的引导由 App 内完成；
+//     营销链接、多 CTA）。要「去哪填码」的引导由发起登记的那一端完成；
 //   - 纯安全警报（改绑旧邮箱 / 管理员改邮旧邮箱 / 注销完成）**零可点链接**——
 //     警报信再挂按钮只给钓鱼信递刀；下一步用文字说清（Artor 口径）；
 //   - 真正要点击的动作（设置新密码 / 撤销注销 / 邀请 / 审查设备）才用 bulletproof
@@ -469,7 +469,8 @@ func safeTime(t time.Time) string { return t.Format("2006-01-02 15:04") }
 // codeEmail 拼验证码信（注册 / 找回密码 / 修改密码 / 登录 / 登录两步验证 / 注销账号 /
 // 修改邮箱七类共用）。结构按业界 OTP 模板的最短形态：码卡 → 一句用法 → 一条兜底与安全说明。
 //
-// **零链接零 CTA**：OTP 信带链接会教用户在安全邮件里点链接；「去哪填码」由 App 内完成。
+// **零链接零 CTA**：OTP 信带链接会教用户在安全邮件里点链接；「去哪填码」由发起登记的那一端
+// 完成——账号台、两个日记 App、奇奇岛护照与短链都能发码，模板不假设收件人正在用哪一个。
 // action 只会是七个字面量之一，code 只含数字；渲染点仍统一转义。
 func codeEmail(b brand, action, code string) (subject, htmlBody, text string) {
 	subject = b.prefix + action + "验证码"
@@ -478,7 +479,7 @@ func codeEmail(b brand, action, code string) (subject, htmlBody, text string) {
 		preheader: action + "验证码 5 分钟内有效。",
 		blocks: []block{
 			codeCard{code: code, expiry: "5 分钟内有效"},
-			para{segs: []seg{plain("在应用里输入这 6 位验证码，继续" + action + "。")}},
+			para{segs: []seg{plain("回到刚才填写邮箱的界面，输入这 6 位验证码，继续" + action + "。")}},
 			para{kind: pMeta, segs: []seg{plain("没收到？60 秒后可重新发送。不是你操作？忽略这封邮件——我们不会向你索要验证码。")}},
 		},
 	}
