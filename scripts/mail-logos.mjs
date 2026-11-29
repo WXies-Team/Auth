@@ -1,10 +1,10 @@
 // 生成邮件模板用的品牌 logo（internal/ui/static/brand/*.png）。
 //
 // 口径：**从各产品真实使用的图标复制/栅格化**，不再由 genicons 另画一版。
-//   auth              ← web/public/favicon.svg（账号台左上角那张）
+//   auth              ← web/public/icon.svg（账号台左上角那张）
 //   CalorieDiary      ← DiarySite/index.html 的 #sq-bg + #i-flame（下载页卡片图标）
 //   ExpenseDiary      ← DiarySite/index.html 的 #sq-bg + #i-receipt
-//   Shortener         ← Shortener/public/favicon.svg（管理页左上角那张）
+//   Shortener         ← Shortener/public/icon.svg（管理页左上角那张）
 //   EPassportForMikey ← EPassportForMikey/resource/images/favicon/favicon.png（原样复制）
 //
 // 用法（仓库根目录）：node scripts/mail-logos.mjs
@@ -19,7 +19,7 @@ import { dirname, join } from 'node:path'
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const outDir = join(root, 'internal/ui/static/brand')
 const diary = '/www/project/DiarySite/index.html'
-const shortener = '/www/project/Shortener/public/favicon.svg'
+const shortener = '/www/project/Shortener/public/icon.svg'
 const passport = '/www/project/EPassportForMikey/resource/images/favicon/favicon.png'
 
 function symbol(html, id) {
@@ -54,7 +54,7 @@ const html = readFileSync(diary, 'utf8')
 const sq = symbol(html, 'sq-bg')[0]
 const stops = gradient(html)
 const jobs = [
-  ['auth-v1.png', 'file', join(root, 'web/public/favicon.svg')],
+  ['auth-v1.png', 'file', join(root, 'web/public/icon.svg')],
   ['CalorieDiary-v1.png', 'svg', diaryIcon(sq, symbol(html, 'i-flame'), stops)],
   ['ExpenseDiary-v1.png', 'svg', diaryIcon(sq, symbol(html, 'i-receipt'), stops)],
   ['Shortener-v1.png', 'file', shortener],

@@ -109,7 +109,7 @@ func contentType(name string) string {
 // Index 返回 SPA 入口 HTML。
 func Index() []byte { return indexHTML }
 
-// Asset 按 dist 内相对路径取静态文件（assets/xxx.js、theme.js、favicon.svg…）。
+// Asset 按 dist 内相对路径取静态文件（assets/xxx.js、theme.js、icon.svg…）。
 func Asset(name string) ([]byte, string, bool) {
 	clean := path.Clean("/" + name)
 	clean = strings.TrimPrefix(clean, "/")

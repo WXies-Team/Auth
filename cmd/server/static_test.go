@@ -27,7 +27,7 @@ func TestStaticAssetsServed(t *testing.T) {
 		magic       []byte
 	}{
 		{"/favicon.ico", "image/x-icon", []byte{0x00, 0x00, 0x01, 0x00}}, // ICO 常驻头
-		{"/favicon.svg", "image/svg+xml; charset=utf-8", []byte("<svg")},
+		{"/icon.svg", "image/svg+xml; charset=utf-8", []byte("<svg")},
 		{"/apple-touch-icon.png", "image/png", []byte("\x89PNG\r\n\x1a\n")},
 	}
 	for _, c := range cases {

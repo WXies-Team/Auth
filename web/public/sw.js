@@ -18,7 +18,7 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(fetch(e.request).catch(() => caches.match('/offline.html')))
     return
   }
-  const cacheable = url.pathname.startsWith('/assets/') || url.pathname.startsWith('/icon-') || url.pathname === '/favicon.svg' || url.pathname === '/theme.js' || url.pathname === '/offline.html'
+  const cacheable = url.pathname.startsWith('/assets/') || url.pathname.startsWith('/icon-') || url.pathname === '/icon.svg' || url.pathname === '/theme.js' || url.pathname === '/offline.html'
   if (!cacheable) return
   e.respondWith(
     caches.match(e.request).then((hit) => {

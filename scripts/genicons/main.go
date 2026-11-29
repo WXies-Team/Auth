@@ -4,11 +4,12 @@ package main
 // **纯色 miuix 品牌蓝 #3482FF 实底 + 白色矢量，squircle 外形**（2026-11-27 作者拍板：
 // 站点图标也带底，与邮件里的 Auth logo 完全一致）。
 //
-//	internal/ui/static/favicon.svg          108 视口 / 8% 留白 / 64 字形方框（与日记站图标同几何）
+//	internal/ui/static/icon.svg             108 视口 / 8% 留白 / 64 字形方框（与日记站图标同几何）
 //	internal/ui/static/favicon.ico          16/32/48 三档，蓝底 squircle
 //	internal/ui/static/apple-touch-icon.png 180px 满幅蓝底（iOS 自己套圆角）
 //	internal/ui/static/icon-192.png         PWA 图标（满幅，maskable 安全区）
-//	internal/ui/static/icon-512.png         同上 512px
+//	internal/ui/static/icon-512.png         同上 512px（manifest any / Google Play 商店图）
+//	internal/ui/static/icon-mask.png        512px 满幅、字形 56%（manifest maskable 的 409 安全圈）
 //
 // 站点图标同时写一份到 web/public/（Vite 构建的公开目录），两处字节一致，
 // 由 TestGeneratedAssetsInSync 钉死，避免手工复制漂移。
@@ -46,7 +47,7 @@ var (
 		"M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8",
 		"M12 17.5v-11",
 	}
-	// shieldPaths 是 Auth 的**唯一品牌字形**（素盾）：favicon.svg / favicon.ico /
+	// shieldPaths 是 Auth 的**唯一品牌字形**（素盾）：icon.svg / favicon.ico /
 	// apple-touch-icon.png 与品牌邮件 logo（brand/auth）全部共用这一份。path data 与
 	// lucide 官方 icons/shield.svg 逐字一致（= internal/ui/icons.go "shield-check"
 	// 的盾体 path，功能位盾形与品牌位同源）。
@@ -87,11 +88,11 @@ func generate() ([]fileOut, error) {
 
 	svg, err := siteIconSVG("Auth", shieldPaths)
 	if err != nil {
-		return nil, fmt.Errorf("画 favicon.svg: %w", err)
+		return nil, fmt.Errorf("画 icon.svg: %w", err)
 	}
-	icons = append(icons, namedFile{"favicon.svg", []byte(svg)})
+	icons = append(icons, namedFile{"icon.svg", []byte(svg)})
 
-	// favicon 与 favicon.svg 同一套日记站几何：108 视口 / 8% 留白 / 64 字形方框。
+	// favicon 与 icon.svg 同一套日记站几何：108 视口 / 8% 留白 / 64 字形方框。
 	ico, err := encodeICO([]int{16, 32, 48}, iconSpec{
 		cutCorners: true,
 		inset:      0.08,
@@ -115,6 +116,14 @@ func generate() ([]fileOut, error) {
 		}
 		icons = append(icons, namedFile{name, png})
 	}
+
+	// maskable 的安全区是直径 80% 的圆，方形字形的最大边长 = 0.4×√2 ≈ 56.6%；
+	// 取 56% 让盾形四角留在圆内，Android 无论裁成什么形状都不会切到图形。
+	mask, err := encodePNG(iconSpec{size: 512, boxFrac: 0.56, paths: shieldPaths})
+	if err != nil {
+		return nil, fmt.Errorf("画 icon-mask.png: %w", err)
+	}
+	icons = append(icons, namedFile{"icon-mask.png", mask})
 
 	for _, icon := range icons {
 		out = append(out, fileOut{"internal/ui/static/" + icon.name, icon.data})

@@ -21,8 +21,8 @@ func TestGeneratedAssetsInSync(t *testing.T) {
 	if err != nil {
 		t.Fatalf("生成资产: %v", err)
 	}
-	if len(files) != 10 {
-		t.Fatalf("资产清单应为 10 份（5 个站点图标 × 2 个目录；品牌邮件 logo 不在这里生成），得到 %d", len(files))
+	if len(files) != 12 {
+		t.Fatalf("资产清单应为 12 份（6 个站点图标 × 2 个目录；品牌邮件 logo 不在这里生成），得到 %d", len(files))
 	}
 	for _, f := range files {
 		got, err := os.ReadFile(filepath.Join("..", "..", f.rel))
@@ -100,8 +100,8 @@ func px(img image.Image, x, y int) (r, g, b, a uint8) {
 // **纯色 #3482FF 实底 + 白色盾形**；favicon 保留超椭圆切角，apple-touch 与
 // PWA 图标满幅实底（交给自己套蒙版的平台）。任何一处退回透明底/描边画法，这里先红。
 func TestSiteIconsShareBrandBackground(t *testing.T) {
-	// ---- favicon.svg：蓝底 + 白盾 ----
-	svg := string(readAsset(t, "internal/ui/static/favicon.svg"))
+	// ---- icon.svg：蓝底 + 白盾 ----
+	svg := string(readAsset(t, "internal/ui/static/icon.svg"))
 	for _, want := range []string{
 		`viewBox="0 0 108 108"`,            // 日记站口径：108 视口
 		`translate(22 22) scale(2.666667)`, // 64×64 居中字形方框
@@ -109,16 +109,16 @@ func TestSiteIconsShareBrandBackground(t *testing.T) {
 		`fill="#3482FF"`, `stroke="#FFFFFF"`, shieldPaths[0], `<title>Auth</title>`,
 	} {
 		if !strings.Contains(svg, want) {
-			t.Errorf("favicon.svg 缺 %q", want)
+			t.Errorf("icon.svg 缺 %q", want)
 		}
 	}
 	for _, bad := range []string{"linearGradient", "url(#"} {
 		if strings.Contains(svg, bad) {
-			t.Errorf("favicon.svg 不该带渐变，却含 %q", bad)
+			t.Errorf("icon.svg 不该带渐变，却含 %q", bad)
 		}
 	}
 
-	// ---- apple-touch-icon / PWA 图标：满幅不透明蓝底 + 白盾 ----
+	// ---- apple-touch-icon / PWA / maskable 图标：满幅不透明蓝底 + 白盾 ----
 	for _, c := range []struct {
 		file string
 		size int
@@ -126,6 +126,7 @@ func TestSiteIconsShareBrandBackground(t *testing.T) {
 		{"apple-touch-icon.png", 180},
 		{"icon-192.png", 192},
 		{"icon-512.png", 512},
+		{"icon-mask.png", 512},
 	} {
 		img, err := png.Decode(bytes.NewReader(readAsset(t, "internal/ui/static/"+c.file)))
 		if err != nil {
@@ -262,7 +263,7 @@ const officialShield = "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 
 
 // 全渠道一个图形：Auth 品牌字形只有素盾这一份——
 // ① shieldPaths 必须与 lucide 官方 shield 逐字一致；
-// ② favicon.svg 的字形路径 == shieldPaths。邮件 logo 直接栅格化这张 favicon
+// ② icon.svg 的字形路径 == shieldPaths。邮件 logo 直接栅格化这张图标
 //
 //	（scripts/mail-logos.mjs），所以三处天然同源。
 func TestAuthGlyphSingleSourceShield(t *testing.T) {
@@ -277,8 +278,8 @@ func TestAuthGlyphSingleSourceShield(t *testing.T) {
 		}
 		return out
 	}
-	// ② favicon.svg / brand/auth.svg：第 1 条是超椭圆底（M...Z 折线），其后才是字形
-	for _, rel := range []string{"internal/ui/static/favicon.svg"} {
+	// ② icon.svg / brand/auth.svg：第 1 条是超椭圆底（M...Z 折线），其后才是字形
+	for _, rel := range []string{"internal/ui/static/icon.svg"} {
 		ds := pathDs(rel)
 		if len(ds) != len(shieldPaths)+1 {
 			t.Fatalf("%s 应为 1 条超椭圆底 + %d 条字形，得到 %d 条", rel, len(shieldPaths), len(ds))

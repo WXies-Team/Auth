@@ -225,7 +225,7 @@ func encodePNG(spec iconSpec) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-// siteIconSVG 生成站点 favicon.svg：几何与 diary.horatio.cn 的 App 图标完全同口径
+// siteIconSVG 生成站点 icon.svg：几何与 diary.horatio.cn 的 App 图标完全同口径
 // （2026-11-27 作者拍板）——108×108 视口、超椭圆底内缩 8%（8.64）、字形放在居中的
 // 64×64 lucide 方框（translate(22 22) scale(64/24)）、描边宽 2（24 视口内）。
 // 颜色仍是 Auth 的纯色品牌蓝 #3482FF + 白盾，不带渐变。
