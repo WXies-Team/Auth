@@ -218,30 +218,17 @@ func (s *Service) SetEnforceApps(f ConfigFunc) { s.enforceCfg = f }
 // 分开只为测试能各钉各的；生产两者都传 cfg.Require。
 func (s *Service) SetConfig(f ConfigFunc) { s.cfg = f }
 
-// enforceTOTPFor 判定这条老端点密码登录要不要被拦：app 在 totp_enforce_apps 名单里
-// **且**该账号已启用两步验证。
-//
-// 这是老客户端唯一的行为开关（规格 D1）：默认空名单 = 一行影响都没有；翻开关是
-// 作者在 App 覆盖率够了之后的显式动作。读键失败按未配置放行——兼容开关读不出来
-// 不该变成全站拦登录。
-//
-// ============================ 已声明的残余（m10） ============================
-// 开关只拦**密码**老端点；邮箱验证码登录通道（/auth/login-code、web 台的
-// /web/login/email-code）**不叠 2FA**——邮件通道本身算持有因子（ASVS V6.3.6：
-// email 不可作认证机制的独立依据，但作为第二因素的替代输入通道业界通行），
-// 这是既有决策：叠上去输入体验差、且验证码已有 60s 冷却 + 日限额 + 5 次作废
-// 三道闸。残余风险：能收到该邮箱邮件的攻击者（邮箱被盗、SIM/转发劫持、
-// 邮箱侧 XSS）可绕过 TOTP 直接用验证码登录。接受该风险的前提是邮箱通道的
-// 安全性强于验证器丢失场景；若某天要收紧，入口就在这里——给 checkLoginCode
-// 路加同款 enforce 判定即可，不要另起开关。
 // enforceTOTPFor 判定「老密码端点是否必须拒绝这次登录」。口径（2026-11 收紧）：
 // **只要账号启用了 TOTP，/auth/login 一律拒绝**——该端点没有第二因子的入参，
 // 放行等于给已开 2FA 的账号留一条只凭密码的旁路。双端客户端都已改走
 // /web/login/password + /web/login/totp 两步编排，不再依赖本端点做密码登录。
 //
-// 保留 "app" 参数与项目策略读取：未来若出现无法升级的第三方调用方，可按项目
-// 关闭强认证（策略列 enforce_legacy_upgrade=0 且账号未绑 TOTP 时才放行），
-// 但**不再**把「TOTP 已启用 + 某 App 不在名单」当成放行条件。
+// app 参数只用于挡空值；totp_enforce_apps / 项目策略的旧口径不再参与判定。
+// DB 抖动时放行（下一次请求会重新判定），避免一次超时变成全站登录失败。
+//
+// 邮件验证码通道（/auth/login-code、/web/login/email-code）仍不叠 2FA：
+// 邮件通道本身算持有因子（ASVS V6.3.6 的替代输入），已有 60s 冷却 + 日限额 +
+// 5 次作废三道闸；能控制邮箱的攻击者可绕过 TOTP，这是接受了的残余风险。
 func (s *Service) enforceTOTPFor(app string, uid int64) bool {
 	if app == "" {
 		return false

@@ -29,6 +29,7 @@
 | `POST /internal/verify` | 内部接口：日记服务的 withUID 中间件验 token + aud，回 `{uid,email,app}` |
 | `GET /internal/avatar/{uid}` | 内部接口：按 uid 回头像（有上传图回原图，没有回「首字 + 主题色」SVG）；只放行环回，下游站点代理成同源图片 |
 | `POST /internal/users/ensure` | 内部接口：存量用户批量并入（`Bearer hook_token`，单批 ≤100 条，整批一个事务） |
+| `POST /internal/search` | 内部接口：Parallel free 联网搜索（`X-Internal-Token: hook_token`），body `{app,uid,objective,queries,maxResults}`；按用户/全局日额与速率限流，命中缓存不扣日额 |
 | `GET /health` | 健康检查（碰数据库）；`mailConfigured` / `jwtConfigured` 自查位 |
 
 ### Web 管理台
@@ -123,8 +124,9 @@ ci/build-server.sh    # 测试 + 打包 dist/server.tar（CI 部署用的同一�
 | `app_config` 表 | `hook_token` | 注销钩子与 `/internal/users/ensure` 共用的 Bearer，与日记侧共享；没配则并入端点一律 401 |
 | `app_config` 表 | `hook_calorie_diary` / `hook_expense_diary` | 各 App 的 `/internal/delete-user` 地址；**键缺失 = 注销时跳过该 App**（只在测试/开发态成立），改库 10 秒内热生效 |
 | `app_config` 表 | `webauthn_opaque_origins`（可选） | 逗号分隔的 `android:apk-key-hash:<签名证书指纹>`；**两个 App 各至少一条**（debug/release 可并行，最多 8 条）。精确串匹配，写错只让对应 App 的原生仪式被拒；格式非法时整批降级为「仅网页端」并记启动日志，不拒启 |
-| `project_policy` 表 | `enforce_legacy_upgrade` | 项目级「旧版客户端强制升级」：开启且账号有 MFA 时，老端点 `/auth/login` 回 401「请升级应用后使用新版登录」；在「项目访问」页维护。历史 `app_config.totp_enforce_apps` 仅作兼容回退，保存项目策略时会摘除该项目 |
+| `project_policy` 表 | `enforce_legacy_upgrade` | 旧版客户端升级开关（历史字段）：现代码对**已启用 TOTP 的账号**一律拒绝 `/auth/login`，不再依赖该列或 `totp_enforce_apps`；列只保留给项目页展示与回滚 |
 | `app_config` 表 | `ai_rate_per_minute` / `ai_concurrency` / `ai_concurrency_global` / `ai_daily_per_user` / `ai_daily_global` | AI 限额看板与配额闸读这五键（缺省 20 / 8 / 64 / 500 / 5000，与日记侧 quota.go 同名同义；并发是每用户，全局并发另有一档） |
+| `app_config` 表 | `search_enabled` / `search_provider` / `search_rate_per_minute` / `search_concurrency` / `search_daily_per_user` / `search_daily_global` / `search_timeout_ms` / `search_max_results` / `search_cache_ttl_hours` | 联网搜索开关与额度（缺省 `true` / `parallel_free` / 10 / 4 / 50 / 500 / 3000 / 3 / 168）；`search_enabled` 接受 `0/false/off/no` 关闭 |
 | `app_config` 表 | `allow_self_register`（可选） | `1` 开放 Web 自助注册，缺省/其它值 = 邀请制 |
 | `app_config` 表 | `password_breach_check`（可选） | `0`/`off` 关闭 HIBP k-Anonymity 泄露库校验；缺省开启（第三方不可用时失败开放） |
 | `app_config` 表 | `risk_new_ip_mfa`（可选） | `0`/`off` 关闭「新 IP 登录即使有可信设备也要求 2FA」；缺省开启（仍会发新地点提醒邮件） |

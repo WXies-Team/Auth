@@ -36,7 +36,7 @@ const sessionKeepAfterDeath = 30 * 24 * time.Hour
 
 // RunRetentionSweeper 是保留期清理的进程内后台循环（每小时一轮，启动先跑一遍）。
 // 之前这些 DELETE 挂在「发码」路径上，纯密码登录的站点可能几天不发一封信，
-// 三张表就按保留期删不掉；发码时又要串行跑全表 DELETE，把放大面压在要保护的
+// 这些表就按保留期删不掉；发码时又要串行跑全表 DELETE，把放大面压在要保护的
 // 连接池上。现在统一由后台循环承担，请求路径只做业务写入。
 func (s *Service) RunRetentionSweeper(ctx context.Context) {
 	s.runRetentionOnce()
