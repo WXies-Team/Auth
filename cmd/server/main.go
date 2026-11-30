@@ -54,8 +54,8 @@ func main() {
 	// 日志按级别分流（12-factor 口径）：Info→stdout，Warn/Error→stderr，
 	// 让 supervisord 的两个日志文件各归各位。
 	slog.SetDefault(slog.New(&splitHandler{
-		out: slog.NewTextHandler(os.Stdout, nil),
-		err: slog.NewTextHandler(os.Stderr, nil),
+		out: slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: logLevel()}),
+		err: slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: logLevel()}),
 	}))
 
 	if err := requireJWTSecret(os.Getenv("JWT_SECRET")); err != nil {
@@ -1037,4 +1037,19 @@ func (h *splitHandler) WithAttrs(attrs []slog.Attr) slog.Handler {
 
 func (h *splitHandler) WithGroup(name string) slog.Handler {
 	return &splitHandler{out: h.out.WithGroup(name), err: h.err.WithGroup(name)}
+}
+
+// logLevel 读 LOG_LEVEL（debug/info/warn/error，缺省 info）：结构化日志写
+// stdout/stderr，轮转交给 supervisor（2MB × 10），进程内不自己转文件。
+func logLevel() slog.Level {
+	switch strings.ToLower(strings.TrimSpace(os.Getenv("LOG_LEVEL"))) {
+	case "debug":
+		return slog.LevelDebug
+	case "warn", "warning":
+		return slog.LevelWarn
+	case "error":
+		return slog.LevelError
+	default:
+		return slog.LevelInfo
+	}
 }
