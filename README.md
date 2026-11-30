@@ -128,7 +128,6 @@ ci/build-server.sh    # 测试 + 打包 dist/server.tar（CI 部署用的同一�
 | `app_config` 表 | `ai_rate_per_minute` / `ai_concurrency` / `ai_concurrency_global` / `ai_daily_per_user` / `ai_daily_global` | AI 限额看板与配额闸读这五键（缺省 20 / 8 / 64 / 500 / 5000，与日记侧 quota.go 同名同义；并发是每用户，全局并发另有一档） |
 | `app_config` 表 | `search_enabled` / `search_provider` / `search_rate_per_minute` / `search_concurrency` / `search_daily_per_user` / `search_daily_global` / `search_timeout_ms` / `search_max_results` / `search_cache_ttl_hours` | 联网搜索开关与额度（缺省 `true` / `parallel_free` / 10 / 4 / 50 / 500 / 3000 / 3 / 168）；`search_enabled` 接受 `0/false/off/no` 关闭 |
 | `app_config` 表 | `allow_self_register`（可选） | `1` 开放 Web 自助注册，缺省/其它值 = 邀请制 |
-| `app_config` 表 | `password_breach_check`（可选） | `0`/`off` 关闭 HIBP k-Anonymity 泄露库校验；缺省开启（第三方不可用时失败开放） |
 | `app_config` 表 | `risk_new_ip_mfa`（可选） | `0`/`off` 关闭「新 IP 登录即使有可信设备也要求 2FA」；缺省开启（仍会发新地点提醒邮件） |
 | `app_config` 表 | `audit_retention_days`（可选） | 审计保留天数，7–365，缺省 90；非法值按 90 |
 

@@ -60,8 +60,8 @@ const GROUPS: { section: Section; title: string; desc: string; keys: string[] }[
   {
     section: 'common',
     title: '注册与风险控制',
-    desc: '自助注册默认关闭；泄露库校验与「新 IP 强制两步验证」默认开启。',
-    keys: ['allow_self_register', 'password_breach_check', 'risk_new_ip_mfa'],
+    desc: '自助注册默认关闭；「新 IP 强制两步验证」默认开启。',
+    keys: ['allow_self_register', 'risk_new_ip_mfa'],
   },
   {
     section: 'integration',
@@ -114,11 +114,6 @@ const FIELDS: Record<string, FieldMeta> = {
     kind: 'bool',
     defaultOn: false,
     help: '关闭时仅邀请可建号；开启后登录页出现「创建账号」。',
-  },
-  password_breach_check: {
-    kind: 'bool',
-    defaultOn: true,
-    help: '注册/修改密码时用 HIBP k-Anonymity 检查是否已泄露；第三方不可用时放行。',
   },
   risk_new_ip_mfa: {
     kind: 'bool',
@@ -208,7 +203,6 @@ const LABELS: Record<string, string> = {
   push_admin_token: '推送管理令牌',
   audit_retention_days: '审计保留天数',
   allow_self_register: '开放自助注册',
-  password_breach_check: '密码泄露库校验',
   risk_new_ip_mfa: '新 IP 强制两步验证',
   search_enabled: '联网搜索总开关',
   search_provider: '搜索提供方',

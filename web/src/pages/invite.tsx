@@ -38,7 +38,7 @@ export default function InvitePage() {
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     setError('')
-    if (password.length < 8) return setError('密码至少 8 位')
+    if (Array.from(password).length < 8) return setError('密码至少 8 位')
     if (password !== confirm) return setError('两次输入的密码不一致')
     setBusy(true)
     try {
@@ -114,17 +114,18 @@ export default function InvitePage() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="invite-pw">设置密码</Label>
-                <PasswordInput id="invite-pw" autoFocus autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+                <PasswordInput id="invite-pw" autoFocus autoComplete="new-password" minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
+                <p className="text-muted-foreground text-xs">至少 8 位</p>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="invite-pw2">确认密码</Label>
-                <PasswordInput id="invite-pw2" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+                <PasswordInput id="invite-pw2" autoComplete="new-password" minLength={8} value={confirm} onChange={(e) => setConfirm(e.target.value)} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="invite-nick">昵称（可选）</Label>
                 <Input id="invite-nick" value={nickname} maxLength={64} onChange={(e) => setNickname(e.target.value)} />
               </div>
-              <Button type="submit" className="w-full" disabled={busy || password.length < 8}>
+              <Button type="submit" className="w-full" disabled={busy || Array.from(password).length < 8}>
                 {busy && <Loader2 className="animate-spin" />} 创建账号并登录
               </Button>
               <p className="text-muted-foreground text-xs">邀请链接 24 小时内有效，只能使用一次。</p>

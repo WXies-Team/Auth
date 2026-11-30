@@ -978,7 +978,7 @@ var adminConfigPrefixes = []string{"mail_", "hook_", "llm_", "ai_", "audit_", "s
 // isSecretConfigKey 判定「只显示末 4 位」的键。
 //
 // 只认**后缀**（_secret / _token / _pass / _password / _key / _apikey / _credential），
-// 不做子串匹配：`password_breach_check` 是开关、值只有 0/1，按子串会被误判成凭据，
+// 不做子串匹配：布尔开关的值只有 0/1，按子串会被误判成凭据，
 // 于是后台既不回显值（永远显示默认开）、也把它当 secret 掩码——「设为关却恒开」
 // 就是这么来的。开关键另外显式排除，语义上永远不是凭据。
 func isSecretConfigKey(key string) bool {
@@ -997,7 +997,6 @@ func isSecretConfigKey(key string) bool {
 // adminConfigExactKeys 是前缀之外的白名单精确键（安全开关类 + 推送令牌）。
 var adminConfigExactKeys = map[string]bool{
 	"allow_self_register":     true,
-	"password_breach_check":   true,
 	"risk_new_ip_mfa":         true,
 	"audit_retention_days":    true,
 	"webauthn_opaque_origins": true,
@@ -1130,10 +1129,9 @@ func (s *Service) AdminSetConfig(actor Caller, key, value string) (err error) {
 // 前端控件只是便利，不能把非法值写进 app_config。
 var (
 	configBoolKeys = map[string]bool{
-		"allow_self_register":   true,
-		"password_breach_check": true,
-		"risk_new_ip_mfa":       true,
-		"search_enabled":        true,
+		"allow_self_register": true,
+		"risk_new_ip_mfa":     true,
+		"search_enabled":      true,
 	}
 	configNumberRanges = map[string][2]int{
 		"mail_smtp_port":         {1, 65535},

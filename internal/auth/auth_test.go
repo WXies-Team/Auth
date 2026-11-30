@@ -207,7 +207,7 @@ func TestRegisterLoginLogout(t *testing.T) {
 		t.Errorf("非法邮箱应 400，得到 %d", code)
 	}
 	_, eShort := svc.Register("a@b.com", "12345", "", "CalorieDiary", testMeta)
-	if code, msg := httpMsg(eShort); code != 400 || !strings.Contains(msg, "至少8位") {
+	if code, msg := httpMsg(eShort); code != 400 || !strings.Contains(msg, "至少 8 位") {
 		t.Errorf("密码不足 8 位应 400 并提示现规则，得到 %d %q", code, msg)
 	}
 

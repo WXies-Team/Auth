@@ -298,7 +298,7 @@ func validateEmail(email string) error {
 // 避免 bcrypt 抛异常变成 500。
 func validatePassword(password string) error {
 	if len([]rune(password)) < minPassword {
-		return badRequest("密码至少8位")
+		return badRequest("密码至少 8 位")
 	}
 	if len(password) > maxPasswordB {
 		return badRequest("密码过长，请换用更短的密码")
@@ -532,9 +532,6 @@ func (s *Service) Register(rawEmail, password, code, app string, meta SessionMet
 		return nil, err
 	}
 	if err := validatePassword(password); err != nil {
-		return nil, err
-	}
-	if err := s.rejectBreached(password); err != nil {
 		return nil, err
 	}
 	if err := validateApp(app); err != nil {
@@ -1067,9 +1064,6 @@ func (s *Service) ResetPassword(rawEmail, code, newPassword string) error {
 	if err := validatePassword(newPassword); err != nil {
 		return err
 	}
-	if err := s.rejectBreached(newPassword); err != nil {
-		return err
-	}
 	var uid int64
 	err := s.pool.QueryRowContext(db.QueryCtx(),
 		"SELECT id FROM users WHERE email = ?", email).Scan(&uid)
@@ -1227,9 +1221,6 @@ func (s *Service) ChangePassword(c Caller, oldPassword, newPassword string) (res
 		})
 	}()
 	if err := validatePassword(newPassword); err != nil {
-		return nil, err
-	}
-	if err := s.rejectBreached(newPassword); err != nil {
 		return nil, err
 	}
 	if strings.TrimSpace(oldPassword) == "" {

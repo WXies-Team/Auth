@@ -58,9 +58,6 @@ func (s *Service) RegisterWeb(rawEmail, password, code string, meta SessionMeta)
 	if err := validatePassword(password); err != nil {
 		return nil, "", err
 	}
-	if err := s.rejectBreached(password); err != nil {
-		return nil, "", err
-	}
 	exists, err := s.userExists(email)
 	if err != nil {
 		return nil, "", err

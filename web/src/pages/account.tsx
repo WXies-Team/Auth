@@ -24,6 +24,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { AVATAR_PALETTE as PALETTE, avatarDataUrl, initials } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { useCodeCooldown } from '@/lib/use-code-cooldown'
 
 async function fileToAvatar(file: File): Promise<string> {
   if (!file.type.startsWith('image/')) throw new Error('请选择图片文件')
@@ -265,6 +266,8 @@ export default function AccountPage() {
 }
 
 function ChangePasswordForm() {
+  const { session } = useAuth()
+  const cooldown = useCodeCooldown(session?.email ?? '')
   const [mode, setMode] = React.useState<'old' | 'code'>('old')
   const [oldPw, setOldPw] = React.useState('')
   const [newPw, setNewPw] = React.useState('')
@@ -276,7 +279,7 @@ function ChangePasswordForm() {
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     setError('')
-    if (newPw.length < 8) return setError('新密码至少 8 位')
+    if (Array.from(newPw).length < 8) return setError('新密码至少 8 位')
     if (newPw !== confirm) return setError('两次输入的新密码不一致')
     setBusy(true)
     try {
@@ -322,9 +325,22 @@ function ChangePasswordForm() {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => void api.post('/auth/send-change-code', {}).then(() => toast.success('验证码已发送')).catch((e) => toast.error(e.message))}
+                disabled={cooldown.active}
+                onClick={() =>
+                  void api
+                    .post('/auth/send-change-code', {})
+                    .then(() => {
+                      cooldown.start(60)
+                      toast.success('验证码已发送，5 分钟内有效')
+                    })
+                    .catch((e) => {
+                      const message = e instanceof Error ? e.message : '发送失败'
+                      cooldown.startFromMessage(message)
+                      toast.error(message)
+                    })
+                }
               >
-                发送验证码
+                {cooldown.active ? `${cooldown.left} 秒后重发` : '发送验证码'}
               </Button>
             </div>
           </div>
@@ -332,14 +348,15 @@ function ChangePasswordForm() {
         <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="new-pw">新密码</Label>
-            <PasswordInput id="new-pw" autoComplete="new-password" value={newPw} onChange={(e) => setNewPw(e.target.value)} />
+            <PasswordInput id="new-pw" autoComplete="new-password" minLength={8} value={newPw} onChange={(e) => setNewPw(e.target.value)} />
+            <p className="text-muted-foreground text-xs">至少 8 位</p>
           </div>
           <div className="space-y-2">
             <Label htmlFor="new-pw2">确认新密码</Label>
             <PasswordInput id="new-pw2" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
           </div>
         </div>
-        <Button type="submit" disabled={busy || newPw.length < 8}>
+        <Button type="submit" disabled={busy || Array.from(newPw).length < 8}>
           {busy && <Loader2 className="animate-spin" />} 修改密码
         </Button>
       </form>
@@ -350,6 +367,7 @@ function ChangePasswordForm() {
 function ChangeEmailForm() {
   const qc = useQueryClient()
   const [email, setEmail] = React.useState('')
+  const cooldown = useCodeCooldown(email)
   const [code, setCode] = React.useState('')
   const [password, setPassword] = React.useState('')
   const [busy, setBusy] = React.useState(false)
@@ -392,15 +410,22 @@ function ChangeEmailForm() {
             <Button
               type="button"
               variant="outline"
-              disabled={!email.trim()}
+              disabled={!email.trim() || cooldown.active}
               onClick={() =>
                 void api
                   .post('/auth/send-change-email-code', { email: email.trim() })
-                  .then(() => toast.success('验证码已发到新邮箱'))
-                  .catch((err) => toast.error(err.message))
+                  .then(() => {
+                    cooldown.start(60)
+                    toast.success('验证码已发送，5 分钟内有效')
+                  })
+                  .catch((err) => {
+                    const message = err instanceof Error ? err.message : '发送失败'
+                    cooldown.startFromMessage(message)
+                    toast.error(message)
+                  })
               }
             >
-              发送到新邮箱
+              {cooldown.active ? `${cooldown.left} 秒后重发` : '发送到新邮箱'}
             </Button>
           </div>
         </div>
@@ -417,6 +442,7 @@ function ChangeEmailForm() {
 }
 
 function DeleteAccount({ email, onDone }: { email: string; onDone: () => void }) {
+  const cooldown = useCodeCooldown(email)
   const [open, setOpen] = React.useState(false)
   const [code, setCode] = React.useState('')
   const [phrase, setPhrase] = React.useState('')
@@ -464,14 +490,22 @@ function DeleteAccount({ email, onDone }: { email: string; onDone: () => void })
                 <Button
                   type="button"
                   variant="outline"
+                  disabled={cooldown.active}
                   onClick={() =>
                     void api
                       .post('/auth/send-code', { email, purpose: 'delete' })
-                      .then(() => toast.success('验证码已发送'))
-                      .catch((err) => toast.error(err.message))
+                      .then(() => {
+                        cooldown.start(60)
+                        toast.success('验证码已发送，5 分钟内有效')
+                      })
+                      .catch((err) => {
+                        const message = err instanceof Error ? err.message : '发送失败'
+                        cooldown.startFromMessage(message)
+                        toast.error(message)
+                      })
                   }
                 >
-                  发送注销验证码
+                  {cooldown.active ? `${cooldown.left} 秒后重发` : '发送注销验证码'}
                 </Button>
               </div>
             </div>

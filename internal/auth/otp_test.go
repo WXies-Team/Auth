@@ -406,3 +406,21 @@ func TestOTPUIDOwnership(t *testing.T) {
 		t.Errorf("烧代不该误伤他账号的在途码，剩 %d", otherAlive)
 	}
 }
+
+// 冷却必须跨用途共享：换页面/换 App/重启后从 login 换到 reset 也不能绕过 60 秒。
+func TestOTPCooldownSharedAcrossPurposes(t *testing.T) {
+	svc, mailer := newTestService(t)
+	const email = "cooldown-shared@example.com"
+	registerViaCode(t, svc, mailer, email, "secret123")
+
+	if err := svc.SendCode(email, PurposeReset, ""); err != nil {
+		t.Fatalf("首次发 reset 码应成功: %v", err)
+	}
+	err := svc.SendCode(email, PurposeLogin, "")
+	if err == nil {
+		t.Fatal("同一邮箱换用途在 60 秒内应被冷却挡住")
+	}
+	if code, msg := httpMsg(err); code != 429 || !strings.Contains(msg, "秒后再试") {
+		t.Fatalf("跨用途冷却应 429 且带剩余秒数，得到 %d %q", code, msg)
+	}
+}

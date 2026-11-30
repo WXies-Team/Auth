@@ -13,6 +13,7 @@ import { OtpInput } from '@/components/ui/otp-input'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Separator } from '@/components/ui/separator'
 import { useI18n } from '@/lib/i18n'
+import { useCodeCooldown } from '@/lib/use-code-cooldown'
 
 // 自助注册页（默认关闭）：只有配置中心 allow_self_register=1 时后端才接受。
 // 页面本身也先查一次开关——关闭时直接显示「邀请制」说明，不让人白填。
@@ -27,6 +28,7 @@ export default function RegisterPage() {
   const [busy, setBusy] = React.useState(false)
   const [error, setError] = React.useState('')
   const [notice, setNotice] = React.useState('')
+  const cooldown = useCodeCooldown(email)
 
   React.useEffect(() => {
     void api
@@ -45,17 +47,20 @@ export default function RegisterPage() {
     setError('')
     try {
       await api.post('/web/register/send-code', { email: email.trim() }, { reauth: false })
-      setNotice('验证码已发送，5 分钟内有效；没收到可查看垃圾箱')
+      cooldown.start(60)
+      setNotice('验证码已发送，5 分钟内有效')
       window.setTimeout(() => setNotice(''), 6000)
     } catch (err) {
-      setError(err instanceof Error ? err.message : '验证码没发出去，请检查邮箱地址')
+      const message = err instanceof Error ? err.message : '发送失败'
+      cooldown.startFromMessage(message)
+      setError(message)
     }
   }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     setError('')
-    if (password.length < 8) {
+    if (Array.from(password).length < 8) {
       setError('密码至少 8 位')
       return
     }
@@ -119,8 +124,13 @@ export default function RegisterPage() {
                 <Label htmlFor="reg-code">验证码</Label>
                 <div className="flex gap-2">
                   <OtpInput id="reg-code" value={code} onChange={setCode} className="flex-1" />
-                  <Button type="button" variant="outline" onClick={() => void sendCode()} disabled={enabled === null}>
-                    获取验证码
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => void sendCode()}
+                    disabled={enabled === null || cooldown.active}
+                  >
+                    {cooldown.active ? `${cooldown.left} 秒后重发` : '获取验证码'}
                   </Button>
                 </div>
               </div>
@@ -130,9 +140,11 @@ export default function RegisterPage() {
                   id="reg-pw"
                   autoComplete="new-password"
                   required
+                  minLength={8}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                 />
+                <p className="text-muted-foreground text-xs">至少 8 位</p>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="reg-pw2">确认密码</Label>
@@ -140,11 +152,11 @@ export default function RegisterPage() {
                   id="reg-pw2"
                   autoComplete="new-password"
                   required
+                  minLength={8}
                   value={confirm}
                   onChange={(e) => setConfirm(e.target.value)}
                 />
               </div>
-              <p className="text-muted-foreground text-xs">至少 8 位；已知泄露的密码会被拒绝。</p>
               <Button type="submit" className="w-full" disabled={busy || enabled === null || !code}>
                 {busy && <Loader2 className="animate-spin" />} {t('register.submit')}
               </Button>

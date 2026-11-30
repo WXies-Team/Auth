@@ -176,7 +176,7 @@ test('配置中心用类型化控件，项目级策略在项目访问页', async
         { key: 'llm_base_url', secret: false, configured: true, value: 'https://llm.example.com/v1/chat/completions' },
         { key: 'llm_model', secret: false, configured: true, value: 'gpt-x' },
         { key: 'llm_api_key', secret: true, configured: true, value: '', hint: 'abcd' },
-        { key: 'password_breach_check', secret: false, configured: true, value: '0' },
+        { key: 'risk_new_ip_mfa', secret: false, configured: true, value: '0' },
         { key: 'ai_concurrency_global', secret: false, configured: true, value: '80' },
         { key: 'push_admin_token', secret: true, configured: true, value: '', hint: '9xyz' },
       ],
@@ -215,16 +215,16 @@ test('配置中心用类型化控件，项目级策略在项目访问页', async
   // 显式关闭的布尔开关必须如实显示「已关闭」，不能因名字含 password 被当凭据掩码。
   await expect(page.getByText('已关闭', { exact: true })).toBeVisible()
   // 布尔项直接拨开关（没有编辑弹窗）：先把关闭的开关拨开，确认写的是 1。
-  const breachSwitch = page.getByRole('switch', { name: '密码泄露库校验开关' })
-  await expect(breachSwitch).not.toBeChecked()
+  const riskSwitch = page.getByRole('switch', { name: '新 IP 强制两步验证开关' })
+  await expect(riskSwitch).not.toBeChecked()
   let savedBool: string | null = null
-  await page.route((url) => url.pathname === '/admin/config/password_breach_check', async (route) => {
+  await page.route((url) => url.pathname === '/admin/config/risk_new_ip_mfa', async (route) => {
     if (route.request().method() === 'PUT') {
       savedBool = (route.request().postDataJSON() as { value: string }).value
     }
     await route.fulfill({ json: { ok: true, hotWithinSeconds: 10 } })
   })
-  await breachSwitch.click()
+  await riskSwitch.click()
   await expect.poll(() => savedBool).toBe('1')
   // 全站并发与推送令牌都是可运营的键，不能只在库里改。
   await expect(page.getByText('全站并发', { exact: true })).toBeVisible()

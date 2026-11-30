@@ -35,7 +35,7 @@ export default function SetupPasswordPage() {
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     setError('')
-    if (password.length < 8) return setError('密码至少 8 位')
+    if (Array.from(password).length < 8) return setError('密码至少 8 位')
     if (password !== confirm) return setError('两次输入的密码不一致')
     setBusy(true)
     try {
@@ -106,13 +106,14 @@ export default function SetupPasswordPage() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="setup-pw">新密码</Label>
-                <PasswordInput id="setup-pw" autoFocus autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+                <PasswordInput id="setup-pw" autoFocus autoComplete="new-password" minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
+                <p className="text-muted-foreground text-xs">至少 8 位</p>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="setup-pw2">确认新密码</Label>
-                <PasswordInput id="setup-pw2" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+                <PasswordInput id="setup-pw2" autoComplete="new-password" minLength={8} value={confirm} onChange={(e) => setConfirm(e.target.value)} />
               </div>
-              <Button type="submit" className="w-full" disabled={busy || password.length < 8}>
+              <Button type="submit" className="w-full" disabled={busy || Array.from(password).length < 8}>
                 {busy && <Loader2 className="animate-spin" />} 设置密码
               </Button>
               <p className="text-muted-foreground text-xs">链接一次性有效，设置成功后需要重新登录。</p>

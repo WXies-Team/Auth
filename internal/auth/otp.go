@@ -7,6 +7,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"math"
 	"math/big"
 	"time"
 
@@ -15,7 +16,7 @@ import (
 
 // 验证码口径（对齐行业惯例与客户端 60 秒倒计时，与热量日记服务逐条一致）：
 //
-//	6 位数字 · 5 分钟过期 · 同邮箱 60 秒冷却 + 每日 10 条 · 错 5 次作废 · 用后即焚
+//	6 位数字 · 5 分钟过期 · 同邮箱**跨用途** 60 秒冷却 + 每日 10 条 · 错 5 次作废 · 用后即焚
 //
 // 与旧实现（进程内存 map）的唯一差异是**落库**：重启不再丢码，冷却与限额跨重启
 // 仍然有效；语义靠 otp_codes 表复刻，见 schema.sql 的 used 列说明。
@@ -68,7 +69,7 @@ type otpStore struct {
 
 // otpGate 是冷却与两级日限额的**纯判定**（可脱离数据库单测）。
 //
-// lastSent 为零值表示该邮箱+用途当前没有在途验证码（不存在冷却）；
+// lastSent 为零值表示该邮箱当前没有在途验证码（不存在冷却）；
 // dayCount 是该 (email, purpose) 今天仍活跃的码数（用后即焚的语义：用掉一代就清零，
 // 与旧内存实现「verify 删除条目后计数归零」一致）；recipientCount 是该收件邮箱
 // 今天发出的**全部**码数（跨用途总闸，用掉的也计数）。
@@ -76,9 +77,15 @@ func otpGate(now time.Time, lastSent time.Time, dayCount, recipientCount int) er
 	if recipientCount >= recipientDailyCap {
 		return &HTTPError{Code: 429, Message: "今日验证码发送次数已达上限，请明天再试"}
 	}
-	// 冷却按「上一次发出」算：失败的发送会被 revoke 掉，不会白烧 60 秒
+	// 冷却按「该邮箱上一次发出」算，**不区分用途**：auth 网页与两个日记 App
+	// 共用同一个 60 秒窗口，换页面/换 App/重启都不能绕过。失败的发送会被 revoke
+	// 掉，不会白烧 60 秒。
 	if !lastSent.IsZero() && now.Sub(lastSent) < otpCooldown {
-		return &HTTPError{Code: 429, Message: "发送过于频繁，请 60 秒后再试"}
+		secs := int(math.Ceil((otpCooldown - now.Sub(lastSent)).Seconds()))
+		if secs < 1 {
+			secs = 1
+		}
+		return &HTTPError{Code: 429, Message: fmt.Sprintf("发送过于频繁，请 %d 秒后再试", secs)}
 	}
 	if dayCount >= otpDailyLimit {
 		return &HTTPError{Code: 429, Message: "今日验证码发送次数已达上限，请明天再试"}
@@ -154,9 +161,10 @@ func (s *otpStore) issueLocked(uid int64, purpose, email, code string, now time.
 	// 只看活跃行（used=0）：作废代不构成冷却，也不占日额度——用后即焚的语义
 	// 就是「烧掉一代后可以立刻再要一个」
 	var lastSent sql.NullInt64
+	// 不按 purpose 过滤：同邮箱任意用途的在途码都构成冷却，跨端共享。
 	err = conn.QueryRowContext(ctx,
-		"SELECT last_sent_at FROM otp_codes WHERE email = ? AND purpose = ? AND used = 0 ORDER BY id DESC LIMIT 1",
-		email, purpose).Scan(&lastSent)
+		"SELECT last_sent_at FROM otp_codes WHERE email = ? AND used = 0 ORDER BY id DESC LIMIT 1",
+		email).Scan(&lastSent)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return "", fmt.Errorf("查验证码冷却: %w", err)
 	}

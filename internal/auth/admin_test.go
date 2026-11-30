@@ -393,9 +393,8 @@ func TestSecretConfigKeyCoversSMTPPass(t *testing.T) {
 			t.Errorf("%s 应按 secret 处理", key)
 		}
 	}
-	// 布尔开关永远不是凭据：password_breach_check 含 "password" 子串，曾被
-	// 子串匹配误判成 secret，配置中心因此读不到 0、开关恒显示默认开。
-	for _, key := range []string{"allow_self_register", "password_breach_check", "risk_new_ip_mfa", "audit_retention_days"} {
+	// 布尔开关永远不是凭据：开关值只有 0/1，不能被后缀匹配误判成 secret。
+	for _, key := range []string{"allow_self_register", "risk_new_ip_mfa", "audit_retention_days"} {
 		if isSecretConfigKey(key) {
 			t.Errorf("%s 不是凭据，不该按 secret 掩码", key)
 		}
@@ -405,7 +404,7 @@ func TestSecretConfigKeyCoversSMTPPass(t *testing.T) {
 // 配置白名单与类型化归一化（不依赖真库）：推送令牌可编辑、全站并发走正整数闸、
 // 布尔键不会被当成凭据。
 func TestConfigKeyWhitelistAndNormalization(t *testing.T) {
-	for _, key := range []string{"push_admin_token", "password_breach_check", "ai_concurrency_global", "llm_api_key"} {
+	for _, key := range []string{"push_admin_token", "ai_concurrency_global", "llm_api_key"} {
 		if !allowedConfigKey(key) {
 			t.Errorf("%s 应在可编辑白名单内", key)
 		}
@@ -416,7 +415,7 @@ func TestConfigKeyWhitelistAndNormalization(t *testing.T) {
 	if _, err := normalizeConfigValue("ai_concurrency_global", "0"); err == nil {
 		t.Error("全站并发 0 应被整数区间闸拒绝")
 	}
-	if got, err := normalizeConfigValue("password_breach_check", "off"); err != nil || got != "0" {
+	if got, err := normalizeConfigValue("risk_new_ip_mfa", "off"); err != nil || got != "0" {
 		t.Errorf("布尔开关 off 应归一化为 0，得到 %q / %v", got, err)
 	}
 }
@@ -435,14 +434,14 @@ func TestAdminConfigMaskingAndWrite(t *testing.T) {
 	}
 	t.Cleanup(func() { _, _ = svc.pool.Exec("DELETE FROM app_config") })
 	seed := map[string]string{
-		"mail_smtp_pass":        secretValue,
-		"mail_smtp_host":        "smtp.qiye.aliyun.com",
-		"hook_token":            "hook-secret-token-value",
-		"llm_model":             "gpt-x",
-		"push_admin_token":      "push-token-value-1234",
-		"password_breach_check": "0",                // 布尔开关：0 必须能回显成「关闭」，不能被当成 secret
-		"web_private_key":       "should-be-secret", // 前缀不在白名单 → 不该出现
-		"panel_debug":           "0",                // 同上
+		"mail_smtp_pass":   secretValue,
+		"mail_smtp_host":   "smtp.qiye.aliyun.com",
+		"hook_token":       "hook-secret-token-value",
+		"llm_model":        "gpt-x",
+		"push_admin_token": "push-token-value-1234",
+		"risk_new_ip_mfa":  "0",                // 布尔开关：0 必须能回显成「关闭」，不能被当成 secret
+		"web_private_key":  "should-be-secret", // 前缀不在白名单 → 不该出现
+		"panel_debug":      "0",                // 同上
 	}
 	for k, v := range seed {
 		if _, err := svc.pool.Exec("INSERT INTO app_config (`key`, `value`) VALUES (?,?)", k, v); err != nil {
@@ -482,7 +481,7 @@ func TestAdminConfigMaskingAndWrite(t *testing.T) {
 		t.Errorf("非 secret 应回全文: %+v", it)
 	}
 	// 布尔开关即使值为 0 也必须回显明文（「设为关却恒开」的回归点）
-	if it := byKey["password_breach_check"]; it.Secret || !it.Configured || it.Value != "0" {
+	if it := byKey["risk_new_ip_mfa"]; it.Secret || !it.Configured || it.Value != "0" {
 		t.Errorf("布尔开关应回显 0 且不按 secret 处理: %+v", it)
 	}
 	// 白盒：整个响应序列化后不得出现任何 secret 原值

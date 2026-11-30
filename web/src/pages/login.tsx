@@ -19,6 +19,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Separator } from '@/components/ui/separator'
 import { useI18n } from '@/lib/i18n'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useCodeCooldown } from '@/lib/use-code-cooldown'
 
 type Tab = 'password' | 'code' | 'reset'
 type Step = 'credentials' | 'totp' | 'force-pw'
@@ -57,6 +58,7 @@ export default function LoginPage() {
   const [error, setError] = React.useState('')
   const [notice, setNotice] = React.useState('')
   const [selfRegister, setSelfRegister] = React.useState(false)
+  const cooldown = useCodeCooldown(email)
 
   React.useEffect(() => {
     void api
@@ -199,7 +201,7 @@ export default function LoginPage() {
   async function submitForcePassword(e: React.FormEvent) {
     e.preventDefault()
     setError('')
-    if (newPassword.length < 8) {
+    if (Array.from(newPassword).length < 8) {
       setError('新密码至少 8 位')
       return
     }
@@ -229,9 +231,12 @@ export default function LoginPage() {
     setError('')
     try {
       await api.post('/auth/send-code', { email: email.trim(), purpose })
-      setNotice('验证码已发送，5 分钟内有效；没收到可查看垃圾箱')
+      cooldown.start(60)
+      setNotice('验证码已发送，5 分钟内有效')
       window.setTimeout(() => setNotice(''), 6000)
     } catch (err) {
+      const message = err instanceof Error ? err.message : '发送失败'
+      cooldown.startFromMessage(message)
       fail(err)
     }
   }
@@ -316,8 +321,9 @@ export default function LoginPage() {
                       setCode('')
                       void sendCode('login_2fa')
                     }}
+                    disabled={cooldown.active}
                   >
-                    发送邮箱验证码
+                    {cooldown.active ? `${cooldown.left} 秒后重发` : '发送邮箱验证码'}
                   </Button>
                 )}
               </div>
@@ -345,13 +351,14 @@ export default function LoginPage() {
             <form onSubmit={submitForcePassword} className="space-y-3">
               <div className="space-y-2">
                 <Label htmlFor="new-pw">新密码</Label>
-                <PasswordInput id="new-pw" autoFocus autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
+                <PasswordInput id="new-pw" autoFocus autoComplete="new-password" minLength={8} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
+                <p className="text-muted-foreground text-xs">至少 8 位</p>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="new-pw2">确认新密码</Label>
-                <PasswordInput id="new-pw2" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
+                <PasswordInput id="new-pw2" autoComplete="new-password" minLength={8} value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
+                <p className="text-muted-foreground text-xs">修改后其他设备会被登出</p>
               </div>
-              <p className="text-muted-foreground text-xs">至少 8 位。修改密码后其他设备会被登出。</p>
               <Button type="submit" className="w-full" disabled={busy}>
                 {busy && <Loader2 className="animate-spin" />} {t('login.saveContinue')}
               </Button>
@@ -393,8 +400,13 @@ export default function LoginPage() {
                       <Label htmlFor="code">验证码</Label>
                       <div className="flex gap-2">
                         <OtpInput id="code" value={code} onChange={setCode} className="flex-1" />
-                        <Button type="button" variant="outline" onClick={() => void sendCode('login')}>
-                          {t('login.getCode')}
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => void sendCode('login')}
+                          disabled={cooldown.active}
+                        >
+                          {cooldown.active ? `${cooldown.left} 秒后重发` : t('login.getCode')}
                         </Button>
                       </div>
                     </div>
@@ -414,16 +426,22 @@ export default function LoginPage() {
                       <Label htmlFor="reset-code">验证码</Label>
                       <div className="flex gap-2">
                         <OtpInput id="reset-code" value={code} onChange={setCode} className="flex-1" />
-                        <Button type="button" variant="outline" onClick={() => void sendCode('reset')}>
-                          {t('login.getCode')}
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => void sendCode('reset')}
+                          disabled={cooldown.active}
+                        >
+                          {cooldown.active ? `${cooldown.left} 秒后重发` : t('login.getCode')}
                         </Button>
                       </div>
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="reset-pw">新密码</Label>
-                      <PasswordInput id="reset-pw" autoComplete="new-password" required value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
+                      <PasswordInput id="reset-pw" autoComplete="new-password" required minLength={8} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
+                      <p className="text-muted-foreground text-xs">至少 8 位</p>
                     </div>
-                    <Button type="submit" className="w-full" disabled={busy || !code || newPassword.length < 8}>
+                    <Button type="submit" className="w-full" disabled={busy || !code || Array.from(newPassword).length < 8}>
                       {busy && <Loader2 className="animate-spin" />} 重置密码
                     </Button>
                   </form>
