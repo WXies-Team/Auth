@@ -12,8 +12,7 @@
 | `POST /auth/register` | 注册（验证码必填，注册即登录） |
 | `POST /auth/send-code` | 发注册 / 找回密码 / 登录 / 登录两步验证验证码（purpose 白名单五值 register / reset / login / login_2fa / delete，可选 `app` 决定邮件品牌，缺省 = Auth） |
 | `POST /auth/reset-password` | 验证码找回密码 |
-| `POST /auth/login` | 密码登录 |
-| `POST /auth/login-code` | 邮箱验证码登录 |
+| `POST /auth/login-code` | 邮箱验证码登录（账号启用 TOTP 时拒绝，引导走 `/web/login/*` 两步） |
 | `POST /auth/logout` | 登出（token_version+1，吊销全部会话） |
 | `POST /auth/change-password` | 原密码改密 |
 | `POST /auth/send-change-code` | 绑定邮箱发改密验证码 |
@@ -116,7 +115,8 @@ ci/build-server.sh    # 测试 + 打包 dist/server.tar（CI 部署用的同一�
 
 | 来源 | 键 | 说明 |
 |---|---|---|
-| 环境变量 | `BIND_ADDR` | 监听地址，默认 `127.0.0.1:8868`（对外走 nginx TLS 反代） |
+| 环境变量 | `BIND_ADDR` | 公开监听，默认 `127.0.0.1:8868`（对外走 nginx TLS 反代） |
+| 环境变量 | `BIND_INTERNAL` | 内部监听，默认 `127.0.0.1:8869`；只挂 `/internal/*`，nginx 不反代这个端口 |
 | 环境变量 | `MYSQL_DSN` | MySQL 连接串，密码绝不入库（模板见 `.env.example`） |
 | 环境变量 | `JWT_SECRET` | HS256 密钥，**少于 32 字节拒启** |
 | 环境变量 | `TOTP_ENC_KEY` | TOTP secret 的 AES-256-GCM 密钥，**少于 32 字节拒启**；丢失 = 已绑用户的两步验证全部作废（只剩恢复码），要单独备份 |
@@ -124,7 +124,7 @@ ci/build-server.sh    # 测试 + 打包 dist/server.tar（CI 部署用的同一�
 | `app_config` 表 | `hook_token` | 注销钩子与 `/internal/users/ensure` 共用的 Bearer，与日记侧共享；没配则并入端点一律 401 |
 | `app_config` 表 | `hook_calorie_diary` / `hook_expense_diary` | 各 App 的 `/internal/delete-user` 地址；**键缺失 = 注销时跳过该 App**（只在测试/开发态成立），改库 10 秒内热生效 |
 | `app_config` 表 | `webauthn_opaque_origins`（可选） | 逗号分隔的 `android:apk-key-hash:<签名证书指纹>`；**两个 App 各至少一条**（debug/release 可并行，最多 8 条）。精确串匹配，写错只让对应 App 的原生仪式被拒；格式非法时整批降级为「仅网页端」并记启动日志，不拒启 |
-| `project_policy` 表 | `enforce_legacy_upgrade` | 旧版客户端升级开关（历史字段）：现代码对**已启用 TOTP 的账号**一律拒绝 `/auth/login`，不再依赖该列或 `totp_enforce_apps`；列只保留给项目页展示与回滚 |
+| `project_policy` 表 | `enforce_legacy_upgrade` | 历史字段，已不参与登录判定：`/auth/login` 已删除，启用 TOTP 的账号必须走两步登录；列仅保留不删 |
 | `app_config` 表 | `ai_rate_per_minute` / `ai_concurrency` / `ai_concurrency_global` / `ai_daily_per_user` / `ai_daily_global` | AI 限额看板与配额闸读这五键（缺省 20 / 8 / 64 / 500 / 5000，与日记侧 quota.go 同名同义；并发是每用户，全局并发另有一档） |
 | `app_config` 表 | `search_enabled` / `search_provider` / `search_rate_per_minute` / `search_concurrency` / `search_daily_per_user` / `search_daily_global` / `search_timeout_ms` / `search_max_results` / `search_cache_ttl_hours` | 联网搜索开关与额度（缺省 `true` / `parallel_free` / 10 / 4 / 50 / 500 / 3000 / 3 / 168）；`search_enabled` 接受 `0/false/off/no` 关闭 |
 | `app_config` 表 | `allow_self_register`（可选） | `1` 开放 Web 自助注册，缺省/其它值 = 邀请制 |

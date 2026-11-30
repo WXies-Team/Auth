@@ -122,16 +122,19 @@ func main() {
 	authSvc.SetEnforceApps(cfg.Require)
 	authSvc.SetConfig(cfg.Require)
 
-	mux := http.NewServeMux()
-	// 路由注册整体挪进 registerRoutes：端点形状只有打到 handler 上才作数，
-	// 抽出来才能被路由级回归测试钉住（老客户端契约见 routes_test.go）。
-	registerRoutes(mux, authSvc, cfg, pool)
+	// 公开与内部分成两个 ServeMux + 两个监听：niginx 只反代 8868，/internal/*
+	// 在 8868 上直接 404；内部端口绑回环，代理层没有可反代的路径。
+	publicMux := http.NewServeMux()
+	registerPublicRoutes(publicMux, authSvc, cfg, pool)
+	internalMux := http.NewServeMux()
+	registerInternalRoutes(internalMux, authSvc, cfg, pool)
 
 	// 安全响应头挂在最外层：静态页、JSON、错误页都覆盖（OWASP HTTP Headers CS：
 	// 这些头要在所有响应上，而不只是首页）。CSP 只声明 frame-ancestors /
 	// object-src / base-uri，不限制 script-src——现有页面有内联脚本（注销撤销页），
 	// 收紧 script-src 需要先做 nonce 改造，属于 UI 批次，不能在这里静默打破页面。
-	handler := withSecurityHeaders(withRecover(mux))
+	publicHandler := withSecurityHeaders(withRecover(publicMux))
+	internalHandler := withSecurityHeaders(withRecover(internalMux))
 
 	// 默认只绑回环：对外一律经 nginx TLS 反代，直连 8868 会把 JWT 走明文。
 	addr := envOr("BIND_ADDR", "127.0.0.1:8868")
@@ -139,13 +142,24 @@ func main() {
 	// 把服务拖垮。认证请求都是小包，60s 读写绰绰有余。
 	srv := &http.Server{
 		Addr:              addr,
-		Handler:           handler,
+		Handler:           publicHandler,
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       60 * time.Second,
 		WriteTimeout:      60 * time.Second,
 		IdleTimeout:       120 * time.Second,
 		// 头部上限收到 16KB（默认 1MB）：防超大 header 内存占用
 		MaxHeaderBytes: 16 << 10,
+	}
+	// 内部监听：只服务同机日记后端与迁移脚本，请求都是小 JSON，超时同步收紧。
+	internalAddr := envOr("BIND_INTERNAL", "127.0.0.1:8869")
+	internalSrv := &http.Server{
+		Addr:              internalAddr,
+		Handler:           internalHandler,
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       15 * time.Second,
+		WriteTimeout:      15 * time.Second,
+		IdleTimeout:       60 * time.Second,
+		MaxHeaderBytes:    8 << 10,
 	}
 
 	// 优雅关闭：supervisor stop/restart 发 SIGTERM，等在途请求处理完再退
@@ -163,14 +177,22 @@ func main() {
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()
 		if err := srv.Shutdown(shutdownCtx); err != nil {
-			slog.Error("优雅关闭超时，强制退出", "err", err)
+			slog.Error("公开监听优雅关闭超时", "err", err)
+		}
+		if err := internalSrv.Shutdown(shutdownCtx); err != nil {
+			slog.Error("内部监听优雅关闭超时", "err", err)
 		}
 	}()
 
-	slog.Info("server starting", "addr", addr)
-	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-		slog.Error("server stopped", "err", err)
-		os.Exit(1)
+	slog.Info("server starting", "addr", addr, "internal", internalAddr)
+	errCh := make(chan error, 2)
+	go func() { errCh <- srv.ListenAndServe() }()
+	go func() { errCh <- internalSrv.ListenAndServe() }()
+	for i := 0; i < 2; i++ {
+		if err := <-errCh; err != nil && !errors.Is(err, http.ErrServerClosed) {
+			slog.Error("server stopped", "err", err)
+			os.Exit(1)
+		}
 	}
 	slog.Info("server exited")
 }

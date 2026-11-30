@@ -121,41 +121,47 @@ func (s *Service) createSessionOn(ex execer, userID int64, app string, meta Sess
 //
 // ValidUserID 与 /internal/verify 都走这里：踢一台设备若只影响 verify，被踢的
 // token 仍能调改密/注销这类 auth 端点，「踢」就只踢了半边。
-func (s *Service) sessionAlive(userID, sid int64) (bool, error) {
+// userSession 是 token 校验的**单次查询**：一条 LEFT JOIN 同时取用户版本、
+// 权威邮箱与会话行状态，替代原先「查 users + 查 sessions」两次往返。
+// 会话缺失/被吊销/不属于该 uid 都回 alive=false；绝对到期按服务端硬闸判定。
+func (s *Service) userSession(userID, sid int64) (version int, email string, alive bool, err error) {
 	if sid <= 0 {
-		return false, nil
+		return 0, "", false, nil
 	}
 	ctx := db.QueryCtx()
-	var owner, lastSeen, createdAt, absExpires int64
-	var revokedAt sql.NullInt64
-	err := s.pool.QueryRowContext(ctx,
-		"SELECT user_id, last_seen_at, created_at, absolute_expires_at, revoked_at FROM sessions WHERE id = ?", sid).
-		Scan(&owner, &lastSeen, &createdAt, &absExpires, &revokedAt)
+	var (
+		owner, lastSeen, createdAt, absExpires sql.NullInt64
+		revoked                                sql.NullInt64
+	)
+	err = s.pool.QueryRowContext(ctx, `
+		SELECT u.token_version, u.email, s.user_id, s.last_seen_at, s.created_at,
+		       s.absolute_expires_at, s.revoked_at
+		  FROM users u
+		  LEFT JOIN sessions s ON s.id = ? AND s.user_id = u.id
+		 WHERE u.id = ?`, sid, userID).
+		Scan(&version, &email, &owner, &lastSeen, &createdAt, &absExpires, &revoked)
 	if errors.Is(err, sql.ErrNoRows) {
-		return false, nil
+		return 0, "", false, nil
 	}
 	if err != nil {
-		return false, fmt.Errorf("查会话: %w", err)
+		return 0, "", false, fmt.Errorf("查用户与会话: %w", err)
 	}
-	if owner != userID || revokedAt.Valid {
-		return false, nil
+	if !owner.Valid || owner.Int64 != userID || revoked.Valid {
+		return version, email, false, nil
 	}
 	now := time.Now().UnixMilli()
-	// 绝对寿命是服务端硬闸：JWT 的 exp 与它同值，但会话行可能被回拨/伪造测试
-	// 数据绕过 exp——两边都判，任何一边到期都当场失效（ASVS 7.3.2）。
-	if now > sessionAbsoluteExpiry(createdAt, absExpires) {
-		// 惰性标记：只在本行仍活着时写一次；失败不拦判定（返回 false 已经够）
+	if now > sessionAbsoluteExpiry(createdAt.Int64, absExpires.Int64) {
 		_, _ = s.pool.ExecContext(ctx,
 			"UPDATE sessions SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL", now, sid)
-		return false, nil
+		return version, email, false, nil
 	}
-	if now-lastSeen >= sessionTouchInterval.Milliseconds() {
+	if now-lastSeen.Int64 >= sessionTouchInterval.Milliseconds() {
 		if _, err := s.pool.ExecContext(ctx,
 			"UPDATE sessions SET last_seen_at = ? WHERE id = ? AND revoked_at IS NULL", now, sid); err != nil {
 			slog.Warn("回写会话活跃时间失败（不影响请求）", "sid", sid, "err", err)
 		}
 	}
-	return true, nil
+	return version, email, true, nil
 }
 
 // 会话作用域（本批拍板）：会话归属 uid 之外还带一层「可见 app」。

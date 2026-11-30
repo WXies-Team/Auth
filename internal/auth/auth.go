@@ -428,27 +428,20 @@ func (s *Service) ValidUserID(bearer string) (Caller, error) {
 	uid, ok1 := claimInt64(claims, "uid")
 	ver, ok2 := claimInt64(claims, "ver")
 	sid, ok3 := claimInt64(claims, "sid")
-	email, ok4 := claims["email"].(string)
+	_, ok4 := claims["email"].(string) // 只校验形状，权威邮箱从库取
 	if !ok1 || !ok2 || !ok3 || !ok4 {
 		return Caller{}, unauthorized("登录已过期，请重新登录")
 	}
-	stored, err := s.tokenVersion(uid)
+	stored, dbEmail, alive, err := s.userSession(uid, sid)
 	if err != nil {
 		// DB 抖动不能当会话失效：客户端收到 401 会**清掉本地 token**，
 		// 一次 MySQL 超时就等于把全站设备静默登出 → 503 按普通失败重试
 		return Caller{}, &HTTPError{Code: 503, Message: "服务暂时不可用，请稍后重试"}
 	}
-	if stored != int(ver) {
+	if stored != int(ver) || !alive {
 		return Caller{}, unauthorized("登录已过期，请重新登录")
 	}
-	alive, err := s.sessionAlive(uid, sid)
-	if err != nil {
-		return Caller{}, &HTTPError{Code: 503, Message: "服务暂时不可用，请稍后重试"}
-	}
-	if !alive {
-		return Caller{}, unauthorized("登录已过期，请重新登录")
-	}
-	return Caller{UID: uid, Email: email, App: aud[0], SID: sid}, nil
+	return Caller{UID: uid, Email: dbEmail, App: aud[0], SID: sid}, nil
 }
 
 // Verify 供日记服务的 withUID 中间件调用：验签 + **aud 精确匹配**期望应用 +
@@ -479,30 +472,15 @@ func (s *Service) Verify(bearer, expectApp string) (*VerifyResult, error) {
 	if !ok1 || !ok2 || !ok3 || !ok4 {
 		return nil, unauthorized("登录已过期，请重新登录")
 	}
-	// email 从**库**取而不是信 claim（B5 管理员换邮的最小改动）：管理员更换邮箱
-	// 不 bump token_version（会话全保留），老 token 的 email claim 会停在旧值——
-	// 下游日记 App 靠本回执显示邮箱，取 claim 就会一直显示到 token 过期为止。
-	// uid 是权威标识（Entra uid-权威口径），ver 与 email 同一条查询取回。
-	var stored int
-	var dbEmail string
-	err = s.pool.QueryRowContext(db.QueryCtx(),
-		"SELECT token_version, email FROM users WHERE id = ?", uid).Scan(&stored, &dbEmail)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, unauthorized("登录已过期，请重新登录")
-	}
+	// email 从**库**取而不是信 claim（B5 管理员换邮的最小改动）；ver 与 email
+	// 与会话状态由同一条 JOIN 查询取回，冷路径只剩一次 DB 往返。
+	stored, dbEmail, alive, err := s.userSession(uid, sid)
 	if err != nil {
 		return nil, &HTTPError{Code: 503, Message: "服务暂时不可用，请稍后重试"}
 	}
 	_ = email // claim 邮箱只作 token 形状校验（老 token 必带），回执一律用库值
 	email = dbEmail
-	if stored != int(ver) {
-		return nil, unauthorized("登录已过期，请重新登录")
-	}
-	alive, err := s.sessionAlive(uid, sid)
-	if err != nil {
-		return nil, &HTTPError{Code: 503, Message: "服务暂时不可用，请稍后重试"}
-	}
-	if !alive {
+	if stored != int(ver) || !alive {
 		return nil, unauthorized("登录已过期，请重新登录")
 	}
 	// 封禁与项目白名单在下游入口同样生效（W2/W5）：会话建好后被封/项目开限制的
@@ -1030,6 +1008,13 @@ func (s *Service) LoginByEmailCode(rawEmail, code, app string, meta SessionMeta)
 	uid, _, email, err := s.checkLoginCode(rawEmail, code)
 	if err != nil {
 		return nil, err
+	}
+	// 邮箱码只证明邮箱控制权，不能替代第二因子：账号启用 TOTP 时，
+	// 验证码登录一律拒绝，引导走 /web/login/password + /web/login/totp。
+	// （旧版 /auth/login 已删除，本端点不再有第二条绕过路径。）
+	if enabled, terr := s.TOTPEnabled(uid); terr == nil && enabled {
+		return nil, &HTTPError{Code: 401, Message: "该账号已开启两步验证，请使用密码登录并完成验证",
+			Reason: ReasonMFARequired}
 	}
 	// 与另两条 web 登录路合流到 completeLogin（W1 批重构）：loginGate + 建会话 +
 	// reauth 收口在那一处，新设备登录提醒的接线点也因此一处覆盖全部登录路径。

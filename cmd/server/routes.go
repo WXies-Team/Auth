@@ -23,44 +23,19 @@ import (
 //
 // 抽成函数是为了让**老端点的请求/响应形状**能被路由级测试钉住：形状只有打到
 // handler 上才作数，只测业务层证明不了「字节不变」。
+// registerRoutes 挂全部端点（测试与单进程诊断用）。生产上公开与内部走两个
+// 独立的监听与 ServeMux，见 main.go 与 registerInternalRoutes。
 func registerRoutes(mux *http.ServeMux, authSvc *auth.Service, cfg *config.Store, pool *sql.DB) {
+	registerPublicRoutes(mux, authSvc, cfg, pool)
+	registerInternalRoutes(mux, authSvc, cfg, pool)
+}
+
+func registerPublicRoutes(mux *http.ServeMux, authSvc *auth.Service, cfg *config.Store, pool *sql.DB) {
 	// 健康检查要**碰数据库**：DB 挂了回 5xx，ci/deploy-server.sh 靠 `curl -fsS`
 	// 判定失败并自动回滚。若改成「永远 200」，部署脚本会在数据库已挂时误判健康。
 	// 限流给到 120/分：部署脚本的回滚/健康轮询 15 次只占 30 秒，且它从 127.0.0.1
 	// 直连、与外部监控不同键；120/分仍能挡住对 /health 的打库轰炸。
 	mux.Handle("GET /health", withLogging(limitN("health", 120, health(pool, cfg.Require))))
-
-	// 应用间共享头像（短链等下游站点头栏用）：按 uid 取，有上传图回原图，
-	// 没有就回「首字 + 主题色」的 SVG——下游不需要再实现一套色板。
-	// 放在 /internal/ 下而不是 /avatar/：nginx 只拦 /internal/*，新开一个顶层路径
-	// 会被反代到公网，头像就能按自增 uid 枚举。下游按登录态代理成同源图片。
-	mux.Handle("GET /internal/avatar/{uid}", withLogging(loopbackOnly(limitN("avatar", 600, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		uid, perr := strconv.ParseInt(r.PathValue("uid"), 10, 64)
-		if perr != nil || uid <= 0 {
-			http.NotFound(w, r)
-			return
-		}
-		data, ctype, updatedAt, found, err := authSvc.Avatar(uid)
-		if err != nil {
-			slog.Error("读取头像失败", "uid", uid, "err", err)
-			http.Error(w, "服务暂时不可用", http.StatusServiceUnavailable)
-			return
-		}
-		if !found {
-			http.NotFound(w, r)
-			return
-		}
-		etag := `"a` + strconv.FormatInt(uid, 10) + `-` + strconv.FormatInt(updatedAt, 10) + `"`
-		w.Header().Set("ETag", etag)
-		w.Header().Set("Cache-Control", "public, max-age=300")
-		w.Header().Set("X-Content-Type-Options", "nosniff")
-		if match := r.Header.Get("If-None-Match"); match != "" && strings.Contains(match, etag) {
-			w.WriteHeader(http.StatusNotModified)
-			return
-		}
-		w.Header().Set("Content-Type", ctype)
-		_, _ = w.Write(data)
-	})))))
 
 	// ---- 无登录态端点 ----
 	// 限流口径与日记服务的 /auth/* 一致：register/login/login-code 每 IP 15 次/分
@@ -82,10 +57,6 @@ func registerRoutes(mux *http.ServeMux, authSvc *auth.Service, cfg *config.Store
 		// 「有人在改这个账号的口令」的直接证据
 		auditRoute(authSvc, auth.AuditPasswordReset, nil, req, nil, err, withEmail(auth.MaskEmail(r.Email)))
 		writeResult(w, map[string]bool{"ok": true}, err)
-	}))))
-	mux.Handle("POST /auth/login", withLogging(limit("login", jsonBody[protocol.AuthRequest](func(r *protocol.AuthRequest, w http.ResponseWriter, req *http.Request) {
-		resp, err := authSvc.Login(r.Email, r.Password, r.App, sessMeta(req))
-		writeResult(w, resp, err)
 	}))))
 	mux.Handle("POST /auth/login-code", withLogging(limit("login-code", jsonBody[protocol.LoginCodeRequest](func(r *protocol.LoginCodeRequest, w http.ResponseWriter, req *http.Request) {
 		resp, err := authSvc.LoginByEmailCode(r.Email, r.Code, r.App, sessMeta(req))
@@ -310,6 +281,51 @@ func registerRoutes(mux *http.ServeMux, authSvc *auth.Service, cfg *config.Store
 		writeResult(w, prof, err)
 	}))
 
+	// ---- Web 管理台（自助台 + 管理后台 + 页面）----
+	// 全部挂在 /web、/webauthn、/api/{totp,passkeys}、/admin 新路径下：
+	// 老端点的请求/响应形状一个字节不动，已发布的日记 App 不受影响。
+	registerStaticRoutes(mux)
+	registerPageRoutes(mux, authSvc)
+	registerWebRoutes(mux, authSvc)
+	registerAdminRoutes(mux, authSvc, cfg)
+	registerOAuthRoutes(mux, authSvc)
+}
+
+// registerInternalRoutes 只挂 /internal/*：生产上绑独立回环端口（BIND_INTERNAL），
+// nginx 没有可反代的路径。公开 mux 不再注册这些路由，请求直接 404。
+func registerInternalRoutes(mux *http.ServeMux, authSvc *auth.Service, cfg *config.Store, pool *sql.DB) {
+	// 应用间共享头像（短链等下游站点头栏用）：按 uid 取，有上传图回原图，
+	// 没有就回「首字 + 主题色」的 SVG——下游不需要再实现一套色板。
+	// 放在 /internal/ 下而不是 /avatar/：nginx 只拦 /internal/*，新开一个顶层路径
+	// 会被反代到公网，头像就能按自增 uid 枚举。下游按登录态代理成同源图片。
+	mux.Handle("GET /internal/avatar/{uid}", withLogging(loopbackOnly(limitN("avatar", 600, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		uid, perr := strconv.ParseInt(r.PathValue("uid"), 10, 64)
+		if perr != nil || uid <= 0 {
+			http.NotFound(w, r)
+			return
+		}
+		data, ctype, updatedAt, found, err := authSvc.Avatar(uid)
+		if err != nil {
+			slog.Error("读取头像失败", "uid", uid, "err", err)
+			http.Error(w, "服务暂时不可用", http.StatusServiceUnavailable)
+			return
+		}
+		if !found {
+			http.NotFound(w, r)
+			return
+		}
+		etag := `"a` + strconv.FormatInt(uid, 10) + `-` + strconv.FormatInt(updatedAt, 10) + `"`
+		w.Header().Set("ETag", etag)
+		w.Header().Set("Cache-Control", "public, max-age=300")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		if match := r.Header.Get("If-None-Match"); match != "" && strings.Contains(match, etag) {
+			w.WriteHeader(http.StatusNotModified)
+			return
+		}
+		w.Header().Set("Content-Type", ctype)
+		_, _ = w.Write(data)
+	})))))
+
 	// ---- 内部校验（日记服务的 withUID 中间件调用）----
 	// 验签 + token_version 比对 + aud 精确匹配期望应用 + 会话未被踢（sid 行健在）。
 	// 限流在 handler 内部按 app 分键 600/分（见 internalVerify 的注释——两个调用方
@@ -347,12 +363,4 @@ func registerRoutes(mux *http.ServeMux, authSvc *auth.Service, cfg *config.Store
 	// 常数时间比对（缺失/错头/键没配一律 401）。handler 里再挡白名单与取值（见 config.go）。
 	mux.Handle("POST /internal/config", withLogging(loopbackOnly(internalTokenGate(cfg.Require, internalConfig(cfg)))))
 
-	// ---- Web 管理台（自助台 + 管理后台 + 页面）----
-	// 全部挂在 /web、/webauthn、/api/{totp,passkeys}、/admin 新路径下：
-	// 老端点的请求/响应形状一个字节不动，已发布的日记 App 不受影响。
-	registerStaticRoutes(mux)
-	registerPageRoutes(mux, authSvc)
-	registerWebRoutes(mux, authSvc)
-	registerAdminRoutes(mux, authSvc, cfg)
-	registerOAuthRoutes(mux, authSvc)
 }
