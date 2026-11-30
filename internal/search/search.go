@@ -191,8 +191,12 @@ func (s *Service) Search(ctx context.Context, uid int64, objective string, queri
 		return c.resp, c.err
 	}
 	c.resp = Response{OK: true, Provider: "parallel_free", Results: results}
-	s.cachePut(context.WithoutCancel(ctx), key, objective, c.resp)
-	s.consume(context.WithoutCancel(ctx), uid)
+	// 缓存回写与用量入账不跟随请求取消（客户端断开也要记账），但必须有独立
+	// deadline：WithoutCancel 单独用会让 DB 挂起时 goroutine 无限期占着连接。
+	writeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	s.cachePut(writeCtx, key, objective, c.resp)
+	s.consume(writeCtx, uid)
+	cancel()
 	return c.resp, nil
 }
 
@@ -236,6 +240,14 @@ func (s *Service) allowRate(uid int64) bool {
 	limit := s.intCfg("search_rate_per_minute", 10)
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	// 键按 uid 增长：超过阈值时清掉整窗无命中的键，避免长期运行无界增长。
+	if len(s.rate) > 4096 {
+		for k, hits := range s.rate {
+			if len(hits) == 0 || now.Sub(hits[len(hits)-1]) > time.Minute {
+				delete(s.rate, k)
+			}
+		}
+	}
 	live := s.rate[uid]
 	out := live[:0]
 	for _, t := range live {
@@ -256,6 +268,13 @@ func (s *Service) acquire(uid int64) bool {
 	limit := s.intCfg("search_concurrency", 4)
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if len(s.slots) > 4096 {
+		for k, hits := range s.slots {
+			if len(hits) == 0 || now.Sub(hits[len(hits)-1]) > 10*time.Minute {
+				delete(s.slots, k)
+			}
+		}
+	}
 	live := s.slots[uid]
 	out := live[:0]
 	for _, t := range live {

@@ -2,6 +2,7 @@ package main
 
 import (
 	"errors"
+	"log/slog"
 	"net/http"
 	"strings"
 
@@ -41,7 +42,9 @@ func searchHandler(svc *search.Service) http.Handler {
 		case errors.Is(err, search.ErrUpstream):
 			writeError(w, http.StatusServiceUnavailable, "联网搜索暂不可用，请稍后重试")
 		case err != nil:
-			writeError(w, http.StatusBadRequest, err.Error())
+			// 内部错误（DB/序列化）不进回执；caller 拿到固定文案，根因进日志。
+			slog.Error("联网搜索失败", "err", err)
+			writeError(w, http.StatusInternalServerError, "联网搜索暂不可用，请稍后重试")
 		default:
 			writeResult(w, resp, nil)
 		}
