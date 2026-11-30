@@ -11,7 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { PasswordInput } from '@/components/ui/password-input'
+import { PasswordField } from '@/components/ui/password-field'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useLoadingSkeleton } from '@/lib/use-loading'
@@ -112,15 +112,22 @@ export default function InvitePage() {
                 <Label htmlFor="invite-email">邮箱</Label>
                 <Input id="invite-email" value={info.data?.email ?? ''} readOnly disabled />
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="invite-pw">设置密码</Label>
-                <PasswordInput id="invite-pw" autoFocus autoComplete="new-password" minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
-                <p className="text-muted-foreground text-xs">至少 8 位</p>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="invite-pw2">确认密码</Label>
-                <PasswordInput id="invite-pw2" autoComplete="new-password" minLength={8} value={confirm} onChange={(e) => setConfirm(e.target.value)} />
-              </div>
+              <PasswordField
+                id="invite-pw"
+                label="设置密码"
+                autoFocus
+                autoComplete="new-password"
+                minLength={8}
+                value={password}
+                onValueChange={setPassword}
+              />
+              <PasswordField
+                id="invite-pw2"
+                label="确认密码"
+                autoComplete="new-password"
+                value={confirm}
+                onValueChange={setConfirm}
+              />
               <div className="space-y-2">
                 <Label htmlFor="invite-nick">昵称（可选）</Label>
                 <Input id="invite-nick" value={nickname} maxLength={64} onChange={(e) => setNickname(e.target.value)} />

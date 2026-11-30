@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { PasswordInput } from '@/components/ui/password-input'
+import { PasswordField } from '@/components/ui/password-field'
 import { OtpInput } from '@/components/ui/otp-input'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Separator } from '@/components/ui/separator'
@@ -134,29 +134,23 @@ export default function RegisterPage() {
                   </Button>
                 </div>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="reg-pw">密码</Label>
-                <PasswordInput
-                  id="reg-pw"
-                  autoComplete="new-password"
-                  required
-                  minLength={8}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-                <p className="text-muted-foreground text-xs">至少 8 位</p>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="reg-pw2">确认密码</Label>
-                <PasswordInput
-                  id="reg-pw2"
-                  autoComplete="new-password"
-                  required
-                  minLength={8}
-                  value={confirm}
-                  onChange={(e) => setConfirm(e.target.value)}
-                />
-              </div>
+              <PasswordField
+                id="reg-pw"
+                label="密码"
+                autoComplete="new-password"
+                required
+                minLength={8}
+                value={password}
+                onValueChange={setPassword}
+              />
+              <PasswordField
+                id="reg-pw2"
+                label="确认密码"
+                autoComplete="new-password"
+                required
+                value={confirm}
+                onValueChange={setConfirm}
+              />
               <Button type="submit" className="w-full" disabled={busy || enabled === null || !code}>
                 {busy && <Loader2 className="animate-spin" />} {t('register.submit')}
               </Button>

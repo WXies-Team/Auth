@@ -16,7 +16,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { PasswordInput } from '@/components/ui/password-input'
+import { PasswordField } from '@/components/ui/password-field'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -313,10 +313,13 @@ function ChangePasswordForm() {
           </Alert>
         )}
         {mode === 'old' ? (
-          <div className="space-y-2">
-            <Label htmlFor="old-pw">当前密码</Label>
-            <PasswordInput id="old-pw" autoComplete="current-password" value={oldPw} onChange={(e) => setOldPw(e.target.value)} />
-          </div>
+          <PasswordField
+            id="old-pw"
+            label="当前密码"
+            autoComplete="current-password"
+            value={oldPw}
+            onValueChange={setOldPw}
+          />
         ) : (
           <div className="space-y-2">
             <Label htmlFor="pw-code">邮箱验证码</Label>
@@ -346,15 +349,21 @@ function ChangePasswordForm() {
           </div>
         )}
         <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <Label htmlFor="new-pw">新密码</Label>
-            <PasswordInput id="new-pw" autoComplete="new-password" minLength={8} value={newPw} onChange={(e) => setNewPw(e.target.value)} />
-            <p className="text-muted-foreground text-xs">至少 8 位</p>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="new-pw2">确认新密码</Label>
-            <PasswordInput id="new-pw2" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
-          </div>
+          <PasswordField
+            id="new-pw"
+            label="新密码"
+            autoComplete="new-password"
+            minLength={8}
+            value={newPw}
+            onValueChange={setNewPw}
+          />
+          <PasswordField
+            id="new-pw2"
+            label="确认新密码"
+            autoComplete="new-password"
+            value={confirm}
+            onValueChange={setConfirm}
+          />
         </div>
         <Button type="submit" disabled={busy || Array.from(newPw).length < 8}>
           {busy && <Loader2 className="animate-spin" />} 修改密码
@@ -432,7 +441,14 @@ function ChangeEmailForm() {
       </div>
       <div className="space-y-2">
         <Label htmlFor="email-pw">当前密码</Label>
-        <PasswordInput id="email-pw" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+        <PasswordField
+          id="email-pw"
+          label="当前密码"
+          autoComplete="current-password"
+          value={password}
+          onValueChange={setPassword}
+          required
+        />
       </div>
       <Button type="submit" variant="outline" disabled={busy || !email || !code || !password}>
         {busy && <Loader2 className="animate-spin" />} 修改邮箱

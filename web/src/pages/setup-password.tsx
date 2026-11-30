@@ -10,7 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { PasswordInput } from '@/components/ui/password-input'
+import { PasswordField } from '@/components/ui/password-field'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useLoadingSkeleton } from '@/lib/use-loading'
@@ -104,15 +104,22 @@ export default function SetupPasswordPage() {
                 <Label htmlFor="setup-email">邮箱</Label>
                 <Input id="setup-email" value={info.data?.email ?? ''} readOnly disabled />
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="setup-pw">新密码</Label>
-                <PasswordInput id="setup-pw" autoFocus autoComplete="new-password" minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
-                <p className="text-muted-foreground text-xs">至少 8 位</p>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="setup-pw2">确认新密码</Label>
-                <PasswordInput id="setup-pw2" autoComplete="new-password" minLength={8} value={confirm} onChange={(e) => setConfirm(e.target.value)} />
-              </div>
+              <PasswordField
+                id="setup-pw"
+                label="新密码"
+                autoFocus
+                autoComplete="new-password"
+                minLength={8}
+                value={password}
+                onValueChange={setPassword}
+              />
+              <PasswordField
+                id="setup-pw2"
+                label="确认新密码"
+                autoComplete="new-password"
+                value={confirm}
+                onValueChange={setConfirm}
+              />
               <Button type="submit" className="w-full" disabled={busy || Array.from(password).length < 8}>
                 {busy && <Loader2 className="animate-spin" />} 设置密码
               </Button>

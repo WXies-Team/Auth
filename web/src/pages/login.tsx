@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { PasswordInput } from '@/components/ui/password-input'
+import { PasswordField } from '@/components/ui/password-field'
 import { OtpInput } from '@/components/ui/otp-input'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -349,16 +349,23 @@ export default function LoginPage() {
 
           {step === 'force-pw' && (
             <form onSubmit={submitForcePassword} className="space-y-3">
-              <div className="space-y-2">
-                <Label htmlFor="new-pw">新密码</Label>
-                <PasswordInput id="new-pw" autoFocus autoComplete="new-password" minLength={8} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
-                <p className="text-muted-foreground text-xs">至少 8 位</p>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="new-pw2">确认新密码</Label>
-                <PasswordInput id="new-pw2" autoComplete="new-password" minLength={8} value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
-                <p className="text-muted-foreground text-xs">修改后其他设备会被登出</p>
-              </div>
+              <PasswordField
+                id="new-pw"
+                label="新密码"
+                autoFocus
+                autoComplete="new-password"
+                minLength={8}
+                value={newPassword}
+                onValueChange={setNewPassword}
+              />
+              <PasswordField
+                id="new-pw2"
+                label="确认新密码"
+                autoComplete="new-password"
+                value={confirmPassword}
+                onValueChange={setConfirmPassword}
+                hint="修改后其他设备会被登出"
+              />
               <Button type="submit" className="w-full" disabled={busy}>
                 {busy && <Loader2 className="animate-spin" />} {t('login.saveContinue')}
               </Button>
@@ -380,10 +387,14 @@ export default function LoginPage() {
                       <Label htmlFor="email">{t('login.email')}</Label>
                       <Input id="email" type="email" autoComplete="username webauthn" required value={email} onChange={(e) => setEmail(e.target.value)} />
                     </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="password">{t('login.password')}</Label>
-                      <PasswordInput id="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
-                    </div>
+                    <PasswordField
+                      id="password"
+                      label={t('login.password')}
+                      autoComplete="current-password"
+                      required
+                      value={password}
+                      onValueChange={setPassword}
+                    />
                     <Button type="submit" className="w-full" disabled={busy}>
                       {busy && <Loader2 className="animate-spin" />} {t('login.login')}
                     </Button>
@@ -436,11 +447,15 @@ export default function LoginPage() {
                         </Button>
                       </div>
                     </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="reset-pw">新密码</Label>
-                      <PasswordInput id="reset-pw" autoComplete="new-password" required minLength={8} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
-                      <p className="text-muted-foreground text-xs">至少 8 位</p>
-                    </div>
+                    <PasswordField
+                      id="reset-pw"
+                      label="新密码"
+                      autoComplete="new-password"
+                      required
+                      minLength={8}
+                      value={newPassword}
+                      onValueChange={setNewPassword}
+                    />
                     <Button type="submit" className="w-full" disabled={busy || !code || Array.from(newPassword).length < 8}>
                       {busy && <Loader2 className="animate-spin" />} 重置密码
                     </Button>
