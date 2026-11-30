@@ -112,6 +112,17 @@ func TestSearchDisabled(t *testing.T) {
 	}
 }
 
+func TestReadSSEHandlesLargeFrame(t *testing.T) {
+	large := strings.Repeat("x", 100<<10)
+	raw, err := readSSE(strings.NewReader("data: {\"ok\":true,\"text\":\"" + large + "\"}\n\n"))
+	if err != nil {
+		t.Fatalf("大帧不应报 token too long: %v", err)
+	}
+	if !strings.Contains(string(raw), large[:100]) {
+		t.Fatal("大帧内容丢失")
+	}
+}
+
 func TestReadSSEIgnoresHeartbeat(t *testing.T) {
 	raw, err := readSSE(strings.NewReader(": ping\nevent: message\ndata: {\"ok\":true}\n\n"))
 	if err != nil {

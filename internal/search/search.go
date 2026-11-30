@@ -516,6 +516,8 @@ func (s *Service) postMCPWithSession(ctx context.Context, sid string, body any) 
 
 func readSSE(r io.Reader) ([]byte, error) {
 	sc := bufio.NewScanner(io.LimitReader(r, maxResponseSize))
+	// Parallel 单条响应实测 ~75KB，默认 64KB token 上限会直接报 token too long。
+	sc.Buffer(make([]byte, 64<<10), maxResponseSize)
 	var block []string
 	var fallback []byte
 	for sc.Scan() {
