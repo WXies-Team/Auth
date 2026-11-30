@@ -9,9 +9,9 @@ type PasswordFieldProps = Omit<
   label: string
   value: string
   onValueChange: (value: string) => void
-  /** New passwords: reserves one line under the field and shows the rule only while 1..min-1. */
+  /** New passwords: show the length rule on focus / while short; never reserve a blank line. */
   minLength?: number
-  /** Extra one-line note (e.g. a consequence). Hidden while the length rule is showing. */
+  /** Extra one-line note (e.g. a consequence) for fields without a length rule. */
   hint?: string
 }
 
@@ -24,28 +24,27 @@ export function PasswordField({
   hint,
   ...props
 }: PasswordFieldProps) {
+  const [focused, setFocused] = React.useState(false)
   const length = Array.from(value).length
-  const rule = minLength && length > 0 && length < minLength ? `至少 ${minLength} 位` : null
-  const message = rule ?? hint ?? null
+  const showRule = minLength !== undefined && (focused || length > 0) && length < minLength
+  const message = showRule ? `至少 ${minLength} 位` : !minLength && hint ? hint : null
   const hintId = id ? `${id}-hint` : undefined
   return (
     <div className="space-y-2">
       <Label htmlFor={id}>{label}</Label>
       <PasswordInput
+        {...props}
         id={id}
         fieldLabel={label}
         minLength={minLength}
         value={value}
         onChange={(e) => onValueChange(e.target.value)}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         aria-describedby={message ? hintId : undefined}
-        {...props}
       />
-      {minLength ? (
-        <p id={hintId} className="text-muted-foreground min-h-4 text-xs" aria-live="polite">
-          {rule}
-        </p>
-      ) : message ? (
-        <p id={hintId} className="text-muted-foreground min-h-4 text-xs">
+      {message ? (
+        <p id={hintId} className="text-muted-foreground text-xs" aria-live="polite">
           {message}
         </p>
       ) : null}
