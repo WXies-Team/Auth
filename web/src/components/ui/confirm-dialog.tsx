@@ -16,7 +16,7 @@ export function ConfirmDialog({
   onOpenChange,
   title,
   description,
-  confirmLabel = '确认',
+  confirmLabel,
   destructive,
   busy,
   onConfirm,
@@ -25,7 +25,7 @@ export function ConfirmDialog({
   onOpenChange: (open: boolean) => void
   title: string
   description?: React.ReactNode
-  confirmLabel?: string
+  confirmLabel: string
   destructive?: boolean
   busy?: boolean
   onConfirm: () => void | Promise<void>
