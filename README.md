@@ -1,9 +1,10 @@
 # Horatio 统一账号服务
 
-`auth.horatio.cn` 后端：Go + MySQL 的邮箱账号服务，为热量日记、开支日记、奇奇岛护照、屑涵短链提供
-注册 / 登录（密码与邮箱验证码）/ 找回密码 / 修改密码 / 修改邮箱 / 注销与 JWT
-会话签发。与两个日记服务自带的 `/auth/*` 端点**一一对应、JSON 字段完全一致**，
-客户端切换只需改 base URL 并在登录请求加 `app` 字段。
+> `auth.horatio.cn` 后端：Go + MySQL 的邮箱账号服务，为热量日记、开支日记、奇奇岛护照、屑涵短链提供注册 / 登录（密码与邮箱验证码）/ 找回密码 / 修改密码 / 修改邮箱 / 注销与 JWT 会话签发。
+
+[![build](https://github.com/WXies-Team/Auth/actions/workflows/build.yml/badge.svg)](https://github.com/WXies-Team/Auth/actions/workflows/build.yml)
+
+与两个日记服务自带的 `/auth/*` 端点**一一对应、JSON 字段完全一致**，客户端切换只需改 base URL 并在登录请求加 `app` 字段。
 
 ## 端点
 
