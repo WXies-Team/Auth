@@ -497,8 +497,13 @@ func (m mailBody) render(b brand) (htmlBody, text string) {
 var lastMailError atomic.Value // string
 
 func mailLog(err error, purpose, email string) {
-	lastMailError.Store(err.Error())
-	slog.Error("发送邮件失败", "purpose", purpose, "email", maskEmail(email), "err", err)
+	// 错误链可能在 SMTP 5xx 里回显收件地址；状态页读的是这份原文，先遮一次。
+	safe := err.Error()
+	if email != "" {
+		safe = strings.ReplaceAll(safe, email, maskEmail(email))
+	}
+	lastMailError.Store(safe)
+	slog.Error("发送邮件失败", "purpose", purpose, "email", maskEmail(email), "err", safe)
 }
 
 // LastMailError 是进程内最近一次发信失败的原文；系统状态页用来定位 SMTP 问题。

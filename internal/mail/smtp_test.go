@@ -423,3 +423,11 @@ func TestConfigState(t *testing.T) {
 		}
 	})
 }
+
+func TestRedactAddressMasksEchoedRecipient(t *testing.T) {
+	msg := "550 5.1.1 <user@example.com>: Recipient address rejected"
+	got := redactAddress(msg, "user@example.com")
+	if strings.Contains(got, "user@example.com") || !strings.Contains(got, "u***@example.com") {
+		t.Fatalf("收件地址未脱敏: %q", got)
+	}
+}

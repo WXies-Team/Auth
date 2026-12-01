@@ -8,6 +8,7 @@ import (
 	"io"
 	"net"
 	"net/smtp"
+	"strings"
 	"time"
 )
 
@@ -110,8 +111,9 @@ func (s *Sender) sendSMTP(ctx context.Context, fromName, to, subject, html, text
 		return fmt.Errorf("发件人被邮件服务器拒绝: %w（检查 mail_smtp_user 是否为完整邮箱地址）", err)
 	}
 	if err := c.Rcpt(to); err != nil {
-		// 收件人不进错误文案：mailLog 会把 err 整条落日志，带收件地址等于绕过 maskEmail
-		return fmt.Errorf("收件人被邮件服务器拒绝: %w（检查收件地址，或服务器对该发件人/收件人的限制）", err)
+		// SMTP 服务器常在 5xx 里回显收件地址；错误链会进日志与系统状态页，
+		// 这里先遮掉，避免绕过 mailLog 的 maskEmail。
+		return fmt.Errorf("收件人被邮件服务器拒绝: %s（检查收件地址，或服务器对该发件人/收件人的限制）", redactAddress(err.Error(), to))
 	}
 	w, err := c.Data()
 	if err != nil {
@@ -127,6 +129,22 @@ func (s *Sender) sendSMTP(ctx context.Context, fromName, to, subject, html, text
 	// 调用方会撤销验证码并给用户 503，用户重发后收件人收到两封
 	_ = c.Quit()
 	return nil
+}
+
+// redactAddress 把错误里回显的收件地址换成脱敏形式；空地址原样返回。
+func redactAddress(msg, addr string) string {
+	if addr == "" {
+		return msg
+	}
+	return strings.ReplaceAll(msg, addr, maskAddress(addr))
+}
+
+func maskAddress(addr string) string {
+	local, domain, ok := strings.Cut(addr, "@")
+	if !ok || local == "" || domain == "" {
+		return "***"
+	}
+	return string([]rune(local)[:1]) + "***@" + domain
 }
 
 // dialSMTP 拨 465 隐式 TLS。smtpTLSConfig 是测试钩子：生产恒 nil，用默认配置
