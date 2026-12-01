@@ -97,12 +97,12 @@ func internalAICheck(cfg *config.Store, quotaSvc *ai.Service) http.Handler {
 		// 第一层：速率（按 uid，跨 App 合一）
 		switch quotaSvc.AllowRate(intCfg, req.UID) {
 		case ai.QuotaRate:
-			ai429(w, 30, "操作过于频繁，请稍后再试")
+			ai429(w, 30, "操作过于频繁，30 秒后再试")
 			return
 		}
 		// 第二层：并发槽（按 uid，跨 App 合一）
 		if quotaSvc.Acquire(intCfg, req.UID) != ai.QuotaOK {
-			ai429(w, 30, "操作过于频繁，请稍后再试")
+			ai429(w, 30, "操作过于频繁，30 秒后再试")
 			return
 		}
 		// 第三层：日额度**预检**（只读；写入在 consume）。

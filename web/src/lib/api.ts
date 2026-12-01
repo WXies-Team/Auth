@@ -65,11 +65,11 @@ async function request<T>(path: string, opts: Options = {}, retried = false): Pr
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch {
-    throw new ApiError('网络连接中断，请检查网络后重试', 0)
+    throw new ApiError('网络连接中断，检查网络后重试', 0)
   }
 
   if (!res.ok) {
-    let message = res.status === 429 ? '操作过于频繁，请稍后再试' : `请求失败（${res.status}）`
+    let message = res.status === 429 ? '操作过于频繁，60 秒后再试' : res.status >= 500 ? '服务暂时不可用，稍后重试' : res.status === 403 ? '没有权限' : res.status === 404 ? '内容不存在' : '请求没有完成，检查输入后重试'
     let reason: string | undefined
     let app: string | undefined
     let appName: string | undefined

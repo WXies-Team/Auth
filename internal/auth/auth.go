@@ -1010,7 +1010,7 @@ func (s *Service) LoginByEmailCode(rawEmail, code, app string, meta SessionMeta)
 	// 验证码登录一律拒绝，引导走 /web/login/password + /web/login/totp。
 	// （旧版 /auth/login 已删除，本端点不再有第二条绕过路径。）
 	if enabled, terr := s.TOTPEnabled(uid); terr == nil && enabled {
-		return nil, &HTTPError{Code: 401, Message: "该账号已开启两步验证，请使用密码登录并完成验证",
+		return nil, &HTTPError{Code: 401, Message: "该账号已开启两步验证，改用 Passkey 或密码登录",
 			Reason: ReasonMFARequired}
 	}
 	// 与另两条 web 登录路合流到 completeLogin（W1 批重构）：loginGate + 建会话 +

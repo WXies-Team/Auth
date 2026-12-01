@@ -103,7 +103,7 @@ export default function AdminAIPage() {
           <Card>
             <CardHeader>
               <CardTitle>用户明细</CardTitle>
-              <CardDescription>按区间用量倒序；进度条是今日用量 / 每用户每日限额。</CardDescription>
+              <CardDescription>按区间用量倒序。</CardDescription>
             </CardHeader>
             <CardContent className="p-0">
               {(data?.users ?? []).length === 0 ? (

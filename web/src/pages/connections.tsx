@@ -7,7 +7,6 @@ import { appLabel, dateTime, relativeTime } from '@/lib/format'
 import { PageHeader } from '@/components/ui/page-header'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
 import { ListSkeleton } from '@/components/ui/skeleton'
 import { useLoadingSkeleton } from '@/lib/use-loading'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -45,7 +44,7 @@ export default function ConnectionsPage() {
     <div className="space-y-6">
       <PageHeader
         title="已授权应用"
-        description="管理可以用你的账号登录的应用；撤销后，其登录会话会在下次校验时失效。"
+        description="撤销后，其登录会话会在下次校验时失效。"
       />
 
       <Card>
@@ -70,7 +69,6 @@ export default function ConnectionsPage() {
                   <div className="min-w-0 flex-1">
                     <p className="flex flex-wrap items-center gap-2 text-sm font-medium [overflow-wrap:anywhere]">
                       {row.name || appLabel(row.app)}
-                      <Badge variant="secondary">{row.app}</Badge>
                     </p>
                     <p className="text-muted-foreground text-xs">
                       授权于 {dateTime(row.createdAt)} · 最近使用 {relativeTime(row.lastUsedAt)}

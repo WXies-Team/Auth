@@ -61,9 +61,9 @@ export default function SetupPasswordPage() {
                 <Skeleton className="h-4 w-1/2" />
               </span>
             ) : info.data ? (
-              `为 ${info.data.email} 设置新密码，完成后回到登录页。`
+              `为 ${info.data.email} 设置新密码。`
             ) : (
-              '设置新密码后回到登录页。'
+              '设置新密码。'
             )}
           </CardDescription>
         </CardHeader>
@@ -123,7 +123,7 @@ export default function SetupPasswordPage() {
               <Button type="submit" className="w-full" disabled={busy || Array.from(password).length < 8}>
                 {busy && <Loader2 className="animate-spin" />} 设置密码
               </Button>
-              <p className="text-muted-foreground text-xs">链接一次性有效，设置成功后需要重新登录。</p>
+              <p className="text-muted-foreground text-xs">链接一次性有效；设置后旧密码与其他设备的会话立即失效。</p>
             </form>
           )}
         </CardContent>

@@ -452,7 +452,7 @@ func (s *Service) Reauth(c Caller, password, totpCode, recoveryCode string) (err
 			return err
 		}
 		if !enabled {
-			return badRequest("两步验证尚未开启，请改用密码验证")
+			return badRequest("两步验证尚未开启，改用 Passkey 或密码验证")
 		}
 		ok, err := s.VerifyTOTPCode(c.UID, totpCode)
 		if err != nil {
@@ -476,7 +476,7 @@ func (s *Service) reauthByRecovery(c Caller, code string) error {
 		return err
 	}
 	if !enabled {
-		return badRequest("两步验证尚未开启，请改用密码验证")
+		return badRequest("两步验证尚未开启，改用 Passkey 或密码验证")
 	}
 	ok, err := s.consumeRecoveryCode(c.UID, c.Email, code, c.Meta)
 	if err != nil {

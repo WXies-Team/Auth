@@ -137,7 +137,7 @@ export default function SecurityPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="两步验证" description="在密码之外增加一次性验证码，降低密码泄露后的登录风险。" />
+      <PageHeader title="两步验证" />
 
       {error && (
         <Alert variant="destructive">
@@ -163,7 +163,7 @@ export default function SecurityPage() {
             </div>
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" onClick={download}>
-                <Download /> 下载 txt
+                <Download /> 下载
               </Button>
               <Button variant="outline" onClick={() => window.print()}>
                 <Printer /> 打印
@@ -174,7 +174,7 @@ export default function SecurityPage() {
             </div>
             <label className="flex items-start gap-2 text-sm">
               <Checkbox checked={saved} onCheckedChange={(v) => setSaved(v === true)} className="mt-0.5" />
-              <span>我已把恢复码保存到安全的地方，知道它们不能再次查看。</span>
+              <span>我已保存恢复码，之后无法再次查看</span>
             </label>
             <Button disabled={!saved} onClick={() => { setCodes(null); setSaved(false) }}>
               完成
@@ -220,7 +220,7 @@ export default function SecurityPage() {
           <CardHeader>
             <CardTitle>已开启</CardTitle>
             <CardDescription>
-              开启于 {dateTime(data?.createdAt)}（{relativeTime(data?.createdAt)}）。登录时除密码外还要输入动态验证码。
+              开启于 {dateTime(data?.createdAt)}（{relativeTime(data?.createdAt)}）。
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -258,9 +258,9 @@ export default function SecurityPage() {
           </CardHeader>
           <CardContent className="space-y-4">
             <ul className="text-muted-foreground space-y-1 text-sm">
-              <li>· 支持 Google Authenticator、1Password、Bitwarden 等两步验证应用。</li>
-              <li>· 开启时一次性发放 10 枚恢复码，忘记带手机时使用。</li>
-              <li>· 关闭或重生成恢复码需要验证当前动态码或一枚恢复码。</li>
+              <li>支持 Google Authenticator、1Password、Bitwarden 等两步验证应用。</li>
+              <li>开启时一次性发放 10 枚恢复码，忘记带手机时使用。</li>
+              <li>关闭或重生成恢复码需要验证当前动态码或一枚恢复码。</li>
             </ul>
             <Button onClick={startSetup} disabled={busy}>
               {busy ? <Loader2 className="animate-spin" /> : <ShieldCheck />} 开始绑定
@@ -280,7 +280,7 @@ export default function SecurityPage() {
           {trustedSkeleton ? (
             <ListSkeleton rows={1} action />
           ) : (trusted.data ?? []).length === 0 ? (
-            <p className="text-muted-foreground p-6 text-sm">还没有信任的设备。下次两步验证时勾选「信任此设备」即可。</p>
+            <p className="text-muted-foreground p-6 text-sm">还没有信任的设备。登录时勾选「在此设备上信任 30 天」即可。</p>
           ) : (
             <ul className="divide-y">
               {(trusted.data ?? []).map((d) => (
@@ -342,13 +342,13 @@ export default function SecurityPage() {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
-            <Label htmlFor="action-code">动态验证码或恢复码</Label>
+            <Label htmlFor="action-code">验证器码或恢复码</Label>
             <Input
               id="action-code"
               autoFocus
               value={code}
               onChange={(e) => setCode(e.target.value)}
-              placeholder="6 位验证码或恢复码"
+              placeholder="6 位验证器码或恢复码"
             />
           </div>
           <DialogFooter>

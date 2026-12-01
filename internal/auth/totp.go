@@ -360,7 +360,7 @@ func (s *Service) DisableTOTP(c Caller, code string) (err error) {
 		return err
 	}
 	if f == nil || !f.Enabled {
-		return badRequest("两步验证尚未开启，请先在安全页开启两步验证")
+		return badRequest("两步验证未开启")
 	}
 	used, err := s.consumeRecoveryCode(c.UID, c.Email, code, c.Meta)
 	if err != nil {
@@ -418,7 +418,7 @@ func (s *Service) RegenerateRecoveryCodes(c Caller, code string) (codes []string
 		return nil, err
 	}
 	if f == nil || !f.Enabled {
-		return nil, badRequest("两步验证尚未开启，请先在安全页开启两步验证")
+		return nil, badRequest("两步验证未开启")
 	}
 	used, err := s.consumeRecoveryCode(c.UID, c.Email, code, c.Meta)
 	if err != nil {

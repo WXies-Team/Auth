@@ -14,6 +14,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useLoadingSkeleton } from '@/lib/use-loading'
+import { roleLabel } from '@/lib/format'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
@@ -354,7 +355,7 @@ function MemberDialog({
                 <li key={c.uid} className="flex items-center gap-2 px-3 py-2">
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm">{c.email}</p>
-                    <p className="text-muted-foreground text-xs">uid {c.uid} · {c.role}</p>
+                    <p className="text-muted-foreground text-xs">uid {c.uid} · {roleLabel(c.role)}</p>
                   </div>
                   <Button size="sm" variant="outline" disabled={busy} onClick={() => void add(c.email)}>
                     <Plus /> 添加
@@ -445,7 +446,7 @@ function AdminDialog({
                 <li key={c.uid} className="flex items-center gap-2 px-3 py-2">
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm">{c.email}</p>
-                    <p className="text-muted-foreground text-xs">uid {c.uid} · {c.role}</p>
+                    <p className="text-muted-foreground text-xs">uid {c.uid} · {roleLabel(c.role)}</p>
                   </div>
                   <Button size="sm" variant="outline" disabled={busy} onClick={() => void grant(c.uid)}>
                     <Plus /> 授予

@@ -34,7 +34,7 @@ export function bytes(n: number): string {
 const APP_LABELS: Record<string, string> = Object.fromEntries(APPS.map((a) => [a.key, a.label]))
 
 export function appLabel(app?: string | null): string {
-  return app ? (APP_LABELS[app] ?? app) : '账号台'
+  return app ? (APP_LABELS[app] ?? app) : 'Auth'
 }
 
 export function roleLabel(role?: string | null): string {

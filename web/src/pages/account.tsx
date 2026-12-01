@@ -27,7 +27,7 @@ import { cn } from '@/lib/utils'
 import { useCodeCooldown } from '@/lib/use-code-cooldown'
 
 async function fileToAvatar(file: File): Promise<string> {
-  if (!file.type.startsWith('image/')) throw new Error('请选择图片文件')
+  if (!file.type.startsWith('image/')) throw new Error('选一张图片')
   const bitmap = await createImageBitmap(file)
   const max = 512
   const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height))
@@ -69,7 +69,7 @@ export default function AccountPage() {
       await qc.invalidateQueries({ queryKey: ['profile'] })
       await qc.invalidateQueries({ queryKey: ['session'] })
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '保存失败')
+      toast.error(err instanceof Error ? err.message : '没有保存成功，重试')
     } finally {
       setSavingProfile(false)
     }
@@ -88,7 +88,7 @@ export default function AccountPage() {
       await qc.invalidateQueries({ queryKey: ['profile'] })
     } catch (err) {
       setLoginNotify(prev)
-      toast.error(err instanceof Error ? err.message : '保存失败')
+      toast.error(err instanceof Error ? err.message : '没有保存成功，重试')
     }
   }
 
@@ -177,7 +177,7 @@ export default function AccountPage() {
             <Button onClick={saveProfile} disabled={!dirty || savingProfile}>
               {savingProfile ? <Loader2 className="animate-spin" /> : <Save />} 保存资料
             </Button>
-            {dirty && <span className="text-muted-foreground text-xs">有未保存的修改</span>}
+
           </div>
         </CardContent>
       </Card>
@@ -205,11 +205,11 @@ export default function AccountPage() {
       <Card>
         <CardHeader>
           <CardTitle>登录提醒</CardTitle>
-          <CardDescription>新设备登录时发邮件提醒；同一设备不会重复打扰。</CardDescription>
+          <CardDescription>关闭后，新设备登录不再发邮件提醒。</CardDescription>
         </CardHeader>
         <CardContent>
           <label className="flex items-center justify-between gap-4">
-            <span className="text-sm">新设备登录时发送邮件提醒</span>
+            <span className="text-sm">新设备登录邮件</span>
             <Switch checked={loginNotify} onCheckedChange={(v) => void toggleNotify(v)} />
           </label>
         </CardContent>
@@ -218,7 +218,7 @@ export default function AccountPage() {
       <Card>
         <CardHeader>
           <CardTitle>数据与隐私</CardTitle>
-          <CardDescription>导出账号资料、会话、凭证与安全活动记录。</CardDescription>
+          <CardDescription>文件含邮箱、会话 IP 与安全活动，请妥善保管；导出前需重新验证。</CardDescription>
         </CardHeader>
         <CardContent>
           <Button
@@ -294,7 +294,7 @@ function ChangePasswordForm() {
       setConfirm('')
       setCode('')
     } catch (err) {
-      setError(err instanceof Error ? err.message : '改密失败')
+      setError(err instanceof Error ? err.message : '密码没有改成功，重试')
     } finally {
       setBusy(false)
     }
@@ -394,7 +394,7 @@ function ChangeEmailForm() {
       setPassword('')
       await qc.invalidateQueries({ queryKey: ['session'] })
     } catch (err) {
-      setError(err instanceof Error ? err.message : '改绑失败')
+      setError(err instanceof Error ? err.message : '邮箱没有改成功，重试')
     } finally {
       setBusy(false)
     }
@@ -434,7 +434,7 @@ function ChangeEmailForm() {
                   })
               }
             >
-              {cooldown.active ? `${cooldown.left} 秒后重发` : '发送到新邮箱'}
+              {cooldown.active ? `${cooldown.left} 秒后重发` : '发送验证码'}
             </Button>
           </div>
         </div>

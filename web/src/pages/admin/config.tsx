@@ -536,7 +536,7 @@ export default function AdminConfigPage() {
         open={!!clearItem}
         onOpenChange={(v) => !v && setClearItem(null)}
         title={`清除「${clearItem ? LABELS[clearItem.key] ?? clearItem.key : ''}」？`}
-        description="会从 app_config 删除该键；依赖它的功能会立即回到未设置状态。"
+        description="会删除这项配置；依赖它的功能立即失效。"
         confirmLabel="清除"
         destructive
         busy={busy}

@@ -83,7 +83,7 @@ export default function ActivityPage() {
     <div className="space-y-6">
       <PageHeader
         title="安全活动"
-        description="查看最近的登录、修改密码、凭证变更与会话操作；发现不认识的活动时立即修改密码并退出其他设备。"
+        description="发现不认识的活动时立即修改密码并退出其他设备。"
         actions={
           <Button variant="outline" size="sm" asChild>
             <a href="/web/console/sessions">管理登录会话</a>

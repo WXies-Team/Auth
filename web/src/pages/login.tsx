@@ -99,7 +99,7 @@ export default function LoginPage() {
     void refresh().finally(() => window.location.assign(next))
   }
 
-  function fail(err: unknown, fallback = '登录失败，请稍后重试') {
+  function fail(err: unknown, fallback = '登录没有完成，稍后重试') {
     setError(err instanceof Error ? err.message : fallback)
   }
 
@@ -125,7 +125,7 @@ export default function LoginPage() {
       }
       finish(res)
     } catch (err) {
-      fail(err, '登录失败，请检查邮箱和密码')
+      fail(err, '邮箱或密码不正确')
     } finally {
       setBusy(false)
     }
@@ -186,7 +186,7 @@ export default function LoginPage() {
         code: code.trim(),
         password: newPassword,
       })
-      setNotice('密码已重置，请用新密码登录')
+      setNotice('密码已重置')
       setTab('password')
       setCode('')
       setPassword('')
@@ -202,7 +202,7 @@ export default function LoginPage() {
     e.preventDefault()
     setError('')
     if (Array.from(newPassword).length < 8) {
-      setError('新密码至少 8 位')
+      setError('新密码至少 8 个字符')
       return
     }
     if (newPassword !== confirmPassword) {
@@ -225,7 +225,7 @@ export default function LoginPage() {
 
   async function sendCode(purpose: 'login' | 'login_2fa' | 'reset') {
     if (!email.trim()) {
-      setError('请先填写邮箱')
+      setError('先填写邮箱')
       return
     }
     setError('')
@@ -266,13 +266,7 @@ export default function LoginPage() {
           <CardTitle asChild className="text-xl">
             <h1>{step === 'totp' ? t('login.totpTitle') : step === 'force-pw' ? t('login.forceTitle') : t('login.title')}</h1>
           </CardTitle>
-          <CardDescription>
-            {step === 'totp'
-              ? t('login.totpSubtitle')
-              : step === 'force-pw'
-                ? t('login.forceSubtitle')
-                : t('login.subtitle')}
-          </CardDescription>
+          {step === 'force-pw' && <CardDescription>{t('login.forceSubtitle')}</CardDescription>}
         </CardHeader>
         <CardContent className="space-y-4">
           {error && (

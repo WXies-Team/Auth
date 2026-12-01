@@ -11,7 +11,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from '@/lib/auth'
 import { usePasskeys, useSessions, useTotp } from '@/lib/queries'
-import { appLabel, dateTime, relativeTime, roleLabel } from '@/lib/format'
+import { appLabel, dateTime, relativeTime } from '@/lib/format'
 import { PageHeader } from '@/components/ui/page-header'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -57,7 +57,7 @@ export default function ConsolePage() {
     },
     {
       title: 'Passkey',
-      desc: passkeyCount > 0 ? `${passkeyCount} 把，可用于免密登录` : '未添加，登录更慢一步',
+      desc: passkeyCount > 0 ? `${passkeyCount} 把，可用于免密登录` : '未添加',
       on: passkeyCount > 0,
       href: '/web/console/passkeys',
       icon: Fingerprint,
@@ -68,7 +68,6 @@ export default function ConsolePage() {
     <div className="space-y-6">
       <PageHeader
         title="概览"
-        description={`${session.email} · ${roleLabel(session.role)}`}
         actions={
           <Button variant="outline" onClick={() => void logout().then(() => window.location.assign('/web/login'))}>
             退出登录
@@ -88,6 +87,7 @@ export default function ConsolePage() {
                 <span className="font-medium">安全评分</span>
                 <span className="text-muted-foreground tabular-nums">{score}%</span>
               </div>
+              <p className="text-muted-foreground text-xs">密码、两步验证、Passkey 各占一档。</p>
               <Progress value={score} aria-label="安全评分" />
             </div>
             <Separator />
@@ -126,7 +126,6 @@ export default function ConsolePage() {
         <Card>
           <CardHeader>
             <CardTitle>最近登录</CardTitle>
-            <CardDescription>发现陌生设备时立即退出。</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             {sessionsSkeleton ? (

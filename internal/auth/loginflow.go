@@ -327,7 +327,7 @@ func (s *Service) WebLoginTOTP(loginToken, code, recoveryCode, emailCode string,
 			return nil, terr
 		}
 		if !enabled {
-			return nil, badRequest("该账号未开启两步验证，请换用密码登录")
+			return nil, badRequest("该账号未开启两步验证，改用 Passkey 或密码登录")
 		}
 		if err := s.setLoginStateMethod(loginToken, "email_code"); err != nil {
 			return nil, err

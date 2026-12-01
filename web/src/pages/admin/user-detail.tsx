@@ -22,7 +22,7 @@ import { APPS } from '@/lib/apps'
 import type { AdminUserDetail, AuditRow, BanInfo, Page, Passkey } from '@/lib/types'
 import { dateOnly, dateTime, relativeTime } from '@/lib/format'
 import { PageHeader } from '@/components/ui/page-header'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
@@ -236,7 +236,7 @@ export default function AdminUserDetailPage() {
                     <p className="text-muted-foreground text-xs">
                       {data.scopes.length > 0
                         ? '项目管理员按项目授权；回收全部项目后自动降为普通用户。'
-                        : '该账号没有任何项目授权（历史遗留的无效状态），可直接降为普通用户。'}
+                        : '该账号没有任何项目授权，可直接降为普通用户。'}
                     </p>
                   </>
                 ) : (
@@ -305,7 +305,7 @@ export default function AdminUserDetailPage() {
         <Card>
           <CardHeader>
             <CardTitle>危险操作</CardTitle>
-            <CardDescription>这些操作会影响该用户的登录与数据。</CardDescription>
+
           </CardHeader>
           <CardContent className="space-y-2">
             <Button variant="outline" className="w-full justify-start" onClick={() => setDialog('ban')}>
@@ -371,7 +371,7 @@ export default function AdminUserDetailPage() {
                 <EmptyState
                   icon={Fingerprint}
                   title="没有 Passkey"
-                  description="Passkey 只能由本人登录后在「安全设置」里添加，管理员不能代办。"
+                  description="Passkey 只能由本人登录后在 Passkey 页添加，管理员不能代办。"
                   className="py-8"
                 />
               ) : (
@@ -400,7 +400,7 @@ export default function AdminUserDetailPage() {
                 <EmptyState
                   icon={ShieldCheck}
                   title="没有相关安全事件"
-                  description="该账号本人视角的活动记录在「安全活动」，全站记录在审计日志。"
+
                   action={
                     <Button variant="outline" size="sm" asChild>
                       <Link to="/web/admin/audit">查看审计日志</Link>

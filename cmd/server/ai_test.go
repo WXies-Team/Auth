@@ -132,7 +132,7 @@ func TestAIRouteConcurrencySharedAcrossApps(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &apiErr); err != nil {
 		t.Fatalf("429 体解析: %v", err)
 	}
-	if apiErr.Message != "操作过于频繁，请稍后再试" {
+	if apiErr.Message != "操作过于频繁，30 秒后再试" {
 		t.Errorf("并发拒文案应逐字沿用日记侧，得到 %q", apiErr.Message)
 	}
 	// release 后放行
@@ -169,7 +169,7 @@ func TestAIRouteRateSharedAcrossApps(t *testing.T) {
 	}
 	var apiErr protocol.ApiError
 	_ = json.Unmarshal(rec.Body.Bytes(), &apiErr)
-	if apiErr.Message != "操作过于频繁，请稍后再试" {
+	if apiErr.Message != "操作过于频繁，30 秒后再试" {
 		t.Errorf("速率拒文案应逐字沿用日记侧，得到 %q", apiErr.Message)
 	}
 }

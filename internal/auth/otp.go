@@ -234,7 +234,7 @@ func (s *otpStore) verify(uid int64, purpose, email, code string) error {
 		"SELECT id, code_hash, expires_at, attempts FROM otp_codes WHERE email = ? AND purpose = ? AND uid = ? AND used = 0 ORDER BY id DESC LIMIT 1 FOR UPDATE",
 		email, purpose, uid).Scan(&id, &stored, &expiresAt, &attempts)
 	if errors.Is(err, sql.ErrNoRows) {
-		return badRequest("验证码已过期，请重新获取")
+		return badRequest("验证码已过期，重新获取")
 	}
 	if err != nil {
 		return fmt.Errorf("查验证码: %w", err)
@@ -248,15 +248,17 @@ func (s *otpStore) verify(uid int64, purpose, email, code string) error {
 	if now.UnixMilli() > expiresAt || attempts >= otpMaxTries {
 		burnGeneration()
 		_ = tx.Commit()
-		return badRequest("验证码已过期，请重新获取")
+		return badRequest("验证码已过期，重新获取")
 	}
 	if subtle.ConstantTimeCompare([]byte(stored), []byte(sha256Hex(code))) != 1 {
 		_, _ = tx.ExecContext(ctx, "UPDATE otp_codes SET attempts = attempts + 1 WHERE id = ?", id)
 		if attempts+1 >= otpMaxTries {
 			burnGeneration()
+			_ = tx.Commit()
+			return badRequest("验证码错误次数过多，重新获取")
 		}
 		_ = tx.Commit()
-		return badRequest("验证码错误，请重新输入")
+		return badRequest("验证码错误，重新输入")
 	}
 	burnGeneration()
 	return tx.Commit()

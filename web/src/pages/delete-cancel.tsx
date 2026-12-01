@@ -43,13 +43,11 @@ export default function DeleteCancelPage() {
       <Card>
         <CardHeader>
           <CardTitle className="text-xl">撤销注销申请</CardTitle>
-          <CardDescription>
-            {done
-              ? '注销申请已撤销，账号会保留。'
-              : info.data
-                ? `确认保留 ${info.data.email} 这个账号？`
-                : '确认撤销这次注销申请。'}
-          </CardDescription>
+          {!done && (
+            <CardDescription>
+              {info.data ? `确认保留 ${info.data.email} 这个账号？` : '确认撤销这次注销申请。'}
+            </CardDescription>
+          )}
         </CardHeader>
         <CardContent className="space-y-4">
           {!token ? (
@@ -60,7 +58,7 @@ export default function DeleteCancelPage() {
             <div className="space-y-3">
               <Alert variant="success">
                 <CircleCheck className="size-4" />
-                <AlertDescription>注销已撤销。你可以继续用原密码登录。</AlertDescription>
+                <AlertDescription>注销申请已撤销，账号可正常登录。</AlertDescription>
               </Alert>
               <Button className="w-full" asChild>
                 <Link to="/web/login">去登录</Link>

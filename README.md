@@ -11,10 +11,10 @@
 | 端点 | 说明 |
 |---|---|
 | `POST /auth/register` | 注册（验证码必填，注册即登录） |
-| `POST /auth/send-code` | 发注册 / 找回密码 / 登录 / 登录两步验证验证码（purpose 白名单五值 register / reset / login / login_2fa / delete，可选 `app` 决定邮件品牌，缺省 = Auth） |
+| `POST /auth/send-code` | 发注册 / 找回密码 / 登录 / 登录两步验证码（purpose 白名单五值 register / reset / login / login_2fa / delete，可选 `app` 决定邮件品牌，缺省 = Auth） |
 | `POST /auth/reset-password` | 验证码找回密码 |
 | `POST /auth/login-code` | 邮箱验证码登录（账号启用 TOTP 时拒绝，引导走 `/web/login/*` 两步） |
-| `POST /auth/logout` | 登出（token_version+1，吊销全部会话） |
+| `POST /auth/logout` | 退出登录（token_version+1，吊销全部会话） |
 | `POST /auth/change-password` | 原密码改密 |
 | `POST /auth/send-change-code` | 绑定邮箱发改密验证码 |
 | `POST /auth/change-password-code` | 验证码改密 |
@@ -25,7 +25,7 @@
 | `DELETE /api/sessions/{id}` | 踢单台设备（只能踢自己的，别人的与不存在同回 404，幂等） |
 | `POST /api/sessions/revoke-others` | 退出除本机外的全部设备（只动会话层，本机 token 照用） |
 | `GET /api/profile` | 档案三件套（昵称/头像色/头像图），无行回默认值 `{nickname:"",avatarColor:0,avatarImage:null,updatedAt:0}` |
-| `PUT /api/profile` | 全量替换三字段（服务端置 `updatedAt` 为毫秒）：昵称 trim 后 ≤64 字、头像为标准 base64 且解码后 ≤700KB（超限 413） |
+| `PUT /api/profile` | 全量替换三字段（服务端置 `updatedAt` 为毫秒）：昵称 trim 后 ≤64 个字符、头像为标准 base64 且解码后 ≤700 KB（超限 413） |
 | `POST /internal/verify` | 内部接口：日记服务的 withUID 中间件验 token + aud，回 `{uid,email,app}` |
 | `GET /internal/avatar/{uid}` | 内部接口：按 uid 回头像（有上传图回原图，没有回「首字 + 主题色」SVG）；只放行环回，下游站点代理成同源图片 |
 | `POST /internal/users/ensure` | 内部接口：存量用户批量并入（`Bearer hook_token`，单批 ≤100 条，整批一个事务） |
@@ -58,10 +58,10 @@ Web 端点（**全部新增路径，老端点形状不变**；写操作需 `X-CS
 | `POST /web/login/password` | 密码登录；已开两步验证时回 `{status:"2fa_required",loginToken,methods}` |
 | `POST /web/login/email-code` | 邮箱验证码登录（不叠两步验证） |
 | `POST /web/login/totp` | 两步验证第二步：`{loginToken}` + TOTP 码 / 恢复码 / 邮箱验证码（`emailCode`，可选）→ `{token,email}` |
-| `POST /web/session` | 当前身份：`{uid,email,role,csrfToken,totpEnabled,passkeyCount,passwordSet,isRoot}`（`isRoot` 与后端 `RootUID` 同源，UI 不再硬编码 uid） |
+| `POST /web/session` | 当前身份：`{uid,email,role,csrfToken,totpEnabled,passkeyCount,passwordSet,isRoot}`（`isRoot` 与后端 `RootUID` 同源，UI 从后端读取 uid） |
 | `POST /web/session/refresh` | 轮换本会话 token（cookie 会话；旧 token 保留 30 秒宽限窗，窗外出现即判重放并吊销整个轮换家族） |
 | `POST /web/reauth` | 重新验证（密码 / TOTP 码 / 恢复码），刷 2 小时强认证窗（敏感操作成功即滑动续期） |
-| `POST /web/logout` | 登出本行会话，回 `Clear-Site-Data` 并清 cookie |
+| `POST /web/logout` | 退出本行会话，回 `Clear-Site-Data` 并清 cookie |
 | `POST /webauthn/register/options`、`/finish` | Passkey 注册仪式（finish 需 2 小时内强认证） |
 | `POST /webauthn/login/options`、`/finish` | discoverable Passkey 登录，回执与 `AuthResponse` 同形 |
 | `GET /api/passkeys`、`PATCH`/`DELETE /api/passkeys/{id}` | Passkey 列表 / 改名 / 删除 |
@@ -139,8 +139,8 @@ ci/build-server.sh    # 测试 + 打包 dist/server.tar（CI 部署用的同一�
 引导页，而不是空表），之后每次管理操作都要 2 小时内强认证过（管理操作成功即重置这
 2 小时计时器）。
 
-**根平台管理员按 uid 钉死**：`internal/auth.RootUID = 5939716`（当前对应
-`hs@horatio.cn`；邮箱常量 `RootSuperEmail` 只在库里还没有该 uid 行时兜底解析）。
+**根平台管理员按 uid 钉死**：`internal/auth.RootUID` 是唯一根身份；邮箱常量
+`RootSuperEmail` 只在库里还没有该 uid 行时兜底解析。
 只有根管理员能任命/回收 `super`（平台管理员）；**所有** `super` 都能任命/回收项目
 管理员（`admin_scopes`）；app-admin 无任何授予权；任何人不能改自己的角色、不能授予
 不低于自己的角色。`/web/session` 的 `isRoot` 是这套判定的唯一对外出口。

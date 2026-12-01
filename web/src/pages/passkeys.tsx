@@ -44,7 +44,7 @@ export default function PasskeysPage() {
     } catch (err) {
       const n = (err as DOMException)?.name
       if (n !== 'NotAllowedError' && n !== 'AbortError') {
-        setError(err instanceof Error ? err.message : '添加失败，请重试')
+        setError(err instanceof Error ? err.message : '没有添加成功，再试一次；仍失败换浏览器')
       }
     } finally {
       setAdding(false)
@@ -86,7 +86,6 @@ export default function PasskeysPage() {
     <div className="space-y-6">
       <PageHeader
         title="Passkey"
-        description="用指纹、面容或安全密钥登录，不需要输入密码。"
         actions={
           <Button onClick={add} disabled={adding || !window.PublicKeyCredential}>
             {adding ? <Loader2 className="animate-spin" /> : <Fingerprint />} 添加 Passkey
@@ -108,10 +107,10 @@ export default function PasskeysPage() {
             <EmptyState
               icon={Fingerprint}
               title="还没有 Passkey"
-              description="添加后可以用本机指纹、面容或外接安全密钥登录，比密码更快也更安全。"
+              description="用本机指纹、面容或外接安全密钥登录。"
               action={
                 <Button onClick={add} disabled={adding}>
-                  {adding ? <Loader2 className="animate-spin" /> : <Fingerprint />} 添加第一把
+                  {adding ? <Loader2 className="animate-spin" /> : <Fingerprint />} 添加 Passkey
                 </Button>
               }
             />
@@ -127,9 +126,9 @@ export default function PasskeysPage() {
                       {row.name}
                       {row.current && <Badge variant="secondary">本机</Badge>}
                       {row.backupState ? (
-                        <Badge variant="success">已同步</Badge>
+                        <Badge variant="success" title="随 iCloud 或 Google 账户同步，换设备可直接使用">已同步</Badge>
                       ) : row.backupEligible ? (
-                        <Badge variant="outline">可同步</Badge>
+                        <Badge variant="outline" title="随 iCloud 或 Google 账户同步，换设备可直接使用">可同步</Badge>
                       ) : null}
                     </p>
                     <p className="text-muted-foreground text-xs">

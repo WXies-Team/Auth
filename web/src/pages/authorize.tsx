@@ -226,7 +226,7 @@ export function ConsentCard({
                   <AlertDescription>{error.message}</AlertDescription>
                 </Alert>
                 <Button asChild className="w-full">
-                  <Link to={`/web/login?next=${encodeURIComponent(next)}`}>先登录再继续</Link>
+                  <Link to={`/web/login?next=${encodeURIComponent(next)}`}>登录</Link>
                 </Button>
               </div>
             ) : denied ? (
@@ -249,7 +249,7 @@ export function ConsentCard({
                   </Button>
                 </div>
                 <p className="text-muted-foreground text-center text-xs">
-                  权限由管理员分配；换一个已获授权的账号，或联系管理员。
+                  权限由管理员分配；换一个已获授权的账号，或联系 service@horatio.cn。
                 </p>
               </div>
             ) : (
@@ -283,13 +283,16 @@ export function ConsentCard({
               <div className="space-y-2">
                 <p className="text-sm font-medium">该应用将获得</p>
                 <ul className="space-y-2">
-                  {(data.scopes?.length ? data.scopes : ['你的账号标识（7 位数字 ID）', '你的邮箱地址']).map((s) => (
+                  {(data.scopes?.length ? data.scopes : ['你的账号标识（uid）', '你的邮箱地址']).map((s) => (
                     <li key={s} className="flex items-start gap-2 text-sm">
                       <CircleCheck className="text-success mt-0.5 size-4 shrink-0" />
                       <span>{s}</span>
                     </li>
                   ))}
                 </ul>
+                <p className="text-muted-foreground text-xs">
+                  应用拿不到你的密码，也不会代你操作其他应用。
+                </p>
               </div>
 
               <Alert variant="warning">
@@ -335,7 +338,7 @@ export default function AuthorizePage() {
         <Card>
           <CardHeader>
             <CardTitle className="text-xl">授权链接不完整</CardTitle>
-            <CardDescription>请从应用重新发起登录。</CardDescription>
+            <CardDescription>回到应用重新发起登录。</CardDescription>
           </CardHeader>
           <CardContent>
             <Button className="w-full" asChild>

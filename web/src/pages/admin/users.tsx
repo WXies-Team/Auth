@@ -120,7 +120,7 @@ export default function AdminUsersPage() {
         until: 0,
         reason: reason.trim(),
       })
-      toast.success(`完成：成功 ${res.succeeded ?? selected.size}，失败 ${res.failed ?? 0}`)
+      toast.success(`${res.succeeded ?? selected.size} 个已处理，${res.failed ?? 0} 个失败`)
       setBulkOpen(false)
       setSelected(new Set())
       setReason('')
@@ -262,7 +262,7 @@ export default function AdminUsersPage() {
             <EmptyState
               icon={Users}
               title="暂无匹配的用户"
-              description="调整搜索关键词，或点击「邀请用户」创建第一个账号。"
+              description="调整关键词，或邀请第一个用户。"
             />
           ) : (
             <>
@@ -421,7 +421,7 @@ export default function AdminUsersPage() {
                 <EmptyState
                   icon={MailPlus}
                   title="还没有邀请记录"
-                  description="被邀请的人打开链接即可设置密码。"
+
                   action={
                     <Button variant="outline" size="sm" onClick={() => setInviteOpen(true)}>
                       <MailPlus /> 邀请用户
@@ -613,7 +613,7 @@ export default function AdminUsersPage() {
                   ? '解除后这些账号可以重新登录。'
                   : bulkKind === 'session_revoke'
                     ? '会吊销这些账号的全部登录会话；对方需要用密码重新登录。'
-                    : '会为每个账号生成临时密码并发送通知邮件；临时密码不进本回执。'}
+                    : '会为每个账号生成临时密码并发送通知邮件；临时密码只发到该用户邮箱，本页不显示。'}
             </DialogDescription>
           </DialogHeader>
           {bulkKind !== 'unban' && (

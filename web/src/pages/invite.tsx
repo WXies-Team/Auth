@@ -133,7 +133,7 @@ export default function InvitePage() {
                 <Input id="invite-nick" value={nickname} maxLength={64} onChange={(e) => setNickname(e.target.value)} />
               </div>
               <Button type="submit" className="w-full" disabled={busy || Array.from(password).length < 8}>
-                {busy && <Loader2 className="animate-spin" />} 创建账号并登录
+                {busy && <Loader2 className="animate-spin" />} 创建账号
               </Button>
               <p className="text-muted-foreground text-xs">邀请链接 24 小时内有效，只能使用一次。</p>
             </form>

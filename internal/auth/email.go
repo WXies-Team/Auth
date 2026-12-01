@@ -519,9 +519,9 @@ func codeEmail(b brand, action, code string) (subject, htmlBody, text string) {
 	subject = b.prefix + action + "验证码"
 	m := mailBody{
 		title:     action + "验证码",
-		preheader: action + "验证码 5 分钟内有效。",
+		preheader: action + "验证码 5 分钟内有效，不要转发。",
 		code:      &codeCard{code: code, expiry: "5 分钟内有效"},
-		lead:      [][]seg{{plain("回到你刚才发起操作的界面，输入这 6 位验证码，完成" + action + "。")}},
+		lead:      [][]seg{{plain("输入这 6 位验证码，完成" + action + "。")}},
 		note:      []seg{plain("同一个邮箱 60 秒内只能发送一次验证码。")},
 		security:  []seg{plain("不是你操作？忽略这封邮件——我们不会向你索要验证码。")},
 	}
@@ -536,11 +536,10 @@ func changeEmailNoticeEmail(b brand, toNew bool, oldEmail, newEmail string) (sub
 		subject = b.prefix + "新邮箱已绑定"
 		m := mailBody{
 			title:     "新邮箱已绑定",
-			preheader: "新邮箱已绑定，下次登录请使用新邮箱。",
-			lead:      [][]seg{{plain(newEmail + " 已成为" + b.account + "的绑定邮箱（原绑定邮箱 " + oldEmail + "），自 " + safeTime(time.Now()) + " 起生效，该账号的验证码会发到这里。")}},
-			note:      []seg{plain("下次登录请使用新邮箱。")},
+			preheader: "新邮箱已绑定，下次登录使用新邮箱。",
+			lead:      [][]seg{{plain(newEmail + " 已成为" + b.account + "的绑定邮箱（原绑定邮箱 " + oldEmail + "），自 " + safeTime(time.Now()) + " 起生效，该账号的验证码会发到这里。下次登录请使用新邮箱。")}},
 			action:    &cta{label: "管理账号", href: accountURL},
-			security:  []seg{plain("不是你操作？请立即联系管理员。")},
+			security:  []seg{plain("不是你操作？立即联系管理员。")},
 		}
 		htmlBody, text = m.render(b)
 		return subject, htmlBody, text
@@ -548,9 +547,9 @@ func changeEmailNoticeEmail(b brand, toNew bool, oldEmail, newEmail string) (sub
 	subject = b.prefix + "绑定邮箱已更换"
 	m := mailBody{
 		title:     "绑定邮箱已更换",
-		preheader: "你的绑定邮箱已更换。不是你操作？请立即修改密码并联系管理员。",
+		preheader: "你的绑定邮箱已更换。不是你操作？立即修改密码并联系管理员。",
 		lead:      [][]seg{{plain("你的账号绑定邮箱已于 " + safeTime(time.Now()) + " 由 " + oldEmail + " 改为 " + newEmail + "。")}},
-		security:  []seg{plain("不是你操作？请立即修改密码并联系管理员；也可用「找回密码」自助重置。")},
+		security:  []seg{plain("不是你操作？立即修改密码并联系管理员；也可用「找回密码」自助重置。")},
 	}
 	htmlBody, text = m.render(b)
 	return subject, htmlBody, text
@@ -562,10 +561,10 @@ func passwordResetNoticeEmail(b brand, setupURL string) (subject, htmlBody, text
 	m := mailBody{
 		title:     "你的密码已被重置",
 		preheader: "你的密码已被管理员重置，请在 1 小时内设置新密码。",
-		lead:      [][]seg{{plain("管理员已于 " + safeTime(time.Now()) + " 重置了你的密码。")}},
+		lead:      [][]seg{{plain("管理员已于 " + safeTime(time.Now()) + " 重置了你的密码，旧密码立即失效，其他设备已退出登录。")}},
 		note:      []seg{plain("下面的链接 1 小时内有效，只能用一次。")},
 		action:    &cta{label: "设置新密码", href: setupURL},
-		security:  []seg{plain("不是你操作？请联系管理员。")},
+		security:  []seg{plain("不是你操作？联系管理员。")},
 	}
 	htmlBody, text = m.render(b)
 	return subject, htmlBody, text
@@ -587,7 +586,7 @@ func passwordChangedNoticeEmail(b brand, at time.Time) (subject, htmlBody, text 
 		},
 		action: &cta{label: "管理账号", href: accountURL},
 		security: []seg{
-			plain("如果不是你，请立即"),
+			plain("如果不是你，立即"),
 			linked("修改密码", securityURL),
 			plain("并"),
 			linked("审查登录设备", sessionsURL),
@@ -607,7 +606,7 @@ func recoveryCodesChangedEmail(b brand, at time.Time) (subject, htmlBody, text s
 		preheader: lead,
 		lead:      [][]seg{{plain(lead)}},
 		action:    &cta{label: "安全设置", href: siteBase + "/web/console/security"},
-		security:  []seg{plain("不是你操作？请立即修改密码并检查登录设备。")},
+		security:  []seg{plain("不是你操作？立即修改密码并检查登录设备。")},
 	}
 	htmlBody, text = m.render(b)
 	return subject, htmlBody, text
@@ -616,13 +615,13 @@ func recoveryCodesChangedEmail(b brand, at time.Time) (subject, htmlBody, text s
 // mfaDisabledNoticeEmail 是关闭两步验证后的确认信：关闭是削弱保护的动作，必须留痕。
 func mfaDisabledNoticeEmail(b brand, at time.Time) (subject, htmlBody, text string) {
 	subject = b.prefix + "两步验证已关闭"
-	lead := "你的账号于 " + safeTime(at) + " 关闭了两步验证，现在只剩密码一道防线。"
+	lead := "你的账号于 " + safeTime(at) + " 关闭了两步验证；Passkey 等其他登录方式不受影响。"
 	m := mailBody{
 		title:     "两步验证已关闭",
 		preheader: lead,
 		lead:      [][]seg{{plain(lead)}},
 		action:    &cta{label: "安全设置", href: siteBase + "/web/console/security"},
-		security:  []seg{plain("不是你操作？请立即修改密码并重新开启两步验证。")},
+		security:  []seg{plain("不是你操作？立即修改密码并重新开启两步验证。")},
 	}
 	htmlBody, text = m.render(b)
 	return subject, htmlBody, text
@@ -635,13 +634,13 @@ func passkeyChangedNoticeEmail(b brand, added bool, name string, at time.Time) (
 		action = "删除"
 	}
 	subject = b.prefix + "Passkey 已" + action
-	lead := "你的账号于 " + safeTime(at) + " " + action + "了一把 Passkey（" + name + "）。"
+	lead := "你的账号于 " + safeTime(at) + " " + action + "了一个 Passkey（" + name + "）。"
 	m := mailBody{
 		title:     "Passkey 已" + action,
 		preheader: lead,
 		lead:      [][]seg{{plain(lead)}},
 		action:    &cta{label: "管理 Passkey", href: siteBase + "/web/console/passkeys"},
-		security:  []seg{plain("不是你操作？请立即修改密码并联系管理员。")},
+		security:  []seg{plain("不是你操作？立即修改密码并联系管理员。")},
 	}
 	htmlBody, text = m.render(b)
 	return subject, htmlBody, text
@@ -662,13 +661,13 @@ func smtpTestEmail(b brand) (subject, htmlBody, text string) {
 // mfaResetNoticeEmail 是管理员重置 MFA 后的通知信：只报事实与下一步，不带操作者/uid。
 func mfaResetNoticeEmail(b brand, at time.Time) (subject, htmlBody, text string) {
 	subject = b.prefix + "两步验证已被重置"
-	lead := "管理员已于 " + safeTime(at) + " 重置了你的两步验证与 Passkey，你的账号现在只剩密码一道防线。"
+	lead := "管理员已于 " + safeTime(at) + " 重置了你的两步验证与 Passkey。若尚未设置密码，联系管理员。"
 	m := mailBody{
 		title:     "两步验证已被重置",
 		preheader: lead,
 		lead:      [][]seg{{plain(lead)}},
 		action:    &cta{label: "重新绑定", href: siteBase + "/web/console/security"},
-		security:  []seg{plain("不是你操作？请立即联系管理员并修改密码。")},
+		security:  []seg{plain("不是你操作？立即联系管理员并修改密码。")},
 	}
 	htmlBody, text = m.render(b)
 	return subject, htmlBody, text
@@ -684,11 +683,12 @@ func deleteRequestEmail(b brand, cancelURL string, dueAt time.Time) (subject, ht
 		lead:      [][]seg{{plain("我们已收到你注销账号的申请，将于 " + due + " 执行。")}},
 		details: []row{
 			{value: "注销后将执行："},
+			{value: "· 退出全部设备的登录"},
 			{value: "· 注销你在本服务下接入的全部项目"},
 			{value: "· 清空所有项目的数据（不可恢复）"},
 		},
 		action:   &cta{label: "撤销注销", href: cancelURL},
-		security: []seg{plain("不是你操作？请使用上面的「撤销注销」按钮，并联系管理员。")},
+		security: []seg{plain("不是你操作？撤销注销，并联系管理员。")},
 	}
 	htmlBody, text = m.render(b)
 	return subject, htmlBody, text
@@ -699,10 +699,10 @@ func deleteCancelledEmail(b brand) (subject, htmlBody, text string) {
 	subject = b.prefix + "注销已撤销"
 	m := mailBody{
 		title:     "注销已撤销",
-		preheader: "注销已撤销，你的账号和数据是安全的。",
-		lead:      [][]seg{{plain("你的账号注销申请已撤销，账号与数据一切照常。")}},
+		preheader: "注销申请已撤销，账号可正常登录。",
+		lead:      [][]seg{{plain("你的账号注销申请已撤销，账号可正常登录。")}},
 		action:    &cta{label: "管理账号", href: accountURL},
-		security:  []seg{plain("不是你操作？请立即修改密码并检查登录设备。")},
+		security:  []seg{plain("不是你操作？立即修改密码并检查登录设备。")},
 	}
 	htmlBody, text = m.render(b)
 	return subject, htmlBody, text
@@ -711,7 +711,7 @@ func deleteCancelledEmail(b brand) (subject, htmlBody, text string) {
 // deleteDoneEmail 注销完成的通知信：只陈述结果，**无任何链接**（账号已不存在）。
 func deleteDoneEmail(b brand) (subject, htmlBody, text string) {
 	subject = b.prefix + "注销已完成"
-	const fact = "你的账号与全部项目数据已被永久删除，无法恢复。"
+	const fact = "本服务账号数据已删除，无法恢复；各项目数据按注销结果清除。"
 	m := mailBody{
 		title:     "账号已注销",
 		preheader: fact,
@@ -728,11 +728,10 @@ func adminChangeEmailNoticeEmail(b brand, toNew bool, oldEmail, newEmail string)
 		subject = b.prefix + "新邮箱已生效"
 		m := mailBody{
 			title:     "新邮箱已成为登录邮箱",
-			preheader: "新邮箱已生效，下次登录请使用新邮箱。",
-			lead:      [][]seg{{plain(newEmail + " 已成为" + b.account + "的登录邮箱（由管理员设置，原登录邮箱 " + oldEmail + "），该账号的验证码会发到这里。")}},
-			note:      []seg{plain("下次登录请使用新邮箱。")},
+			preheader: "新邮箱已生效，下次登录使用新邮箱。",
+			lead:      [][]seg{{plain(newEmail + " 已成为" + b.account + "的登录邮箱（由管理员设置，原登录邮箱 " + oldEmail + "），该账号的验证码会发到这里。下次登录请使用新邮箱。")}},
 			action:    &cta{label: "管理账号", href: accountURL},
-			security:  []seg{plain("不是你知情的操作？请联系管理员。")},
+			security:  []seg{plain("不是你本人的操作？联系管理员。")},
 		}
 		htmlBody, text = m.render(b)
 		return subject, htmlBody, text
@@ -740,9 +739,9 @@ func adminChangeEmailNoticeEmail(b brand, toNew bool, oldEmail, newEmail string)
 	subject = b.prefix + "登录邮箱已被管理员更换"
 	m := mailBody{
 		title:     "登录邮箱已被管理员更换",
-		preheader: "登录邮箱已被管理员更换。不是你知情？请立即修改密码并联系管理员。",
+		preheader: "登录邮箱已被管理员更换。不是你本人的操作？立即修改密码并联系管理员。",
 		lead:      [][]seg{{plain("你的账号登录邮箱已于 " + safeTime(time.Now()) + " 由管理员从 " + oldEmail + " 更换为 " + newEmail + "，验证码将发往新邮箱。")}},
-		security:  []seg{plain("不是你知情的操作？请立即修改密码并联系管理员。")},
+		security:  []seg{plain("不是你本人的操作？立即修改密码并联系管理员。")},
 	}
 	htmlBody, text = m.render(b)
 	return subject, htmlBody, text
@@ -768,7 +767,7 @@ func loginNotifyEmail(b brand, device, appLabel string, at time.Time) (subject, 
 		},
 		action: &cta{label: "审查登录设备", href: sessionsURL},
 		security: []seg{
-			plain("如果不是你，请立即"),
+			plain("如果不是你，立即"),
 			linked("修改密码", securityURL),
 			plain("。"),
 		},
@@ -802,7 +801,7 @@ func loginIPNotifyEmail(b brand, device, appLabel, ip string, at time.Time) (sub
 		},
 		action: &cta{label: "审查登录设备", href: sessionsURL},
 		security: []seg{
-			plain("如果不是你，请立即"),
+			plain("如果不是你，立即"),
 			linked("修改密码", securityURL),
 			plain("。"),
 		},
@@ -829,7 +828,7 @@ func inviteEmail(b brand, inviteURL, inviter string, expiresAt time.Time) (subje
 		lead:      [][]seg{{plain(lead)}},
 		note:      []seg{plain("此链接 24 小时内有效（" + safeTime(expiresAt) + " 前）；链接被使用、撤销或过期后即失效。")},
 		action:    &cta{label: "设置密码并加入", href: inviteURL},
-		security:  []seg{plain("不是你知情的邀请？忽略这封邮件即可，不会有任何变化。")},
+		security:  []seg{plain("不是你本人的邀请？忽略这封邮件即可，不会有任何变化。")},
 	}
 	htmlBody, text = m.render(b)
 	return subject, htmlBody, text
