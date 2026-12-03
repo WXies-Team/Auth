@@ -151,7 +151,7 @@ ci/build-server.sh    # 测试 + 打包 dist/server.tar（CI 部署用的同一�
 
 ## 部署
 
-GitHub Actions（self-hosted runner）→ `ci/deploy-server.sh`：上传 tar、原子切换
+GitHub Actions → `ci/deploy-server.sh`：上传 tar、原子切换
 `current` symlink、supervisord 重启 `auth:*`、`/health` 检查失败自动回滚。
 部署去向 `/www/wwwroot/auth.horatio.cn/server`（Actions secret `SERVER_BASE_DIR`），
 进程监听 `127.0.0.1:8868`，由同机 nginx 对外提供 `https://auth.horatio.cn`。
