@@ -185,9 +185,22 @@ func main() {
 	}()
 
 	slog.Info("server starting", "addr", addr, "internal", internalAddr)
+	ln, err := listenReusePort(addr)
+	if err != nil {
+		slog.Error("公开监听失败", "addr", addr, "err", err)
+		os.Exit(1)
+	}
+	defer ln.Close()
+	lnInternal, err := listenReusePort(internalAddr)
+	if err != nil {
+		slog.Error("内部监听失败", "addr", internalAddr, "err", err)
+		os.Exit(1)
+	}
+	defer lnInternal.Close()
+
 	errCh := make(chan error, 2)
-	go func() { errCh <- srv.ListenAndServe() }()
-	go func() { errCh <- internalSrv.ListenAndServe() }()
+	go func() { errCh <- srv.Serve(ln) }()
+	go func() { errCh <- internalSrv.Serve(lnInternal) }()
 	for i := 0; i < 2; i++ {
 		if err := <-errCh; err != nil && !errors.Is(err, http.ErrServerClosed) {
 			slog.Error("server stopped", "err", err)
