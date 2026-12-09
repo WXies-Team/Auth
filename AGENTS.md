@@ -9,7 +9,8 @@ Go + MySQL 统一账号服务（`auth.horatio.cn`）：注册登录、邮箱验�
 | 构建 | `go build ./...` |
 | 前端构建 | `cd web && npm ci && npm run build`（产物进 `internal/ui/dist`，随二进制嵌入） |
 | 静态检查 | `go vet ./...`（见 README，不在 CI 里） |
-| 打包与部署 | `ci/build-server.sh` → `dist/server.tar`；`ci/deploy-server.sh dist/server.tar` |
+| 打包与部署 | `ci/build-server.sh` → `dist/server.tar`；`ci/deploy-server.sh dist/server.tar`（两槽无缝切换） |
+| 无缝回滚 | `ci/rollback-server.sh`：起另一槽、确认已 bind，再停当前槽 |
 | 本地运行 | 复制 `.env.example` → `.env`，设置 `MYSQL_DSN`、`JWT_SECRET`、`TOTP_ENC_KEY`；监听 `127.0.0.1:8868` |
 
 本地起服务需要 MySQL 与三项环境变量，缺一项起不来。
