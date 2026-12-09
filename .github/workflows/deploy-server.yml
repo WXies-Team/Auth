@@ -35,7 +35,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # 同 build.yml：runner 执行 step 的进程没有 HOME，go 会炸——逐 step 设。
+      # runner 执行 step 的进程没有 HOME，go 会炸——逐 step 显式设。
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
