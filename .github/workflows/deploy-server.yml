@@ -1,10 +1,10 @@
 name: deploy-server
 
 # 仅在服务端有变更时重新部署。build-server.sh 只做静态构建 + 打 tar，不跑测试；
-# 健康检查不过就红，没有任何回滚。
+# 健康检查不过则由 ci/deploy-server.sh 自动回滚到上一版。
 # 产物：Go 单二进制（ci/build-server.sh 打包成 server/bin/server 的 tar）。
-# 部署：上传 tar → 原子切换 current symlink → Supervisord 重启 → /health 检查，
-#       失败即红，不做任何自动处置。
+# 部署：备份上一版 → mv -T 换 bin/server → Supervisord 重启 → /health 检查；
+#       生产留 2 版（bin/server + bin/previous/server），与两个日记应用同构。
 on:
   push:
     branches: [main]
@@ -43,7 +43,7 @@ jobs:
         env:
           HOME: ${{ github.workspace }}/../go-home
 
-      # build-server.sh 只做静态构建 + 打 tar；下一步只探 /health
+      # build-server.sh 只做静态构建 + 打 tar；部署失败自动回滚上一版
       - name: Package
         env:
           HOME: ${{ github.workspace }}/../go-home
