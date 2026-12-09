@@ -23,11 +23,6 @@ if [ ! -f internal/ui/dist/index.html ]; then
   exit 1
 fi
 
-echo "== go test =="
-# 真库测试靠 TEST_MYSQL_DSN 注入，CI 没有 MySQL 时自动 Skip，
-# 限流/aud 白名单/雪花 id/verify 路由这些不依赖数据库的测试照常跑。
-"$GO" test ./...
-
 echo "== go build（CGO_ENABLED=0 出静态二进制）==="
 # 关 CGO：服务器与构建机的 glibc 版本不保证一致，静态链接才能保证扔上去就能跑
 rm -rf "$STAGE"

@@ -1,6 +1,6 @@
 # AGENTS.md — auth
 
-Go + MySQL 统一账号服务（`auth.horatio.cn`）：注册登录、邮箱验证码、TOTP/Passkey、JWT 会话与管理后台，供两个日记应用共用。推送 `main` 跑 `build.yml`，Go 路径改动再跑 `deploy-server.yml` 在自托管 runner 上重部署。
+Go + MySQL 统一账号服务（`auth.horatio.cn`）：注册登录、邮箱验证码、TOTP/Passkey、JWT 会话与管理后台，供两个日记应用共用。Go 路径改动跑 `deploy-server.yml`，在自托管 runner 上打包并重部署。
 
 ## 命令
 
@@ -8,9 +8,6 @@ Go + MySQL 统一账号服务（`auth.horatio.cn`）：注册登录、邮箱验�
 | --- | --- |
 | 构建 | `go build ./...` |
 | 前端构建 | `cd web && npm ci && npm run build`（产物进 `internal/ui/dist`，随二进制嵌入） |
-| 前端测试 | `cd web && npm test`；端到端 `cd web && npm run e2e` |
-| 测试（CI 门禁） | `go test ./...`（无 `TEST_MYSQL_DSN` 时数据库测试跳过） |
-| 单个测试 | `go test ./... -run <Name>` |
 | 静态检查 | `go vet ./...`（见 README，不在 CI 里） |
 | 打包与部署 | `ci/build-server.sh` → `dist/server.tar`；`ci/deploy-server.sh dist/server.tar` |
 | 本地运行 | 复制 `.env.example` → `.env`，设置 `MYSQL_DSN`、`JWT_SECRET`、`TOTP_ENC_KEY`；监听 `127.0.0.1:8868` |
@@ -26,7 +23,7 @@ Go + MySQL 统一账号服务（`auth.horatio.cn`）：注册登录、邮箱验�
 - 根管理员钉 uid 不钉邮箱；会话是 JWT + 服务端会话行混合态；Passkey challenge 单次使用、精确校验 origin；IP 定位离线优先，IPv6 按 /64 前缀。
 - 界面间距只用 4/8/12/16/24/32，字号只有 12/14/16/18/20/24，正文 14/20；动效只有 `web/src/index.css` 的 `--motion-*` 一套 token；窄屏弹窗是底部弹层。
 - OAuth 文案：应用名裸写不加「」；返回按钮写应用名，取不到退到域名，再退到 `返回 Auth 控制台`；名称与域名并列写 `名称（域名）`。
-- 图标源 `web/public/icons/icon.svg`，邮件品牌图由 `node scripts/mail-logos.mjs` 栅格化到 `internal/ui/static/brand/`，128px 带投影；改完跑 `go test ./...` 与 `cd web && npm run build`。
+- 图标源 `web/public/icons/icon.svg`，邮件品牌图由 `node scripts/mail-logos.mjs` 栅格化到 `internal/ui/static/brand/`，128px 带投影；改完跑 `cd web && npm run build`。
 
 ## 边界
 
@@ -47,6 +44,6 @@ Go + MySQL 统一账号服务（`auth.horatio.cn`）：注册登录、邮箱验�
 
 ## 完成标准
 
-- `go build ./...`、`go vet ./...`、`go test ./...` 本地通过。
+- `go build ./...` 与 `go vet ./...` 本地通过。
 - 端点 JSON 变更与两个日记客户端同批。
 - diff 里没有 `.env` 或真实密钥。

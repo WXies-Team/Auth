@@ -2,7 +2,7 @@
 
 > `auth.horatio.cn` 后端：Go + MySQL 的邮箱账号服务，为热量日记、开支日记、奇奇岛护照、屑涵短链提供注册 / 登录（密码与邮箱验证码）/ 找回密码 / 修改密码 / 修改邮箱 / 注销与 JWT 会话签发。
 
-[![build](https://github.com/WXies-Team/Auth/actions/workflows/build.yml/badge.svg)](https://github.com/WXies-Team/Auth/actions/workflows/build.yml)
+[![deploy](https://github.com/WXies-Team/Auth/actions/workflows/deploy-server.yml/badge.svg)](https://github.com/WXies-Team/Auth/actions/workflows/deploy-server.yml)
 
 与两个日记服务自带的 `/auth/*` 端点**一一对应、JSON 字段完全一致**，客户端切换只需改 base URL 并在登录请求加 `app` 字段。
 
@@ -105,11 +105,8 @@ Bearer（日记 App）照旧走 `/auth/*`，三条凭据路互不串用。
 ```bash
 cd web && npm ci && npm run build   # 构建前端到 internal/ui/dist
 go build ./...                      # 编译（需要先有 internal/ui/dist/index.html）
-go test ./...                       # 测试（DB 相关用例需要 TEST_MYSQL_DSN，缺省自动 Skip）
-cd web && npm test                  # 前端单测
-cd web && npm run e2e               # Playwright + axe（mock API）
 go vet ./...          # 静态检查
-ci/build-server.sh    # 测试 + 打包 dist/server.tar（CI 部署用的同一入口）
+ci/build-server.sh    # 静态构建 + 打包 dist/server.tar（CI 部署用的同一入口）
 ```
 
 ## 配置

@@ -20,17 +20,20 @@ PROGRAM=${PROGRAM:-Auth}
 KEEP_RELEASES=${KEEP_RELEASES:-5}
 RELEASE=$(git rev-parse --short=8 HEAD)
 
-SSH_OPTS=(-i "$RUNNER_TEMP/deploy_key" -p "$SSH_PORT" -o StrictHostKeyChecking=accept-new -o BatchMode=yes)
+# 允许在 CI 之外手工执行：CI 用 RUNNER_TEMP，本地退回系统临时目录
+TMP_DIR="${RUNNER_TEMP:-${TMPDIR:-/tmp}}"
+
+SSH_OPTS=(-i "$TMP_DIR/deploy_key" -p "$SSH_PORT" -o StrictHostKeyChecking=accept-new -o BatchMode=yes)
 # 远端登录 shell 可能是 zsh（不分词），强制经 bash 执行以支持 $SUPERVISORCTL 等多词变量
 run_ssh() { ssh "${SSH_OPTS[@]}" "$SERVER_USER@$SERVER_HOST" "bash -c $(printf '%q' "$1")"; }
-run_scp() { scp -i "$RUNNER_TEMP/deploy_key" -P "$SSH_PORT" -o StrictHostKeyChecking=accept-new -o BatchMode=yes "$1" "$SERVER_USER@$SERVER_HOST:$2"; }
+run_scp() { scp -i "$TMP_DIR/deploy_key" -P "$SSH_PORT" -o StrictHostKeyChecking=accept-new -o BatchMode=yes "$1" "$SERVER_USER@$SERVER_HOST:$2"; }
 
-cleanup_key() { rm -f "$RUNNER_TEMP/deploy_key"; }
+cleanup_key() { rm -f "$TMP_DIR/deploy_key"; }
 cleanup_key
 trap cleanup_key EXIT
 
-install -m 600 /dev/null "$RUNNER_TEMP/deploy_key"
-printf '%s\n' "$SERVER_SSH_KEY" > "$RUNNER_TEMP/deploy_key"
+install -m 600 /dev/null "$TMP_DIR/deploy_key"
+printf '%s\n' "$SERVER_SSH_KEY" > "$TMP_DIR/deploy_key"
 
 echo "== upload =="
 run_ssh "mkdir -p '$BASE_DIR/releases/$RELEASE'"

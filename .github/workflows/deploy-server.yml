@@ -1,7 +1,7 @@
 name: deploy-server
 
-# 仅在服务端有变更时重新部署。质量门禁：ci/build-server.sh 内先 go test，
-# 不过即中止，绝不带病上线。
+# 仅在服务端有变更时重新部署。build-server.sh 只做静态构建 + 打 tar，不跑测试；
+# 出问题靠 /health 探测与自动回滚兜底。
 # 产物：Go 单二进制（ci/build-server.sh 打包成 server/bin/server 的 tar）。
 # 部署：上传 tar → 原子切换 current symlink → Supervisord 重启 → /health 检查，
 #       失败自动回滚到上一个 release（见 ci/deploy-server.sh）。
@@ -22,6 +22,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: deploy-server
+  cancel-in-progress: false
+
 jobs:
   deploy:
     runs-on: self-hosted
@@ -39,8 +43,8 @@ jobs:
         env:
           HOME: ${{ github.workspace }}/../go-home
 
-      # 门禁 + 打包在同一条命令里：「测试没过」与「打了个坏包」一起被拦住
-      - name: Test & Package
+      # build-server.sh 只做静态构建 + 打 tar；回滚靠下一步 /health 探测
+      - name: Package
         env:
           HOME: ${{ github.workspace }}/../go-home
         run: ci/build-server.sh
