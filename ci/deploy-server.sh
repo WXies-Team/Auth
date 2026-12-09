@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # CI → 生产机部署统一账号服务（Supervisord）。
-# 测试由 workflow 前置步骤保证；本脚本负责上传/切换 symlink/健康检查（失败不回滚，打印人工回滚命令）。
+# 本脚本负责上传 / 切 symlink / 重启 / 健康检查——失败即红，没有任何回滚流程。
 #（照抄热量日记服务的同款脚本，只改默认端口与进程名——部署形态完全一致。）
 #
 # 必需 env:  SERVER_HOST SERVER_USER(root) SERVER_SSH_KEY BASE_DIR(Actions secret SERVER_BASE_DIR)
-# 可选 env:  SSH_PORT(22) APP_PORT(8868) SUPERVISORCTL(supervisorctl) PROGRAM(Auth) KEEP_RELEASES(5)
+# 可选 env:  SSH_PORT(22) APP_PORT(8868) SUPERVISORCTL(aaPanel pyenv 绝对路径) PROGRAM(Auth) KEEP_RELEASES(5)
 # 用法:      ci/deploy-server.sh <path/to/server.tar>
 set -euo pipefail
 
@@ -43,15 +43,11 @@ run_scp "$TAR_FILE" "$BASE_DIR/releases/$RELEASE/server.tar"
 echo "== extract =="
 run_ssh "set -e; cd '$BASE_DIR/releases/$RELEASE' && tar -xf server.tar --strip-components=1 && rm server.tar && chmod +x bin/server"
 
-OLD=$(run_ssh "readlink '$BASE_DIR/current' || true")
-echo "current -> ${OLD:-<none>}  |  new: releases/$RELEASE"
-
-# 不再自动回切：releases/ 全留着，失败时把人工回滚的命令打出来。
-HINT="ln -sfn '${OLD:-<上一个 release>}' '$BASE_DIR/current' && $SUPERVISORCTL restart '$PROGRAM:*'"
+echo "new release: releases/$RELEASE （旧版本仍留在 releases/ 里，仅当历史目录）"
 
 echo "== switch & restart =="
 run_ssh "ln -sfn '$BASE_DIR/releases/$RELEASE' '$BASE_DIR/current' && $SUPERVISORCTL restart '$PROGRAM:*'" \
-  || { echo "::error::切换或重启失败，服务仍指向 ${OLD:-<none>}；排查后人工执行：$HINT" >&2; exit 1; }
+  || { echo "::error::切换或重启失败，不做任何自动处置" >&2; exit 1; }
 # spawn error 时拉出服务端日志，便于 CI 里直接定位
 run_ssh "$SUPERVISORCTL status '$PROGRAM:*' || true"
 run_ssh "tail -n 80 '$BASE_DIR/current/logs/server.log' 2>/dev/null || tail -n 80 '$BASE_DIR/current/server.log' 2>/dev/null || journalctl -u auth -n 80 --no-pager 2>/dev/null || true"
@@ -62,7 +58,7 @@ for _ in $(seq 1 15); do
   if run_ssh "curl -fsS http://127.0.0.1:$APP_PORT/health >/dev/null" 2>/dev/null; then OK=1; break; fi
   sleep 2
 done
-[ "$OK" = 1 ] || { echo "::error::health check failed after 30s；人工回滚：$HINT" >&2; exit 1; }
+[ "$OK" = 1 ] || { echo "::error::health check failed after 30s，不做任何自动处置" >&2; exit 1; }
 
 echo "== prune (keep $KEEP_RELEASES) =="
 run_ssh "cd '$BASE_DIR/releases' && ls -1t | tail -n +$((KEEP_RELEASES + 1)) | xargs -r rm -rf"
