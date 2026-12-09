@@ -57,6 +57,6 @@ jobs:
           SSH_PORT: ${{ vars.SSH_PORT || '22' }}
           BASE_DIR: ${{ secrets.SERVER_BASE_DIR }}
           APP_PORT: '8868'
-          SUPERVISORCTL: ${{ vars.SUPERVISORCTL || 'supervisorctl' }}
+          SUPERVISORCTL: ${{ vars.SUPERVISORCTL || '/www/server/panel/pyenv/bin/supervisorctl' }}
           PROGRAM: Auth
         run: ci/deploy-server.sh dist/server.tar
