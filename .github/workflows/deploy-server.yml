@@ -35,18 +35,12 @@ jobs:
         with:
           persist-credentials: false
 
-      # runner 执行 step 的进程没有 HOME，go 会炸——逐 step 显式设。
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
-          cache: false
-        env:
-          HOME: ${{ github.workspace }}/../go-home
+      # Go 用 runner .env 里的 PATH/HOME；真机装的是 1.27.5，满足 go.mod 的 1.27.4。
+      - name: Verify Go
+        run: go version
 
       # build-server.sh 只做静态构建 + 打 tar；部署失败自动回滚上一版
       - name: Package
-        env:
-          HOME: ${{ github.workspace }}/../go-home
         run: ci/build-server.sh
 
       - name: Deploy
