@@ -128,7 +128,6 @@ export function ConsentCard({
   const errHost = errInfo?.redirectHost || ''
   const errNative = errInfo?.native === true
   const errOrigin = errHost && !errNative ? `https://${errHost}` : null
-  const native = data?.native === true
   // 返回按钮一律用应用名；没有应用名（无效客户端等）才退到域名，再没有就回控制台。
   const backLabel = errName || errHost
   // 账号头像沿用控制台那一套：有图用图，没图用昵称首字 + 主题色。
@@ -186,7 +185,7 @@ export function ConsentCard({
         </CardHeader>
         <CardContent className="space-y-4">
           {showSkeleton ? (
-            // 与真实内容逐块对齐（账号行 / 权限 / 域名提示 / 按钮 / 底部说明），
+            // 与真实内容逐块对齐（账号行 / 权限 / 按钮 / 底部说明），
             // 否则卡片会先短后长，整屏居中再跳一次。
             <div aria-busy="true" className="space-y-4">
               <Skeleton className="h-[54px] w-full rounded-lg" />
@@ -196,7 +195,6 @@ export function ConsentCard({
                 <Skeleton className="h-4 w-40" />
                 <Skeleton className="h-3 w-56" />
               </div>
-              <Skeleton className="h-[92px] w-full rounded-lg" />
               {/* 按钮窄屏是两条通栏（40px），桌面等分两列（36px），骨架跟着同一套尺寸走。 */}
               <div className="flex flex-col-reverse gap-2 sm:grid sm:grid-cols-2">
                 <Skeleton className="h-10 w-full sm:h-9" />
@@ -276,31 +274,7 @@ export function ConsentCard({
                     </li>
                   ))}
                 </ul>
-                <p className="text-muted-foreground text-xs">
-                  应用拿不到你的密码，也不能访问你在其他应用中的数据。
-                </p>
               </div>
-
-              {native ? (
-                <Alert>
-                  <CircleCheck className="text-success size-4" />
-                  <AlertDescription>
-                    <p>
-                      完成后会返回 <span className="text-foreground font-medium">{appName}</span> 完成登录。
-                    </p>
-                  </AlertDescription>
-                </Alert>
-              ) : (
-                <Alert variant="warning">
-                  <ShieldAlert className="size-4" />
-                  <AlertDescription>
-                    <p>
-                      完成后会回到 <span className="text-foreground font-medium">{appName}</span>（
-                      <span className="font-mono [overflow-wrap:anywhere]">{data.redirectHost}</span>），它不是本站域名。
-                    </p>
-                  </AlertDescription>
-                </Alert>
-              )}
 
               <div className="flex flex-col-reverse gap-2 sm:grid sm:grid-cols-2">
                 <Button disabled={switching || submitting} variant="outline" className="w-full" onClick={() => decide('deny')}>
