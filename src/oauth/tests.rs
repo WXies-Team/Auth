@@ -28,6 +28,42 @@ fn post_form(path: &str, pairs: &[(&str, &str)]) -> Request {
         ))
         .unwrap()
 }
+#[test]
+fn scopes_are_normalized_and_described() {
+    assert_eq!(
+        normalize_scope("offline_access profile email openid").unwrap(),
+        "openid email profile offline_access"
+    );
+    assert_eq!(
+        normalize_scope("email offline_access openid").unwrap(),
+        "openid email offline_access"
+    );
+    assert_eq!(
+        normalize_scope("openid email avatar offline_access").unwrap(),
+        "openid email avatar offline_access"
+    );
+    assert_eq!(
+        scope_descriptions("openid email avatar offline_access"),
+        [
+            "你的账号标识（uid）",
+            "你的邮箱地址",
+            "查看你的头像",
+            "在你未使用应用时继续访问已授权资料并保持登录"
+        ]
+    );
+    for invalid in [
+        "",
+        "email offline_access",
+        "openid unknown",
+        "openid openid",
+    ] {
+        assert!(
+            normalize_scope(invalid).is_err(),
+            "{invalid} must be rejected"
+        );
+    }
+}
+
 #[tokio::test]
 #[ignore = "requires an isolated MySQL auth_test with both migrations applied"]
 async fn oidc_mysql() {

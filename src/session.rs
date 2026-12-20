@@ -38,6 +38,8 @@ pub(crate) struct User {
     pub passkeys: i64,
     pub totp: bool,
     pub password: bool,
+    #[sqlx(default)]
+    pub scope: String,
     csrf: Option<String>,
     previous: bool,
     prev_valid_until: i64,
@@ -197,7 +199,13 @@ impl FromRequestParts<App> for User {
     }
 }
 
-pub(crate) fn bearer_identity(uid: i64, sid: i64, email: String, app: String) -> User {
+pub(crate) fn bearer_identity(
+    uid: i64,
+    sid: i64,
+    email: String,
+    app: String,
+    scope: String,
+) -> User {
     User {
         uid,
         sid,
@@ -212,6 +220,7 @@ pub(crate) fn bearer_identity(uid: i64, sid: i64, email: String, app: String) ->
         passkeys: 0,
         totp: false,
         password: false,
+        scope,
         csrf: None,
         previous: false,
         prev_valid_until: 0,

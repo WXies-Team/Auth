@@ -71,6 +71,7 @@ struct Grant {
     uid: i64,
     app: String,
     client_id: String,
+    scope: String,
     nonce: String,
     user_version: i32,
     auth_time: i64,
@@ -80,7 +81,7 @@ struct Grant {
 }
 impl Grant {
     async fn active(db: &mut MySqlConnection, sid: i64) -> Result<(Self, String)> {
-        let mut g=sqlx::query_as::<_,Self>(r#"SELECT g.sid,s.user_id uid,s.app,CONVERT(g.client_id USING utf8mb4) client_id,g.nonce,g.user_version,g.auth_time,g.verified_mfa,
+        let mut g=sqlx::query_as::<_,Self>(r#"SELECT g.sid,s.user_id uid,s.app,CONVERT(g.client_id USING utf8mb4) client_id,g.scope,g.nonce,g.user_version,g.auth_time,g.verified_mfa,
             s.created_at,s.absolute_expires_at expires FROM oauth_grants g JOIN sessions s ON s.id=g.sid
             JOIN oauth_consents c ON c.uid=s.user_id AND c.app=s.app
             WHERE g.sid=? AND s.revoked_at IS NULL AND s.absolute_expires_at>? AND s.last_seen_at>?"#)
@@ -99,7 +100,7 @@ impl Grant {
             return Err(invalid());
         }
         let identity=keys.sign("JWT",json!({"iss":ISSUER,"aud":self.client_id,"sub":self.uid.to_string(),"nonce":self.nonce,"auth_time":self.auth_time/1000,"iat":at/1000,"exp":exp}))?;
-        let access=keys.sign("at+jwt",json!({"iss":ISSUER,"aud":self.app,"client_id":self.client_id,"sub":self.uid.to_string(),"sid":self.sid,"scope":SCOPE,"iat":at/1000,"exp":exp,"jti":token()}))?;
+        let access=keys.sign("at+jwt",json!({"iss":ISSUER,"aud":self.app,"client_id":self.client_id,"sub":self.uid.to_string(),"sid":self.sid,"scope":self.scope,"iat":at/1000,"exp":exp,"jti":token()}))?;
         let refresh = token();
         sqlx::query("INSERT INTO oauth_refresh(token_hash,sid,expires_at) VALUES(?,?,?)")
             .bind(hash(&refresh))
@@ -108,7 +109,7 @@ impl Grant {
             .execute(db)
             .await?;
         Ok(Json(
-            json!({"token_type":"Bearer","expires_in":exp-at/1000,"scope":SCOPE,"access_token":access,"id_token":identity,"refresh_token":refresh}),
+            json!({"token_type":"Bearer","expires_in":exp-at/1000,"scope":self.scope,"access_token":access,"id_token":identity,"refresh_token":refresh}),
         ))
     }
 }
@@ -116,6 +117,7 @@ impl Grant {
 #[derive(sqlx::FromRow)]
 struct Code {
     uid: i64,
+    scope: String,
     nonce: String,
     challenge: String,
     verified_mfa: bool,
@@ -135,7 +137,7 @@ async fn redeem(db: &mut MySqlConnection, c: &Client, f: &GrantForm) -> Result<G
     }
     let key = hash(&f.code);
     let at = now();
-    let code=sqlx::query_as::<_,Code>(r#"SELECT r.uid,r.nonce,r.challenge,p.verified_mfa,s.created_at auth_time,r.ip,r.user_agent ua FROM oauth_requests r
+    let code=sqlx::query_as::<_,Code>(r#"SELECT r.uid,r.scope,r.nonce,r.challenge,p.verified_mfa,s.created_at auth_time,r.ip,r.user_agent ua FROM oauth_requests r
         JOIN sessions s ON s.id=r.web_sid AND s.user_id=r.uid JOIN session_proofs p ON p.sid=s.id
         WHERE r.code_hash=? AND r.client_id=? AND BINARY r.redirect_uri=? AND r.expires_at>? AND s.app='web'
         AND s.impersonator_uid=0 AND s.revoked_at IS NULL AND s.absolute_expires_at>? AND s.last_seen_at>? FOR UPDATE"#)
@@ -156,9 +158,9 @@ async fn redeem(db: &mut MySqlConnection, c: &Client, f: &GrantForm) -> Result<G
     sqlx::query("INSERT INTO sessions(id,user_id,app,device,ip,user_agent,created_at,last_seen_at,absolute_expires_at,family_id) VALUES(?,?,?,?,?,?,?,?,?,?)")
         .bind(sid).bind(code.uid).bind(&c.app).bind(&c.id).bind(&ip).bind(&ua).bind(at).bind(at).bind(at+life).bind(sid).execute(&mut *db).await?;
     sqlx::query("INSERT INTO oauth_grants(sid,client_id,scope,nonce,user_version,auth_time,verified_mfa) VALUES(?,?,?,?,?,?,?)")
-        .bind(sid).bind(&c.id).bind(SCOPE).bind(code.nonce).bind(version).bind(code.auth_time).bind(code.verified_mfa).execute(&mut *db).await?;
+        .bind(sid).bind(&c.id).bind(&code.scope).bind(&code.nonce).bind(version).bind(code.auth_time).bind(code.verified_mfa).execute(&mut *db).await?;
     sqlx::query("INSERT INTO oauth_consents(app,uid,scopes,created_at,last_used_at) VALUES(?,?,?,?,?) ON DUPLICATE KEY UPDATE scopes=?,last_used_at=?")
-        .bind(&c.app).bind(code.uid).bind(SCOPE).bind(at).bind(at).bind(SCOPE).bind(at).execute(&mut *db).await?;
+        .bind(&c.app).bind(code.uid).bind(&code.scope).bind(at).bind(at).bind(&code.scope).bind(at).execute(&mut *db).await?;
     Ok(Grant::active(db, sid).await?.0)
 }
 pub(super) async fn exchange(
@@ -318,7 +320,9 @@ async fn identity(app: &App, raw: &str) -> Result<User> {
     if g.uid.to_string() != a.sub || g.app != a.aud || g.client_id != a.client_id {
         return Err(Error::unauthorized());
     }
-    Ok(session::bearer_identity(g.uid, g.sid, email, g.app))
+    Ok(session::bearer_identity(
+        g.uid, g.sid, email, g.app, g.scope,
+    ))
 }
 pub(crate) async fn profile_user(app: &App, h: &HeaderMap) -> Result<User> {
     let raw = h
@@ -330,14 +334,21 @@ pub(crate) async fn profile_user(app: &App, h: &HeaderMap) -> Result<User> {
 }
 pub(super) async fn info(State(app): State<App>, h: HeaderMap) -> Result<Json<Value>> {
     let u = profile_user(&app, &h).await?;
-    let name: Option<String> =
-        sqlx::query_scalar("SELECT nickname FROM user_profile WHERE user_id=?")
-            .bind(u.uid)
-            .fetch_optional(&app.pool)
-            .await?;
-    Ok(Json(
-        json!({"sub":u.uid.to_string(),"email":u.email,"email_verified":true,"name":name.unwrap_or_default()}),
-    ))
+    let scopes: Vec<&str> = u.scope.split_ascii_whitespace().collect();
+    let mut claims = json!({"sub":u.uid.to_string()});
+    if scopes.contains(&"email") {
+        claims["email"] = json!(u.email);
+        claims["email_verified"] = json!(true);
+    }
+    if scopes.contains(&"profile") {
+        let name: Option<String> =
+            sqlx::query_scalar("SELECT nickname FROM user_profile WHERE user_id=?")
+                .bind(u.uid)
+                .fetch_optional(&app.pool)
+                .await?;
+        claims["name"] = json!(name.unwrap_or_default());
+    }
+    Ok(Json(claims))
 }
 #[derive(Deserialize)]
 pub(super) struct Check {

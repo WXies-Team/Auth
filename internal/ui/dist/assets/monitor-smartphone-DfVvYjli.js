@@ -1,1 +1,0 @@
-import{c as t}from"./index-Da6yOwWJ.js";const e={name:"monitor-smartphone",size:24,node:[["path",{d:"M10 14v4",key:"1v8uk5"}],["path",{d:"M18 5a2 2 0 00-2-2H4a2 2 0 00-2 2v7a2 2 0 002 2h7",key:"k3xez9"}],["path",{d:"M7 18h4",key:"1wj8o8"}],["rect",{x:"15",y:"9",width:"7",height:"12",rx:"2",key:"ta5biy"}]]};e.node;const a=t(e);export{a as M};

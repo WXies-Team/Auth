@@ -63,7 +63,29 @@ pub(super) fn test_key() -> String {
     })
     .clone()
 }
-const SCOPE: &str = "openid email profile offline_access";
+pub(super) const ALLOWED_SCOPES: [&str; 5] =
+    ["openid", "email", "profile", "avatar", "offline_access"];
+pub(super) fn normalize_scope(raw: &str) -> Result<String> {
+    let requested: Vec<_> = raw.split_ascii_whitespace().collect();
+    if requested.is_empty()
+        || !requested.contains(&"openid")
+        || requested
+            .iter()
+            .any(|value| !ALLOWED_SCOPES.contains(value))
+        || requested
+            .iter()
+            .enumerate()
+            .any(|(i, value)| requested[..i].contains(value))
+    {
+        return Err(Error::bad("授权参数不完整或不受支持"));
+    }
+    Ok(ALLOWED_SCOPES
+        .iter()
+        .filter(|scope| requested.contains(scope))
+        .copied()
+        .collect::<Vec<_>>()
+        .join(" "))
+}
 fn scope_descriptions(scope: &str) -> Vec<&'static str> {
     scope
         .split_ascii_whitespace()
@@ -71,6 +93,7 @@ fn scope_descriptions(scope: &str) -> Vec<&'static str> {
             "openid" => "你的账号标识（uid）",
             "email" => "你的邮箱地址",
             "profile" => "查看和修改你的昵称和头像",
+            "avatar" => "查看你的头像",
             "offline_access" => "在你未使用应用时继续访问已授权资料并保持登录",
             _ => "其他授权",
         })
@@ -185,7 +208,7 @@ async fn authorize(
     }
     let client = Client::load(&app.pool, &q.client_id).await?;
     let uri = client.redirect(&q.redirect_uri)?;
-    let scopes: Vec<_> = q.scope.split_ascii_whitespace().collect();
+    let scope = normalize_scope(&q.scope)?;
     if q.response_type != "code"
         || q.state.is_empty()
         || q.state.len() > 1024
@@ -193,8 +216,6 @@ async fn authorize(
         || q.nonce.len() > 512
         || q.code_challenge_method != "S256"
         || !matches!(B64.decode(&q.code_challenge),Ok(v) if v.len()==32)
-        || scopes.len() != 4
-        || !SCOPE.split(' ').all(|s| scopes.contains(&s))
     {
         return Err(Error::bad("授权参数不完整或不受支持"));
     }
@@ -218,8 +239,8 @@ async fn authorize(
     };
     let tx = token();
     sqlx::query("INSERT INTO oauth_requests(tx_hash,client_id,redirect_uri,state,nonce,challenge,scope,expires_at,uid,web_sid,ip,user_agent) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)")
-        .bind(hash(&tx)).bind(&client.id).bind(q.redirect_uri).bind(q.state).bind(q.nonce).bind(q.code_challenge).bind(SCOPE).bind(now()+600000).bind(user.uid).bind(user.sid).bind(&ip).bind(&ua).execute(&app.pool).await?;
-    Ok(Json(json!({"tx":tx,"app":client.app,"appName":mail::name(&client.app),"icon":format!("/brand/{}-icon.svg",client.app),"redirectHost":uri.host_str(),"native":client.secret.is_none(),"email":user.email,"sessionDays":session_days,"scopes":scope_descriptions(SCOPE)})).into_response())
+        .bind(hash(&tx)).bind(&client.id).bind(q.redirect_uri).bind(q.state).bind(q.nonce).bind(q.code_challenge).bind(&scope).bind(now()+600000).bind(user.uid).bind(user.sid).bind(&ip).bind(&ua).execute(&app.pool).await?;
+    Ok(Json(json!({"tx":tx,"app":client.app,"appName":mail::name(&client.app),"icon":format!("/brand/{}-icon.svg",client.app),"redirectHost":uri.host_str(),"native":client.secret.is_none(),"email":user.email,"sessionDays":session_days,"scopes":scope_descriptions(&scope)})).into_response())
 }
 #[derive(Deserialize)]
 struct Decision {
@@ -277,7 +298,7 @@ async fn discovery() -> Json<Value> {
         "userinfo_endpoint":format!("{ISSUER}/oauth/userinfo"),"revocation_endpoint":format!("{ISSUER}/oauth/revoke"),"jwks_uri":format!("{ISSUER}/oauth/jwks"),
         "response_types_supported":["code"],"subject_types_supported":["public"],"id_token_signing_alg_values_supported":["RS256"],
         "grant_types_supported":["authorization_code","refresh_token"],"code_challenge_methods_supported":["S256"],
-        "token_endpoint_auth_methods_supported":["none","client_secret_post"],"scopes_supported":SCOPE.split(' ').collect::<Vec<_>>()}),
+        "token_endpoint_auth_methods_supported":["none","client_secret_post"],"scopes_supported":ALLOWED_SCOPES}),
     )
 }
 pub(super) fn routes() -> Router<App> {
