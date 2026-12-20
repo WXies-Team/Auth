@@ -185,7 +185,7 @@ export function ConsentCard({
         </CardHeader>
         <CardContent className="space-y-4">
           {showSkeleton ? (
-            // 与真实内容逐块对齐（账号行 / 权限 / 按钮 / 底部说明），
+            // 与真实内容逐块对齐（账号行 / 权限 / 按钮），
             // 否则卡片会先短后长，整屏居中再跳一次。
             <div aria-busy="true" className="space-y-4">
               <Skeleton className="h-[54px] w-full rounded-lg" />
@@ -200,7 +200,6 @@ export function ConsentCard({
                 <Skeleton className="h-10 w-full sm:h-9" />
                 <Skeleton className="h-10 w-full sm:h-9" />
               </div>
-              <Skeleton className="mx-auto h-6 w-52 sm:h-3 sm:w-56" />
             </div>
           ) : error ? (
             needsLogin ? (
@@ -282,10 +281,6 @@ export function ConsentCard({
                 </Button>
                 <Button disabled={switching || submitting} className="w-full" onClick={() => decide('allow')}>允许授权</Button>
               </div>
-
-              <p className="text-muted-foreground text-center text-xs">
-                授权在当前会话有效期内有效（最长 {data.sessionDays ?? 90} 天），可随时在「已授权应用」中撤销。
-              </p>
             </>
           ) : null}
         </CardContent>
