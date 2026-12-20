@@ -174,6 +174,7 @@ async fn authorize(
     {
         return Err(Error::bad("授权参数不完整或不受支持"));
     }
+    let (ip, ua) = session::client_info(req.headers());
     let user = User::from_request_parts(&mut req.into_parts().0, &app).await?;
     if let Err(err) = grants::policy(
         &mut *app.pool.acquire().await?,
@@ -189,8 +190,8 @@ async fn authorize(
         return Ok((StatusCode::FORBIDDEN,Json(json!({"reason":"policy","message":if err.status==StatusCode::FORBIDDEN{err.message.as_str()}else{"该账号已被限制访问此项目"},"app":client.app,"appName":mail::name(&client.app),"redirectHost":uri.host_str()}))).into_response());
     }
     let tx = token();
-    sqlx::query("INSERT INTO oauth_requests(tx_hash,client_id,redirect_uri,state,nonce,challenge,scope,expires_at,uid,web_sid) VALUES(?,?,?,?,?,?,?,?,?,?)")
-        .bind(hash(&tx)).bind(&client.id).bind(q.redirect_uri).bind(q.state).bind(q.nonce).bind(q.code_challenge).bind(SCOPE).bind(now()+600000).bind(user.uid).bind(user.sid).execute(&app.pool).await?;
+    sqlx::query("INSERT INTO oauth_requests(tx_hash,client_id,redirect_uri,state,nonce,challenge,scope,expires_at,uid,web_sid,ip,user_agent) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)")
+        .bind(hash(&tx)).bind(&client.id).bind(q.redirect_uri).bind(q.state).bind(q.nonce).bind(q.code_challenge).bind(SCOPE).bind(now()+600000).bind(user.uid).bind(user.sid).bind(&ip).bind(&ua).execute(&app.pool).await?;
     Ok(Json(json!({"tx":tx,"app":client.app,"appName":mail::name(&client.app),"icon":format!("/brand/{}-icon.svg",client.app),"redirectHost":uri.host_str(),"email":user.email,"scopes":["你的账号标识（uid）","你的邮箱地址","你的个人资料","在你离线时维持登录"]})).into_response())
 }
 #[derive(Deserialize)]

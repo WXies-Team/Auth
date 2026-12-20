@@ -145,6 +145,8 @@ impl FromRequestParts<App> for User {
     async fn from_request_parts(parts: &mut Parts, app: &App) -> Result<Self> {
         let h = &parts.headers;
         let path = parts.uri.path();
+        // Bearer 必须由客户端显式带 Authorization 头，跨站表单/脚本无法借 cookie 携带，
+        // 因此这些接口的 Bearer 调用直接鉴权、不走下方 cookie CSRF；cookie 会话仍强制校验。
         if (path == "/api/profile" || path == "/api/sessions" || path.starts_with("/api/sessions/"))
             && h.contains_key(header::AUTHORIZATION)
         {

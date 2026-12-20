@@ -45,6 +45,14 @@ pub(super) async fn policy(
     Ok((row.email, row.token_version, i64::from(days) * DAY))
 }
 
+fn grant_error(e: Error) -> Error {
+    if e.status == StatusCode::FORBIDDEN {
+        Error::new(StatusCode::BAD_REQUEST, "invalid_grant", &e.message)
+    } else {
+        e
+    }
+}
+
 #[derive(Deserialize, Default)]
 #[serde(default)]
 pub(super) struct GrantForm {
@@ -112,13 +120,10 @@ struct Code {
     challenge: String,
     verified_mfa: bool,
     auth_time: i64,
+    ip: String,
+    ua: String,
 }
-async fn redeem(
-    db: &mut MySqlConnection,
-    c: &Client,
-    f: &GrantForm,
-    h: &HeaderMap,
-) -> Result<Grant> {
+async fn redeem(db: &mut MySqlConnection, c: &Client, f: &GrantForm) -> Result<Grant> {
     c.redirect(&f.redirect_uri)?;
     if !(43..=128).contains(&f.code_verifier.len())
         || !f
@@ -130,7 +135,7 @@ async fn redeem(
     }
     let key = hash(&f.code);
     let at = now();
-    let code=sqlx::query_as::<_,Code>(r#"SELECT r.uid,r.nonce,r.challenge,p.verified_mfa,s.created_at auth_time FROM oauth_requests r
+    let code=sqlx::query_as::<_,Code>(r#"SELECT r.uid,r.nonce,r.challenge,p.verified_mfa,s.created_at auth_time,r.ip,r.user_agent ua FROM oauth_requests r
         JOIN sessions s ON s.id=r.web_sid AND s.user_id=r.uid JOIN session_proofs p ON p.sid=s.id
         WHERE r.code_hash=? AND r.client_id=? AND BINARY r.redirect_uri=? AND r.expires_at>? AND s.app='web'
         AND s.impersonator_uid=0 AND s.revoked_at IS NULL AND s.absolute_expires_at>? AND s.last_seen_at>? FOR UPDATE"#)
@@ -146,10 +151,10 @@ async fn redeem(
         .bind(key)
         .execute(&mut *db)
         .await?;
-    let (ip, ua) = session::client_info(h);
+    let (ip, ua) = (code.ip, code.ua);
     let sid = id();
     sqlx::query("INSERT INTO sessions(id,user_id,app,device,ip,user_agent,created_at,last_seen_at,absolute_expires_at,family_id) VALUES(?,?,?,?,?,?,?,?,?,?)")
-        .bind(sid).bind(code.uid).bind(&c.app).bind(&c.id).bind(ip).bind(ua).bind(at).bind(at).bind(at+life).bind(sid).execute(&mut *db).await?;
+        .bind(sid).bind(code.uid).bind(&c.app).bind(&c.id).bind(&ip).bind(&ua).bind(at).bind(at).bind(at+life).bind(sid).execute(&mut *db).await?;
     sqlx::query("INSERT INTO oauth_grants(sid,client_id,scope,nonce,user_version,auth_time,verified_mfa) VALUES(?,?,?,?,?,?,?)")
         .bind(sid).bind(&c.id).bind(SCOPE).bind(code.nonce).bind(version).bind(code.auth_time).bind(code.verified_mfa).execute(&mut *db).await?;
     sqlx::query("INSERT INTO oauth_consents(app,uid,scopes,created_at,last_used_at) VALUES(?,?,?,?,?) ON DUPLICATE KEY UPDATE scopes=?,last_used_at=?")
@@ -158,15 +163,49 @@ async fn redeem(
 }
 pub(super) async fn exchange(
     State(app): State<App>,
-    h: HeaderMap,
     Form(f): Form<GrantForm>,
 ) -> Result<Json<Value>> {
+    let result = exchange_inner(&app, &f).await;
+    if let Err(e) = &result {
+        let uid: Option<i64> = if f.grant_type == "refresh_token" {
+            sqlx::query_scalar("SELECT s.user_id FROM oauth_refresh r JOIN sessions s ON s.id=r.sid WHERE r.token_hash=?")
+                .bind(hash(&f.refresh_token))
+                .fetch_optional(&app.pool)
+                .await
+                .ok()
+                .flatten()
+        } else if f.grant_type == "authorization_code" {
+            sqlx::query_scalar("SELECT uid FROM oauth_requests WHERE code_hash=?")
+                .bind(hash(&f.code))
+                .fetch_optional(&app.pool)
+                .await
+                .ok()
+                .flatten()
+        } else {
+            None
+        };
+        if let Some(uid) = uid {
+            let _ = crate::common::audit_failure(
+                &app.pool,
+                uid,
+                None,
+                "login.fail",
+                Some(uid),
+                json!({"method":"oidc","grant_type":f.grant_type,"error":e.reason}),
+            )
+            .await;
+        }
+    }
+    result
+}
+
+async fn exchange_inner(app: &App, f: &GrantForm) -> Result<Json<Value>> {
     let c = Client::load(&app.pool, &f.client_id).await?;
     c.authenticate(&f.client_secret)?;
     let code_flow = f.grant_type == "authorization_code";
     let mut db = app.pool.begin().await?;
     let grant = match f.grant_type.as_str() {
-        "authorization_code" => redeem(&mut db, &c, &f, &h).await?,
+        "authorization_code" => redeem(&mut db, &c, f).await.map_err(grant_error)?,
         "refresh_token" => {
             let key = hash(&f.refresh_token);
             let (sid,used,expires):(i64,Option<i64>,i64)=sqlx::query_as("SELECT r.sid,r.used_at,r.expires_at FROM oauth_refresh r JOIN oauth_grants g ON g.sid=r.sid WHERE r.token_hash=? AND g.client_id=? FOR UPDATE")
@@ -184,7 +223,7 @@ pub(super) async fn exchange(
             if expires <= now() {
                 return Err(invalid());
             }
-            let g = Grant::active(&mut db, sid).await?.0;
+            let g = Grant::active(&mut db, sid).await.map_err(grant_error)?.0;
             if g.app != c.app {
                 return Err(invalid());
             }
@@ -224,17 +263,24 @@ pub(super) async fn exchange(
     {
         eprintln!("写入授权审计失败");
     }
-    let (ip, ua) = session::client_info(&h);
-    let pool = app.pool.clone();
-    let app_name = grant_app;
-    tokio::spawn(async move {
-        if crate::mail::notify_login(&pool, grant_uid, grant_sid, &app_name, &ua, &ip)
-            .await
-            .is_err()
-        {
-            eprintln!("登录提醒邮件发送失败");
-        }
-    });
+    if code_flow {
+        let (ip, ua): (String, String) =
+            sqlx::query_as("SELECT ip,user_agent FROM sessions WHERE id=?")
+                .bind(grant_sid)
+                .fetch_optional(&app.pool)
+                .await?
+                .unwrap_or_default();
+        let pool = app.pool.clone();
+        let app_name = grant_app;
+        tokio::spawn(async move {
+            if crate::mail::notify_login(&pool, grant_uid, grant_sid, &app_name, &ua, &ip)
+                .await
+                .is_err()
+            {
+                eprintln!("登录提醒邮件发送失败");
+            }
+        });
+    }
     Ok(response)
 }
 #[derive(Clone, Deserialize)]

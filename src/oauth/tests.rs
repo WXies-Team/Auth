@@ -105,6 +105,17 @@ async fn oidc_mysql() {
     call(&public, second(&json!("")), 400).await;
     call(&public, second(&codes["recoveryCodes"][0]), 200).await;
     call(&public, second(&codes["recoveryCodes"][0]), 400).await;
+    let failed_logins: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM audit_logs WHERE actor_uid=? AND action='login.fail' AND result='fail'",
+    )
+    .bind(uid)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert!(
+        failed_logins >= 1,
+        "failed second-factor attempts must be audited"
+    );
     let read = |path: &str| {
         Request::get(path)
             .header("cookie", &cookie)
@@ -197,6 +208,27 @@ async fn oidc_mysql() {
     let (_, tokens) = call(&public, exchange(&verifier), 200).await;
     call(&public, exchange(&verifier), 400).await;
     let access = tokens["access_token"].as_str().unwrap();
+    // Bearer 请求不走 cookie CSRF；资料保存与会话写接口必须可用。
+    let bearer_put = Request::put("/api/profile")
+        .header("authorization", format!("Bearer {access}"))
+        .header("content-type", "application/json")
+        .body(Body::from(
+            json!({"nickname":"Bearer Name","avatarColor":2,"avatarImage":null}).to_string(),
+        ))
+        .unwrap();
+    call(&public, bearer_put, 200).await;
+    let saved: String = sqlx::query_scalar("SELECT nickname FROM user_profile WHERE user_id=?")
+        .bind(uid)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(saved, "Bearer Name");
+    let bearer_empty_revoke = Request::post("/api/sessions/revoke-many")
+        .header("authorization", format!("Bearer {access}"))
+        .header("content-type", "application/json")
+        .body(Body::from("{}"))
+        .unwrap();
+    call(&public, bearer_empty_revoke, 400).await;
     let profile = |raw: &str| {
         Request::get("/oauth/userinfo")
             .header("authorization", format!("Bearer {raw}"))
@@ -231,6 +263,17 @@ async fn oidc_mysql() {
     let (_, next) = call(&public, refresh(), 200).await;
     assert_ne!(tokens["refresh_token"], next["refresh_token"]);
     call(&public, refresh(), 400).await;
+    let oidc_fail: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM audit_logs WHERE actor_uid=? AND action='login.fail' AND detail LIKE '%\"method\":\"oidc\"%'",
+    )
+    .bind(uid)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert!(
+        oidc_fail >= 1,
+        "failed OAuth token redemption must be audited"
+    );
     call(
         &public,
         profile(next["access_token"].as_str().unwrap()),
@@ -246,6 +289,7 @@ async fn oidc_mysql() {
     for sql in [
         "DELETE FROM recovery_codes WHERE user_id=?",
         "DELETE FROM totp_factors WHERE user_id=?",
+        "DELETE FROM user_profile WHERE user_id=?",
         "DELETE FROM audit_logs WHERE actor_uid=?",
     ] {
         sqlx::query(sql).bind(uid).execute(&pool).await.unwrap();
@@ -432,6 +476,14 @@ async fn account_security_admin_and_internal_mysql() {
         401,
     )
     .await;
+    let reauth_fail: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM audit_logs WHERE actor_uid=? AND action='reauth' AND result='fail'",
+    )
+    .bind(uid)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert!(reauth_fail >= 1, "failed reauth must be audited");
     call(
         &public,
         web_post("/web/reauth", &cookie, &csrf, json!({"password":password})),
@@ -506,6 +558,14 @@ async fn account_security_admin_and_internal_mysql() {
         401,
     )
     .await;
+    let password_fail: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM audit_logs WHERE actor_uid=? AND action='login.fail' AND result='fail' AND detail LIKE '%\"method\":\"password\"%'",
+    )
+    .bind(uid)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert!(password_fail >= 1, "failed password login must be audited");
     password = next_password.clone();
     let (h, _) = password_login(&public, &email, &password).await;
     let (cookie, csrf) = cookie_jar(&h);

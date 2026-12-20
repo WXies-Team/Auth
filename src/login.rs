@@ -10,7 +10,9 @@ pub(crate) fn test_code(secret: &str) -> String {
     factor::at(secret, now() / 30000).unwrap()
 }
 
-use crate::{App, Error, ROOT_UID, Result, User, audit, hash, mail, now, session, token};
+use crate::{
+    App, Error, ROOT_UID, Result, User, audit, audit_failure, hash, mail, now, session, token,
+};
 use argon2::{Argon2, PasswordHash, PasswordHasher, PasswordVerifier, password_hash::SaltString};
 use axum::{
     Json, Router,
@@ -278,13 +280,28 @@ async fn password_login(
     Json(req): Json<Input>,
 ) -> Result<Response> {
     if !req.app.is_empty() {
+        login_failure(&app, 0, &req.email, "password", &req.app).await;
         return Err(Error::bad("参数不正确"));
     }
-    let uid = check_password(&app.pool, &req.email, &req.password).await?;
+    let uid = match check_password(&app.pool, &req.email, &req.password).await {
+        Ok(uid) => uid,
+        Err(e) => {
+            let addr = email(&req.email).unwrap_or_else(|_| req.email.trim().to_lowercase());
+            let known = lookup(&app.pool, &addr).await.ok().flatten().unwrap_or(0);
+            login_failure(&app, known, &addr, "password", "").await;
+            return Err(e);
+        }
+    };
     let enabled = factor::enabled(&app.pool, uid).await?;
     let trusted = enabled && trusted::valid(&app.pool, uid, &h).await?;
     if !enabled || trusted {
-        return complete(&app, uid, &h, trusted).await;
+        return match complete(&app, uid, &h, trusted).await {
+            Ok(r) => Ok(r),
+            Err(e) => {
+                login_failure(&app, uid, &req.email, "password", "").await;
+                Err(e)
+            }
+        };
     }
     let login_token = token();
     let t = now();
@@ -322,12 +339,28 @@ async fn email_login(
     h: HeaderMap,
     Json(req): Json<Input>,
 ) -> Result<Response> {
-    let addr = email(&req.email)?;
-    let uid = lookup(&app.pool, &addr)
-        .await?
-        .ok_or_else(|| Error::bad("邮箱未注册，请先注册"))?;
-    verify_otp(&app.pool, 0, "login", &addr, &req.code).await?;
-    complete(&app, uid, &h, false).await
+    let addr = match email(&req.email) {
+        Ok(addr) => addr,
+        Err(e) => {
+            login_failure(&app, 0, &req.email, "email_code", "").await;
+            return Err(e);
+        }
+    };
+    let Some(uid) = lookup(&app.pool, &addr).await? else {
+        login_failure(&app, 0, &addr, "email_code", "").await;
+        return Err(Error::bad("邮箱未注册，请先注册"));
+    };
+    if let Err(e) = verify_otp(&app.pool, 0, "login", &addr, &req.code).await {
+        login_failure(&app, uid, &addr, "email_code", "").await;
+        return Err(e);
+    }
+    match complete(&app, uid, &h, false).await {
+        Ok(r) => Ok(r),
+        Err(e) => {
+            login_failure(&app, uid, &addr, "email_code", "").await;
+            Err(e)
+        }
+    }
 }
 
 async fn second_factor(
@@ -337,21 +370,35 @@ async fn second_factor(
 ) -> Result<Response> {
     let key = hash(&req.login_token);
     let mut tx = app.pool.begin().await?;
-    let uid:i64=sqlx::query_scalar("SELECT user_id FROM login_states WHERE token_hash=? AND app='web' AND expires_at>=? AND attempts<5 FOR UPDATE")
-        .bind(&key).bind(now()).fetch_optional(&mut *tx).await?.ok_or_else(||Error::bad("登录请求已过期，请重新登录"))?;
+    let state = sqlx::query_scalar::<_, i64>("SELECT user_id FROM login_states WHERE token_hash=? AND app='web' AND expires_at>=? AND attempts<5 FOR UPDATE")
+        .bind(&key).bind(now()).fetch_optional(&mut *tx).await?;
+    let Some(uid) = state else {
+        drop(tx);
+        login_failure(&app, 0, "", "totp", "").await;
+        return Err(Error::bad("登录请求已过期，请重新登录"));
+    };
     let (method, result) = if !req.recovery_code.trim().is_empty() {
         (
             "recovery",
             factor::consume(&app, &mut tx, uid, &req.recovery_code, true).await,
         )
     } else if !req.email_code.trim().is_empty() {
-        let addr: String = sqlx::query_scalar(
+        let addr: Option<String> = sqlx::query_scalar(
             "SELECT email FROM users JOIN totp_factors ON user_id=id WHERE id=? AND enabled=1",
         )
         .bind(uid)
         .fetch_optional(&mut *tx)
-        .await?
-        .ok_or_else(|| Error::bad("该账号未开启两步验证，改用 Passkey 或密码登录"))?;
+        .await?;
+        let Some(addr) = addr else {
+            drop(tx);
+            let email_addr: String = sqlx::query_scalar("SELECT email FROM users WHERE id=?")
+                .bind(uid)
+                .fetch_optional(&app.pool)
+                .await?
+                .unwrap_or_default();
+            login_failure(&app, uid, &email_addr, "email_code", "").await;
+            return Err(Error::bad("该账号未开启两步验证，改用 Passkey 或密码登录"));
+        };
         (
             "email_code",
             otp::consume(&mut tx, 0, "login_2fa", &addr, req.email_code.trim()).await,
@@ -375,11 +422,30 @@ async fn second_factor(
         .execute(&mut *tx)
         .await?;
     tx.commit().await?;
-    result?;
+    if let Err(e) = result {
+        let addr: String = sqlx::query_scalar("SELECT email FROM users WHERE id=?")
+            .bind(uid)
+            .fetch_optional(&app.pool)
+            .await?
+            .unwrap_or_default();
+        login_failure(&app, uid, &addr, method, "").await;
+        return Err(e);
+    }
     if method == "recovery" {
         factor::used(&app.pool, uid).await
     }
-    let mut response = complete(&app, uid, &h, true).await?;
+    let mut response = match complete(&app, uid, &h, true).await {
+        Ok(r) => r,
+        Err(e) => {
+            let addr: String = sqlx::query_scalar("SELECT email FROM users WHERE id=?")
+                .bind(uid)
+                .fetch_optional(&app.pool)
+                .await?
+                .unwrap_or_default();
+            login_failure(&app, uid, &addr, method, "").await;
+            return Err(e);
+        }
+    };
     if req.trust_device
         && trusted::issue(&app.pool, uid, &h, &mut response)
             .await
@@ -391,6 +457,40 @@ async fn second_factor(
 }
 
 async fn reauth(State(app): State<App>, user: User, Json(req): Json<Input>) -> Reply {
+    let method_hint = if !req.password.trim().is_empty() {
+        "password"
+    } else if !req.recovery_code.trim().is_empty()
+        || factor::normalized(req.totp_code.trim()).is_some()
+    {
+        "recovery"
+    } else {
+        "totp"
+    };
+    match reauth_inner(&app, &user, &req).await {
+        Ok(method) => {
+            record(&app.pool, user.uid, "reauth", json!({"method":method})).await;
+            Ok(ok())
+        }
+        Err(e) => {
+            if audit_failure(
+                &app.pool,
+                user.uid,
+                Some(&user.email),
+                "reauth",
+                Some(user.uid),
+                json!({"method":method_hint}),
+            )
+            .await
+            .is_err()
+            {
+                eprintln!("写入重新验证失败审计失败");
+            }
+            Err(e)
+        }
+    }
+}
+
+async fn reauth_inner(app: &App, user: &User, req: &Input) -> Result<&'static str> {
     let method = if !req.password.trim().is_empty() {
         if check_password(&app.pool, &user.email, &req.password).await? != user.uid {
             return Err(Error::unauthorized());
@@ -411,7 +511,7 @@ async fn reauth(State(app): State<App>, user: User, Json(req): Json<Input>) -> R
             return Err(Error::bad("两步验证尚未开启，改用 Passkey 或密码验证"));
         }
         let mut tx = app.pool.begin().await?;
-        factor::consume(&app, &mut tx, user.uid, code, recovery).await?;
+        factor::consume(app, &mut tx, user.uid, code, recovery).await?;
         tx.commit().await?;
         if recovery {
             factor::used(&app.pool, user.uid).await;
@@ -420,15 +520,14 @@ async fn reauth(State(app): State<App>, user: User, Json(req): Json<Input>) -> R
             "totp"
         }
     };
-    refresh(&app.pool, &user).await?;
+    refresh(&app.pool, user).await?;
     if method != "password" {
         sqlx::query("UPDATE session_proofs SET verified_mfa=1 WHERE sid=?")
             .bind(user.sid)
             .execute(&app.pool)
             .await?;
     }
-    record(&app.pool, user.uid, "reauth", json!({"method":method})).await;
-    Ok(ok())
+    Ok(method)
 }
 
 async fn refresh(pool: &MySqlPool, user: &User) -> Result<()> {
@@ -439,6 +538,34 @@ async fn refresh(pool: &MySqlPool, user: &User) -> Result<()> {
         .execute(pool)
         .await?;
     Ok(())
+}
+
+async fn login_failure(app: &App, uid: i64, raw_email: &str, method: &str, login_app: &str) {
+    let addr = raw_email.trim().to_lowercase();
+    let email = if uid > 0 {
+        addr
+    } else if addr.is_empty() {
+        String::new()
+    } else {
+        crate::common::masked(&addr)
+    };
+    let mut detail = json!({"method": method});
+    if !login_app.is_empty() {
+        detail["app"] = json!(login_app);
+    }
+    if audit_failure(
+        &app.pool,
+        uid,
+        (!email.is_empty()).then_some(email.as_str()),
+        "login.fail",
+        (uid > 0).then_some(uid),
+        detail,
+    )
+    .await
+    .is_err()
+    {
+        eprintln!("写入登录失败审计失败");
+    }
 }
 
 async fn record(pool: &MySqlPool, uid: i64, action: &str, detail: Value) {

@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS oauth_requests (
   state TEXT NOT NULL, nonce VARCHAR(512) NOT NULL, challenge CHAR(43) NOT NULL,
   scope VARCHAR(255) NOT NULL, expires_at BIGINT NOT NULL,
   uid BIGINT NULL, web_sid BIGINT NULL, code_hash BINARY(64) UNIQUE,
+  ip VARCHAR(64) NOT NULL DEFAULT '', user_agent VARCHAR(512) NOT NULL DEFAULT '',
   KEY ix_expiry(expires_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 CREATE TABLE IF NOT EXISTS oauth_grants (

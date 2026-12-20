@@ -154,8 +154,12 @@ async fn verify(app: &App, h: &HeaderMap, f: Finish, owner: Option<&User>) -> Re
     let result = core
         .authenticate_credential(&response, &state)
         .map_err(verification_error)?;
-    if !result.user_verified() || count > 0 && i64::from(result.counter()) <= count {
+    if !result.user_verified() {
         return Err(invalid());
+    }
+    let new_count = i64::from(result.counter());
+    if new_count <= count && count != 0 {
+        eprintln!("passkey 计数器未前进，可能是克隆或同步型实现");
     }
     sqlx::query("UPDATE passkeys SET sign_count=?,last_used_at=?,backup_state=? WHERE id=?")
         .bind(result.counter())
