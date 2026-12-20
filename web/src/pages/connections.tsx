@@ -80,7 +80,7 @@ export default function ConnectionsPage() {
                         email: '邮箱地址',
                         openid: '账号标识',
                         profile: '个人资料',
-                        offline_access: '离线时维持登录',
+                        offline_access: '长期保持登录',
                       } as Record<string, string>)[s] ?? s).filter((v, i, a) => a.indexOf(v) === i).join('、') : '账号标识与邮箱'}
                     </p>
                   </div>

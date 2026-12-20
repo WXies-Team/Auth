@@ -180,6 +180,55 @@ async fn oidc_mysql() {
     call(&public, factor("/api/account/export", json!({})), 200).await;
     let verifier = token();
     let challenge = B64.encode(Sha256::digest(verifier.as_bytes()));
+    // 授权页文档的 CSP 必须放行已登记的跨站回调源，否则 Chrome 会拦住 POST 后的 303。
+    let external_client = format!("test-{}", &token()[..16]);
+    sqlx::query("INSERT INTO oauth_clients(app,client_id,secret_hash,redirect_uris,created_by,created_at) VALUES('Shortener',?,?,?,?,?)")
+        .bind(&external_client)
+        .bind(hash(&token()))
+        .bind(r#"["https://passport.example.test/oauth.php"]"#)
+        .bind(uid)
+        .bind(now())
+        .execute(&pool)
+        .await
+        .unwrap();
+    let (html_headers, _) = call(
+        &public,
+        Request::get(format!(
+            "/oauth/authorize?client_id={external_client}&redirect_uri=https%3A%2F%2Fpassport.example.test%2Foauth.php"
+        ))
+        .body(Body::empty())
+        .unwrap(),
+        200,
+    )
+    .await;
+    let html_csp = html_headers
+        .get("content-security-policy")
+        .unwrap()
+        .to_str()
+        .unwrap();
+    assert!(
+        html_csp.contains("form-action 'self' https://passport.example.test;"),
+        "authorize page CSP must allow the registered redirect origin: {html_csp}"
+    );
+    let (bad_headers, _) = call(
+        &public,
+        Request::get(format!(
+            "/oauth/authorize?client_id={external_client}&redirect_uri=https%3A%2F%2Fevil.example%2Foauth.php"
+        ))
+        .body(Body::empty())
+        .unwrap(),
+        200,
+    )
+    .await;
+    let bad_csp = bad_headers
+        .get("content-security-policy")
+        .unwrap()
+        .to_str()
+        .unwrap();
+    assert!(
+        !bad_csp.contains("https://evil.example"),
+        "unregistered redirect origin must never enter CSP: {bad_csp}"
+    );
     let client = "ExpenseDiary-android";
     let uri = "https://auth.horatio.cn/native/ExpenseDiary/android/callback";
     let path = format!(
@@ -194,6 +243,10 @@ async fn oidc_mysql() {
         200,
     )
     .await;
+    assert_eq!(
+        info["native"], true,
+        "native app redirects must be marked native"
+    );
     let decision = || {
         let mut req = post_form(
             "/oauth/authorize/confirm",
@@ -312,6 +365,11 @@ async fn oidc_mysql() {
     ] {
         sqlx::query(sql).bind(uid).execute(&pool).await.unwrap();
     }
+    sqlx::query("DELETE FROM oauth_clients WHERE client_id=?")
+        .bind(&external_client)
+        .execute(&pool)
+        .await
+        .unwrap();
     sqlx::query("DELETE u,s,p,g,r,c FROM users u JOIN sessions s ON s.user_id=u.id LEFT JOIN session_proofs p ON p.sid=s.id LEFT JOIN oauth_grants g ON g.sid=s.id LEFT JOIN oauth_refresh r ON r.sid=s.id LEFT JOIN oauth_consents c ON c.uid=u.id WHERE u.id=?")
         .bind(uid).execute(&pool).await.unwrap();
 }

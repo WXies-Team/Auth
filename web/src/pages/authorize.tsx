@@ -105,6 +105,13 @@ export function ConsentCard({
   const showSkeleton = useLoadingSkeleton(isLoading, 300, 200)
   const { session, logout, loggingOut: switching } = useAuth()
   const { data: profile } = useProfile(!!session)
+  const [submitting, setSubmitting] = React.useState(false)
+
+  function decide(decision: 'allow' | 'deny') {
+    if (submitting) return
+    setSubmitting(true)
+    submitDecision(data!.tx, decision)
+  }
 
   // 保留原始授权参数。重新登录后，服务端为新账号和会话创建独立的授权事务。
   function switchAccount() {
@@ -117,9 +124,11 @@ export function ConsentCard({
   const errInfo = error instanceof ApiError ? error : null
   // 错误回执带上了事务里的应用身份：拒绝页也按「应用名」返回，而不是裸域名。
   const errName = errInfo?.appName || errInfo?.app || ''
-  // 只有服务端确认过的授权事务才能提供外部返回入口。
+  // 只有服务端确认过的授权事务才能提供外部返回入口；原生 App 的托管回调不是外部网站。
   const errHost = errInfo?.redirectHost || ''
-  const errOrigin = errHost ? `https://${errHost}` : null
+  const errNative = errInfo?.native === true
+  const errOrigin = errHost && !errNative ? `https://${errHost}` : null
+  const native = data?.native === true
   // 返回按钮一律用应用名；没有应用名（无效客户端等）才退到域名，再没有就回控制台。
   const backLabel = errName || errHost
   // 账号头像沿用控制台那一套：有图用图，没图用昵称首字 + 主题色。
@@ -272,21 +281,32 @@ export function ConsentCard({
                 </p>
               </div>
 
-              <Alert variant="warning">
-                <ShieldAlert className="size-4" />
-                <AlertDescription>
-                  <p>
-                    完成后会回到 <span className="text-foreground font-medium">{appName}</span>（
-                    <span className="font-mono [overflow-wrap:anywhere]">{data.redirectHost}</span>），它不是本站域名。
-                  </p>
-                </AlertDescription>
-              </Alert>
+              {native ? (
+                <Alert>
+                  <CircleCheck className="text-success size-4" />
+                  <AlertDescription>
+                    <p>
+                      完成后会返回 <span className="text-foreground font-medium">{appName}</span> 完成登录。
+                    </p>
+                  </AlertDescription>
+                </Alert>
+              ) : (
+                <Alert variant="warning">
+                  <ShieldAlert className="size-4" />
+                  <AlertDescription>
+                    <p>
+                      完成后会回到 <span className="text-foreground font-medium">{appName}</span>（
+                      <span className="font-mono [overflow-wrap:anywhere]">{data.redirectHost}</span>），它不是本站域名。
+                    </p>
+                  </AlertDescription>
+                </Alert>
+              )}
 
               <div className="flex flex-col-reverse gap-2 sm:grid sm:grid-cols-2">
-                <Button disabled={switching} variant="outline" className="w-full" onClick={() => submitDecision(data.tx, 'deny')}>
+                <Button disabled={switching || submitting} variant="outline" className="w-full" onClick={() => decide('deny')}>
                   拒绝
                 </Button>
-                <Button disabled={switching} className="w-full" onClick={() => submitDecision(data.tx, 'allow')}>允许授权</Button>
+                <Button disabled={switching || submitting} className="w-full" onClick={() => decide('allow')}>允许授权</Button>
               </div>
 
               <p className="text-muted-foreground text-center text-xs">
