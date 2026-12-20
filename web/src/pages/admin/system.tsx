@@ -87,7 +87,7 @@ export default function AdminSystemPage() {
                   <p className="text-destructive break-all text-xs">最近发信错误：{data.mailLastError}</p>
                 )}
                 <p className="text-muted-foreground text-xs">
-                  {data.goVersion} · 数据库 {data.counts.tables} 张表 / {data.counts.indexes} 个索引 · schema {data.schemaVersion}
+                  {data.runtime} · 数据库 {data.counts.tables} 张表 / {data.counts.indexes} 个索引 · schema {data.schemaVersion}
                 </p>
                 <div className="flex items-center gap-2">
                   <Fingerprint className="text-muted-foreground size-4" />

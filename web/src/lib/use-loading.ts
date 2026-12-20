@@ -42,5 +42,5 @@ export function useLoadingSkeleton(loading: boolean, minShow = 300, delay = 0): 
     return () => window.clearTimeout(timer)
   }, [loading, minShow, delay])
 
-  return visible
+  return visible || (loading && delay <= 0)
 }

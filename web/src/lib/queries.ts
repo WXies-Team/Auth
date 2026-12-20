@@ -2,6 +2,14 @@ import { useQuery } from '@tanstack/react-query'
 import { api } from './api'
 import type { Passkey, Profile, SessionInfo, TOTPStatus } from './types'
 
+export function useRegistrationConfig() {
+  return useQuery({
+    queryKey: ['registration-config'],
+    queryFn: () => api.get<{ enabled: boolean }>('/web/register/config', { reauth: false }),
+    staleTime: 10_000,
+  })
+}
+
 export function useSessions() {
   return useQuery({
     queryKey: ['sessions'],
@@ -23,8 +31,9 @@ export function useTotp() {
   })
 }
 
-export function useProfile() {
+export function useProfile(enabled = true) {
   return useQuery({
+    enabled,
     queryKey: ['profile'],
     queryFn: () => api.get<Profile>('/api/profile'),
   })

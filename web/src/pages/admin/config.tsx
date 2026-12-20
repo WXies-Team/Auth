@@ -72,8 +72,8 @@ const GROUPS: { section: Section; title: string; desc: string; keys: string[] }[
   {
     section: 'integration',
     title: '注销钩子',
-    desc: '与各接入应用共享的 Bearer 令牌与各自的注销地址。',
-    keys: ['hook_token', 'hook_calorie_diary', 'hook_expense_diary'],
+    desc: '两个日记服务各自的回环注销地址。共享令牌由服务端环境配置。',
+    keys: ['hook_calorie_diary', 'hook_expense_diary'],
   },
   {
     section: 'integration',
@@ -188,7 +188,6 @@ const LABELS: Record<string, string> = {
   mail_smtp_port: 'SMTP 端口',
   mail_smtp_user: 'SMTP 账号',
   mail_smtp_pass: 'SMTP 密码',
-  hook_token: '钩子 Bearer',
   hook_calorie_diary: '热量日记注销地址',
   hook_expense_diary: '开支日记注销地址',
   webauthn_opaque_origins: 'Android origin',

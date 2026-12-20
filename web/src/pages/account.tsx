@@ -11,6 +11,9 @@ import {
 import { api } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
 import { useProfile } from '@/lib/queries'
+import type { Profile } from '@/lib/types'
+import { LoadError } from '@/components/ui/load-error'
+import { Skeleton } from '@/components/ui/skeleton'
 import { PageHeader } from '@/components/ui/page-header'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -41,32 +44,29 @@ async function fileToAvatar(file: File): Promise<string> {
 export default function AccountPage() {
   const { session, logout } = useAuth()
   const qc = useQueryClient()
-  const { data: profile } = useProfile()
-
-  const [nickname, setNickname] = React.useState('')
-  const [color, setColor] = React.useState(0)
-  const [image, setImage] = React.useState<string | null>(null)
-  const [loginNotify, setLoginNotify] = React.useState(true)
+  const { data: profile, isLoading, refetch, isError } = useProfile()
+  const [draft, setDraft] = React.useState<Partial<Pick<Profile, 'nickname' | 'avatarColor' | 'avatarImage'>>>({})
+  const nickname = draft.nickname ?? profile?.nickname ?? ''
+  const color = draft.avatarColor ?? profile?.avatarColor ?? 0
+  const image = draft.avatarImage === undefined ? profile?.avatarImage ?? null : draft.avatarImage
   const [savingProfile, setSavingProfile] = React.useState(false)
-
-  React.useEffect(() => {
-    if (!profile) return
-    setNickname(profile.nickname)
-    setColor(profile.avatarColor || 0)
-    setImage(profile.avatarImage)
-    setLoginNotify(profile.loginNotify)
-  }, [profile])
+  const [savingNotify, setSavingNotify] = React.useState(false)
+  const [processingImage, setProcessingImage] = React.useState(false)
+  const locked = !profile || isError || savingProfile || savingNotify || processingImage
 
   const dirty =
     !!profile &&
     (nickname !== profile.nickname || color !== profile.avatarColor || image !== profile.avatarImage)
 
   async function saveProfile() {
+    if (locked || !dirty) return
     setSavingProfile(true)
     try {
-      await api.put('/api/profile', { nickname: nickname.trim(), avatarColor: color, avatarImage: image })
+      await qc.cancelQueries({ queryKey: ['profile'] })
+      const updated = await api.put<Profile>('/api/profile', { nickname: nickname.trim(), avatarColor: color, avatarImage: image })
+      qc.setQueryData(['profile'], updated)
+      setDraft({})
       toast.success('资料已保存')
-      await qc.invalidateQueries({ queryKey: ['profile'] })
       await qc.invalidateQueries({ queryKey: ['session'] })
     } catch (err) {
       toast.error(err instanceof Error ? err.message : '没有保存成功，重试')
@@ -76,19 +76,21 @@ export default function AccountPage() {
   }
 
   async function toggleNotify(next: boolean) {
-    const prev = loginNotify
-    setLoginNotify(next)
+    if (!profile || locked) return
+    setSavingNotify(true)
     try {
-      await api.put('/api/profile', {
-        nickname: profile?.nickname ?? '',
-        avatarColor: profile?.avatarColor ?? 0,
-        avatarImage: profile?.avatarImage ?? null,
+      await qc.cancelQueries({ queryKey: ['profile'] })
+      const updated = await api.put<Profile>('/api/profile', {
+        nickname: profile.nickname,
+        avatarColor: profile.avatarColor,
+        avatarImage: profile.avatarImage,
         loginNotify: next,
       })
-      await qc.invalidateQueries({ queryKey: ['profile'] })
+      qc.setQueryData(['profile'], updated)
     } catch (err) {
-      setLoginNotify(prev)
       toast.error(err instanceof Error ? err.message : '没有保存成功，重试')
+    } finally {
+      setSavingNotify(false)
     }
   }
 
@@ -101,84 +103,99 @@ export default function AccountPage() {
           <CardTitle>个人资料</CardTitle>
           <CardDescription>昵称和头像会显示在控制台与已接入的应用中。</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-6">
-          <div className="flex flex-wrap items-center gap-4">
-            <Avatar className="size-16">
-              <AvatarImage src={avatarDataUrl(image)} alt="" />
-              <AvatarFallback className="text-xl" style={{ background: PALETTE[color] ?? PALETTE[0], color: '#fff' }}>
-                {initials(nickname || session?.email || '?')}
-              </AvatarFallback>
-            </Avatar>
-            <div className="flex flex-wrap gap-2">
-              <Button variant="outline" size="sm" asChild>
-                <label className="cursor-pointer">
-                  <Upload /> 上传头像
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={async (e) => {
-                      const file = e.target.files?.[0]
-                      e.target.value = ''
-                      if (!file) return
-                      try {
-                        setImage(await fileToAvatar(file))
-                      } catch (err) {
-                        toast.error(err instanceof Error ? err.message : '图片处理失败')
-                      }
-                    }}
-                  />
-                </label>
-              </Button>
-              {image && (
-                <Button variant="ghost" size="sm" onClick={() => setImage(null)}>
-                  移除头像
-                </Button>
-              )}
+        <CardContent>
+          {isLoading ? (
+            <div aria-busy="true" className="space-y-4">
+              <Skeleton className="size-16 rounded-full" />
+              <Skeleton className="h-10 w-full sm:w-1/2" />
+              <Skeleton className="h-10 w-32" />
             </div>
-          </div>
-
-          <div className={cn('grid grid-cols-1 items-start gap-4', !image && 'sm:grid-cols-2')}>
-            <div className="space-y-2">
-              <Label htmlFor="nickname">昵称</Label>
-              <Input
-                id="nickname"
-                value={nickname}
-                maxLength={64}
-                onChange={(e) => setNickname(e.target.value)}
-                placeholder="留空则显示邮箱前缀"
-              />
-            </div>
-            {/* 底色只是「没有头像时」的首字占位底色：有照片时这组控件没有任何作用，收起来。 */}
-            {!image && (
-              <div className="space-y-2">
-                <Label>头像底色</Label>
+          ) : !profile || isError ? (
+            <LoadError subject="个人资料" retry={refetch} />
+          ) : (
+            <fieldset disabled={locked} className="min-w-0 space-y-6">
+              <div className="flex flex-wrap items-center gap-4">
+                <Avatar className="size-16">
+                  <AvatarImage src={avatarDataUrl(image)} alt="" />
+                  <AvatarFallback className="text-xl" style={{ background: PALETTE[color] ?? PALETTE[0], color: '#fff' }}>
+                    {initials(nickname || session?.email || '?')}
+                  </AvatarFallback>
+                </Avatar>
                 <div className="flex flex-wrap gap-2">
-                  {PALETTE.map((hex, i) => (
-                    <button
-                      key={hex}
-                      type="button"
-                      aria-label={`头像底色 ${i + 1}`}
-                      aria-pressed={color === i}
-                      onClick={() => setColor(i)}
-                      className={cn(
-                        'size-8 rounded-full ring-2 ring-offset-2 ring-offset-background transition',
-                        color === i ? 'ring-foreground' : 'ring-transparent',
-                      )}
-                      style={{ background: hex }}
-                    />
-                  ))}
+                  <Button variant="outline" size="sm" asChild>
+                    <label className="cursor-pointer">
+                      <Upload /> 上传头像
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0]
+                          e.target.value = ''
+                          if (!file) return
+                            setProcessingImage(true)
+                            try {
+                              const avatarImage = await fileToAvatar(file)
+                              setDraft((prev) => ({ ...prev, avatarImage }))
+                            } catch (err) {
+                              toast.error(err instanceof Error ? err.message : '图片处理失败')
+                            } finally {
+                              setProcessingImage(false)
+                          }
+                        }}
+                      />
+                    </label>
+                  </Button>
+                  {image && (
+                    <Button variant="ghost" size="sm" onClick={() => setDraft({ ...draft, avatarImage: null })}>
+                      移除头像
+                    </Button>
+                  )}
                 </div>
               </div>
-            )}
-          </div>
 
-          <div className="flex items-center gap-2">
-            <Button onClick={saveProfile} disabled={!dirty || savingProfile}>
-              {savingProfile ? <Loader2 className="animate-spin" /> : <Save />} 保存资料
-            </Button>
+              <div className={cn('grid grid-cols-1 items-start gap-4', !image && 'sm:grid-cols-2')}>
+                <div className="space-y-2">
+                  <Label htmlFor="nickname">昵称</Label>
+                  <Input
+                    id="nickname"
+                    value={nickname}
+                    maxLength={64}
+                    onChange={(e) => setDraft({ ...draft, nickname: e.target.value })}
+                    placeholder="留空则显示邮箱前缀"
+                  />
+                </div>
+                {/* 底色只是「没有头像时」的首字占位底色：有照片时这组控件没有任何作用，收起来。 */}
+                {!image && (
+                  <div className="space-y-2">
+                    <Label>头像底色</Label>
+                    <div className="flex flex-wrap gap-2">
+                      {PALETTE.map((hex, i) => (
+                        <button
+                          key={hex}
+                          type="button"
+                          aria-label={`头像底色 ${i + 1}`}
+                          aria-pressed={color === i}
+                          onClick={() => setDraft({ ...draft, avatarColor: i })}
+                          className={cn(
+                            'size-8 rounded-full ring-2 ring-offset-2 ring-offset-background transition',
+                            color === i ? 'ring-foreground' : 'ring-transparent',
+                          )}
+                          style={{ background: hex }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
 
-          </div>
+              <div className="flex items-center gap-2">
+                <Button onClick={saveProfile} disabled={!dirty || savingProfile}>
+                  {savingProfile ? <Loader2 className="animate-spin" /> : <Save />} 保存资料
+                </Button>
+              </div>
+            </fieldset>
+          )}
         </CardContent>
       </Card>
 
@@ -210,7 +227,9 @@ export default function AccountPage() {
         <CardContent>
           <label className="flex items-center justify-between gap-4">
             <span className="text-sm">新设备登录邮件</span>
-            <Switch checked={loginNotify} onCheckedChange={(v) => void toggleNotify(v)} />
+            {profile && !isError ? (
+              <Switch disabled={locked} aria-busy={savingNotify} checked={profile.loginNotify} onCheckedChange={(v) => void toggleNotify(v)} />
+            ) : isLoading ? <Skeleton className="h-6 w-12" /> : <span className="text-sm">暂不可用</span>}
           </label>
         </CardContent>
       </Card>
@@ -254,10 +273,7 @@ export default function AccountPage() {
         <CardContent>
           <DeleteAccount
             email={session?.email ?? ''}
-            onDone={async () => {
-              await logout()
-              window.location.assign('/web/login')
-            }}
+            onDone={() => void logout()}
           />
         </CardContent>
       </Card>

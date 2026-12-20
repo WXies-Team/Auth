@@ -1,5 +1,6 @@
 # 构建产物
 /dist/
+/target/
 web/node_modules/
 web/dist/
 *.tsbuildinfo

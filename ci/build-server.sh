@@ -1,50 +1,29 @@
 #!/usr/bin/env bash
-#
-# 构建统一账号服务并打包成 tar：tar 内首层是 server/，解压后为 server/bin/server
-# 单个静态二进制——ci/deploy-server.sh 做 `tar -xf --strip-components=1` →
-# `chmod +x bin/server` → 切 symlink → supervisorctl restart → curl /health。
-#
-# 用法：ci/build-server.sh
-# 产物：dist/server.tar
 set -euo pipefail
-
 cd "$(dirname "$0")/.."
 
-GO=${GO:-go}
-command -v "$GO" >/dev/null || { echo "::error::未找到 go，请先安装（或用 actions/setup-go）"; exit 1; }
+mkdir -p dist
+stage=$(mktemp -d dist/stage.XXXXXXXX)
+trap 'rm -rf "$stage"' EXIT
+mkdir -p "$stage/server/bin"
+export AUTH_BUILD_COMMIT="${GITHUB_SHA:-$(git rev-parse --verify HEAD 2>/dev/null || true)}"
+(
+  cd web
+  npm ci
+  npm run build
+)
+test -s internal/ui/dist/index.html
+test -s internal/ui/static/brand/auth-mail-128.png
+mkdir -p "$stage/server/internal/ui"
+cp -R internal/ui/{dist,static} "$stage/server/internal/ui/"
+cp -R migrations "$stage/server/"
 
-OUT_TAR="dist/server.tar"
-STAGE="dist/go-stage"
-
-# 前端产物随源码提交：CI 不跑 Node，避免自托管 runner 依赖 npm 网络。
-# 改 UI 后先在本地 `cd web && npm run build`，把 internal/ui/dist 一起提交。
-if [ ! -f internal/ui/dist/index.html ]; then
-  echo "::error::缺少前端产物 internal/ui/dist/index.html；先 cd web && npm ci && npm run build"
-  exit 1
-fi
-
-echo "== go build（CGO_ENABLED=0 出静态二进制）==="
-# 关 CGO：服务器与构建机的 glibc 版本不保证一致，静态链接才能保证扔上去就能跑
-rm -rf "$STAGE"
-mkdir -p "$STAGE/server/bin"
-CGO_ENABLED=0 "$GO" build -trimpath -ldflags "-s -w" -o "$STAGE/server/bin/server" ./cmd/server
-
-echo "== 打包 =="
-mkdir -p "$(dirname "$OUT_TAR")"
-tar -cf "$OUT_TAR" -C "$STAGE" server
-rm -rf "$STAGE"
-
-echo "== 校验结构 =="
-TAR_ROOTS=$(tar -tf "$OUT_TAR" | awk -F/ '{print $1}' | sort -u)
-if [ "$TAR_ROOTS" != "server" ]; then
-  echo "::error::tar 首层应只有 server/，实际是：$TAR_ROOTS"
-  exit 1
-fi
-if ! tar -tf "$OUT_TAR" | grep -qx "server/bin/server"; then
-  echo "::error::tar 里缺少 server/bin/server——部署脚本 chmod +x bin/server 会失败"
-  exit 1
-fi
-
-echo "== 产物 =="
-ls -lh "$OUT_TAR"
-tar -tf "$OUT_TAR"
+(
+  cargo +1.100.1 test --locked
+  cargo +1.100.1 build --locked --release --target-dir target --bin auth-server
+)
+install -m 755 target/release/auth-server "$stage/server/bin/server"
+tar -cf "$stage/server.tar" -C "$stage" server
+tar -tf "$stage/server.tar" server/bin/server server/internal/ui/dist/index.html server/internal/ui/static/brand/auth-mail-128.png
+mv -f "$stage/server.tar" dist/server.tar
+sha256sum dist/server.tar

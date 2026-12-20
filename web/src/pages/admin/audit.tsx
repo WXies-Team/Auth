@@ -87,7 +87,7 @@ export default function AdminAuditPage() {
               <RefreshCw className={isFetching ? 'animate-spin' : ''} /> 刷新
             </Button>
             <Button variant="outline" size="sm" asChild>
-              <a href={`/admin/audit?${params}&format=csv`}>
+              <a href={`/admin/audit?${params.toString()}&format=csv`}>
                 <Download /> 导出 CSV
               </a>
             </Button>

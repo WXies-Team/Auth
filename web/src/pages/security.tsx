@@ -16,6 +16,7 @@ import { Label } from '@/components/ui/label'
 import { OtpInput } from '@/components/ui/otp-input'
 import { Progress } from '@/components/ui/progress'
 import { ListSkeleton, Skeleton } from '@/components/ui/skeleton'
+import { LoadError } from '@/components/ui/load-error'
 import { useLoadingSkeleton } from '@/lib/use-loading'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { CopyButton } from '@/components/ui/copy-button'
@@ -28,7 +29,7 @@ type CodeAction = 'disable' | 'regenerate' | null
 
 export default function SecurityPage() {
   const qc = useQueryClient()
-  const { data, isLoading } = useTotp()
+  const { data, isLoading, refetch } = useTotp()
   const showSkeleton = useLoadingSkeleton(isLoading)
   const trusted = useQuery({
     queryKey: ['trusted-devices'],
@@ -131,9 +132,10 @@ export default function SecurityPage() {
     URL.revokeObjectURL(url)
   }
 
-  if (showSkeleton) {
+  if (isLoading || (showSkeleton && data)) {
     return <Skeleton className="h-40 w-full" />
   }
+  if (!data && !codes) return <LoadError subject="两步验证状态" retry={refetch} />
 
   return (
     <div className="space-y-6">

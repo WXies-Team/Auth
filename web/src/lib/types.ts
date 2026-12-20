@@ -210,7 +210,7 @@ export type SystemStatus = {
   jwtConfigured: boolean
   passkeysConfigured: boolean
   buildCommit: string
-  goVersion: string
+  runtime: string
   mailLastError: string
   schemaVersion: string
   counts: { users: number; sessions: number; passkeys: number; totp: number; tables: number; indexes: number }

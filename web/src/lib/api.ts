@@ -94,6 +94,7 @@ async function request<T>(path: string, opts: Options = {}, retried = false): Pr
         const authPath =
           path.startsWith('/web/login') ||
           path.startsWith('/web/session') ||
+          path === '/web/logout' ||
           path.startsWith('/auth/') ||
           path.startsWith('/webauthn/login')
         if (reason === 'session_expired' && !authPath) {

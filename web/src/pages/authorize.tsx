@@ -34,20 +34,6 @@ function initial(value: string): string {
   return (value.trim()[0] ?? 'A').toUpperCase()
 }
 
-// 失败时「返回」的去处：授权请求里 redirect_uri 的 origin（只认 http/https）。
-// 拿不到就回 Auth 控制台——回登录页是死路：tx 已失效，重新登录也续不上。
-function appReturn(search: string): { origin: string; host: string } | null {
-  const raw = new URLSearchParams(search).get('redirect_uri')
-  if (!raw) return null
-  try {
-    const u = new URL(raw)
-    if (u.protocol !== 'https:' && u.protocol !== 'http:') return null
-    return { origin: u.origin, host: u.host }
-  } catch {
-    return null
-  }
-}
-
 // 应用图标用品牌登记表里的站内图标（/brand/<App>-icon.svg），加载失败再退回首字方块。
 function AppBadge({ icon, name }: { icon?: string; name: string }) {
   const [failed, setFailed] = React.useState(false)
@@ -117,32 +103,23 @@ export function ConsentCard({
   next: string
 }) {
   const showSkeleton = useLoadingSkeleton(isLoading, 300, 200)
-  const { session, logout } = useAuth()
-  const { data: profile } = useProfile()
-  const [switching, setSwitching] = React.useState(false)
+  const { session, logout, loggingOut: switching } = useAuth()
+  const { data: profile } = useProfile(!!session)
 
-  // 换账号 = 结束会话后重放当前授权地址：没有会话时服务端会新建 tx 并 302 到登录页，
-  // 登录成功按 tx 续跑；同意仍由新登录的人做（tx 只存请求参数，不绑定用户）。
-  // 这样在「没有访问权限」页（拿不到 tx）也能用同一个动作。
-  async function switchAccount() {
-    if (switching) return
-    setSwitching(true)
-    try {
-      await logout()
-    } finally {
-      window.location.assign(next)
-    }
+  // 保留原始授权参数。重新登录后，服务端为新账号和会话创建独立的授权事务。
+  function switchAccount() {
+    return logout(next)
   }
 
   // 200ms 内回来的请求（同机接口的常态）不画骨架：卡片一次成型，不会先短后长。
   const pending = isLoading && !showSkeleton
   const appName = data?.appName || data?.app
-  const back = appReturn(next.includes('?') ? next.slice(next.indexOf('?') + 1) : '')
   const errInfo = error instanceof ApiError ? error : null
   // 错误回执带上了事务里的应用身份：拒绝页也按「应用名」返回，而不是裸域名。
   const errName = errInfo?.appName || errInfo?.app || ''
-  const errHost = errInfo?.redirectHost || back?.host || ''
-  const errOrigin = back?.origin ?? (errInfo?.redirectHost ? `https://${errInfo.redirectHost}` : null)
+  // 只有服务端确认过的授权事务才能提供外部返回入口。
+  const errHost = errInfo?.redirectHost || ''
+  const errOrigin = errHost ? `https://${errHost}` : null
   // 返回按钮一律用应用名；没有应用名（无效客户端等）才退到域名，再没有就回控制台。
   const backLabel = errName || errHost
   // 账号头像沿用控制台那一套：有图用图，没图用昵称首字 + 主题色。
@@ -306,10 +283,10 @@ export function ConsentCard({
               </Alert>
 
               <div className="flex flex-col-reverse gap-2 sm:grid sm:grid-cols-2">
-                <Button variant="outline" className="w-full" onClick={() => submitDecision(data.tx, 'deny')}>
+                <Button disabled={switching} variant="outline" className="w-full" onClick={() => submitDecision(data.tx, 'deny')}>
                   拒绝
                 </Button>
-                <Button className="w-full" onClick={() => submitDecision(data.tx, 'allow')}>允许授权</Button>
+                <Button disabled={switching} className="w-full" onClick={() => submitDecision(data.tx, 'allow')}>允许授权</Button>
               </div>
 
               <p className="text-muted-foreground text-center text-xs">

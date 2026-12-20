@@ -30,6 +30,7 @@ import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Skeleton } from '@/components/ui/skeleton'
+import { LoadError } from '@/components/ui/load-error'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Separator } from '@/components/ui/separator'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -143,7 +144,7 @@ export default function AdminUserDetailPage() {
     }
   }
 
-  if (isLoading || !data) {
+  if (isLoading) {
     return (
       <div className="space-y-6">
         <Skeleton className="h-9 w-40" />
@@ -151,6 +152,8 @@ export default function AdminUserDetailPage() {
       </div>
     )
   }
+
+  if (!data) return <LoadError subject="用户详情" retry={refetch} />
 
   return (
     <div className="space-y-4">
