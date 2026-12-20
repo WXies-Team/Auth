@@ -116,6 +116,24 @@ async fn oidc_mysql() {
         failed_logins >= 1,
         "failed second-factor attempts must be audited"
     );
+    let failed_passkey = Request::post("/webauthn/login/finish")
+        .header("content-type", "application/json")
+        .header("x-real-ip", "198.51.100.31")
+        .body(Body::from(
+            json!({"ceremonyId":0,"response":{}}).to_string(),
+        ))
+        .unwrap();
+    call(&public, failed_passkey, 404).await;
+    let passkey_login_fail: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM audit_logs WHERE actor_uid=0 AND action='login.fail' AND result='fail' AND ip='198.51.100.31' AND detail LIKE '%\"method\":\"passkey\"%'",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert!(
+        passkey_login_fail >= 1,
+        "failed passkey login must be audited"
+    );
     let read = |path: &str| {
         Request::get(path)
             .header("cookie", &cookie)
@@ -484,6 +502,28 @@ async fn account_security_admin_and_internal_mysql() {
     .await
     .unwrap();
     assert!(reauth_fail >= 1, "failed reauth must be audited");
+    call(
+        &public,
+        web_post(
+            "/web/reauth/webauthn/finish",
+            &cookie,
+            &csrf,
+            json!({"ceremonyId":0,"response":{}}),
+        ),
+        404,
+    )
+    .await;
+    let passkey_reauth_fail: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM audit_logs WHERE actor_uid=? AND action='reauth' AND result='fail' AND detail LIKE '%\"method\":\"passkey\"%'",
+    )
+    .bind(uid)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert!(
+        passkey_reauth_fail >= 1,
+        "failed passkey reauth must be audited"
+    );
     call(
         &public,
         web_post("/web/reauth", &cookie, &csrf, json!({"password":password})),

@@ -2,7 +2,7 @@ mod ceremony;
 pub(crate) fn configured() -> bool {
     ceremony::begin().is_ok()
 }
-use crate::{App, Error, Result, User, audit, id as js_id, login, now};
+use crate::{App, Error, Result, User, audit, audit_failure, id as js_id, login, now};
 use axum::{
     Json, Router,
     extract::{Path, State},
@@ -171,22 +171,62 @@ async fn verify(app: &App, h: &HeaderMap, f: Finish, owner: Option<&User>) -> Re
     tx.commit().await?;
     Ok((uid, id))
 }
+async fn record_failure(app: &App, owner: Option<&User>) {
+    let result = if let Some(u) = owner {
+        audit_failure(
+            &app.pool,
+            u.uid,
+            Some(&u.email),
+            "reauth",
+            Some(u.uid),
+            json!({"method":"passkey"}),
+        )
+        .await
+    } else {
+        audit_failure(
+            &app.pool,
+            0,
+            None,
+            "login.fail",
+            None,
+            json!({"method":"passkey"}),
+        )
+        .await
+    };
+    if result.is_err() {
+        eprintln!("写入 Passkey 认证失败审计失败");
+    }
+}
 async fn finish(State(app): State<App>, h: HeaderMap, Json(f): Json<Finish>) -> Result<Response> {
-    let (uid, key) = verify(&app, &h, f, None).await?;
-    login::complete_with_key(&app, uid, &h, true, Some(key)).await
+    let result: Result<Response> = async {
+        let (uid, key) = verify(&app, &h, f, None).await?;
+        login::complete_with_key(&app, uid, &h, true, Some(key)).await
+    }
+    .await;
+    if result.is_err() {
+        record_failure(&app, None).await;
+    }
+    result
 }
 async fn reauth(State(app): State<App>, u: User, h: HeaderMap, Json(f): Json<Finish>) -> Reply {
-    verify(&app, &h, f, Some(&u)).await?;
-    sqlx::query("UPDATE sessions s JOIN session_proofs p ON p.sid=s.id SET s.reauth_at=?,p.verified_mfa=1 WHERE s.id=? AND s.revoked_at IS NULL").bind(now()).bind(u.sid).execute(&app.pool).await?;
-    audit(
-        &app.pool,
-        u.uid,
-        "reauth",
-        None,
-        json!({"method":"passkey"}),
-    )
-    .await?;
-    Ok(Json(json!({"ok":true})))
+    let result: Reply = async {
+        verify(&app, &h, f, Some(&u)).await?;
+        sqlx::query("UPDATE sessions s JOIN session_proofs p ON p.sid=s.id SET s.reauth_at=?,p.verified_mfa=1 WHERE s.id=? AND s.revoked_at IS NULL").bind(now()).bind(u.sid).execute(&app.pool).await?;
+        audit(
+            &app.pool,
+            u.uid,
+            "reauth",
+            None,
+            json!({"method":"passkey"}),
+        )
+        .await?;
+        Ok(Json(json!({"ok":true})))
+    }
+    .await;
+    if result.is_err() {
+        record_failure(&app, Some(&u)).await;
+    }
+    result
 }
 async fn list(State(app): State<App>, u: User) -> Reply {
     let rows=sqlx::query_as::<_,(i64,String,i64,Option<i64>,bool,bool,bool)>("SELECT id,name,created_at,last_used_at,backup_eligible,backup_state,EXISTS(SELECT 1 FROM session_proofs WHERE sid=? AND passkey_id=passkeys.id) FROM passkeys WHERE user_id=? AND rp_id=? ORDER BY created_at DESC")
