@@ -5,6 +5,7 @@ export type ApiErrorBody = {
   app?: string
   appName?: string
   redirectHost?: string
+  native?: boolean
 }
 
 export type WebSession = {
@@ -226,6 +227,8 @@ export type OAuthInfo = {
   /** 应用图标的站内路径（/brand/<App>-icon.svg），未登记品牌时为空 */
   icon?: string
   redirectHost: string
+  /** 原生 App（Android / 桌面）的 https 回调由 Auth 托管，不按外部网站处理 */
+  native?: boolean
   email: string
   scopes: string[]
 }

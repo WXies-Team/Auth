@@ -157,7 +157,19 @@ async fn authorize(
         let page = tokio::fs::read_to_string(app.ui.join("dist/index.html"))
             .await
             .map_err(|_| Error::unavailable("授权页面加载失败"))?;
-        return Ok(Html(page).into_response());
+        let mut response = Html(page).into_response();
+        // 确认授权是表单 POST 后 303 回跳；Chrome/Safari 会按提交页面的 CSP 校验 form-action，
+        // 因此仅在校验出已登记的回调源后，把该源放进本页 form-action。
+        if let Ok(client) = Client::load(&app.pool, &q.client_id).await
+            && let Ok(uri) = client.redirect(&q.redirect_uri)
+        {
+            let origin = uri.origin().ascii_serialization();
+            response.headers_mut().insert(
+                axum::http::header::CONTENT_SECURITY_POLICY,
+                axum::http::HeaderValue::from_str(&csp(&origin)).expect("valid CSP origin"),
+            );
+        }
+        return Ok(response);
     }
     let client = Client::load(&app.pool, &q.client_id).await?;
     let uri = client.redirect(&q.redirect_uri)?;
@@ -187,12 +199,12 @@ async fn authorize(
         if err.status.is_server_error() {
             return Err(err);
         }
-        return Ok((StatusCode::FORBIDDEN,Json(json!({"reason":"policy","message":if err.status==StatusCode::FORBIDDEN{err.message.as_str()}else{"该账号已被限制访问此项目"},"app":client.app,"appName":mail::name(&client.app),"redirectHost":uri.host_str()}))).into_response());
+        return Ok((StatusCode::FORBIDDEN,Json(json!({"reason":"policy","message":if err.status==StatusCode::FORBIDDEN{err.message.as_str()}else{"该账号已被限制访问此项目"},"app":client.app,"appName":mail::name(&client.app),"redirectHost":uri.host_str(),"native":client.secret.is_none()}))).into_response());
     }
     let tx = token();
     sqlx::query("INSERT INTO oauth_requests(tx_hash,client_id,redirect_uri,state,nonce,challenge,scope,expires_at,uid,web_sid,ip,user_agent) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)")
         .bind(hash(&tx)).bind(&client.id).bind(q.redirect_uri).bind(q.state).bind(q.nonce).bind(q.code_challenge).bind(SCOPE).bind(now()+600000).bind(user.uid).bind(user.sid).bind(&ip).bind(&ua).execute(&app.pool).await?;
-    Ok(Json(json!({"tx":tx,"app":client.app,"appName":mail::name(&client.app),"icon":format!("/brand/{}-icon.svg",client.app),"redirectHost":uri.host_str(),"email":user.email,"scopes":["你的账号标识（uid）","你的邮箱地址","你的个人资料","在你离线时维持登录"]})).into_response())
+    Ok(Json(json!({"tx":tx,"app":client.app,"appName":mail::name(&client.app),"icon":format!("/brand/{}-icon.svg",client.app),"redirectHost":uri.host_str(),"native":client.secret.is_none(),"email":user.email,"scopes":["你的账号标识（uid）","你的邮箱地址","你的个人资料","长期保持登录状态"]})).into_response())
 }
 #[derive(Deserialize)]
 struct Decision {

@@ -7,11 +7,12 @@ export class ApiError extends Error {
   app?: string
   appName?: string
   redirectHost?: string
+  native?: boolean
   constructor(
     message: string,
     status: number,
     reason?: string,
-    extra?: { app?: string; appName?: string; redirectHost?: string },
+    extra?: { app?: string; appName?: string; redirectHost?: string; native?: boolean },
   ) {
     super(message)
     this.status = status
@@ -19,6 +20,7 @@ export class ApiError extends Error {
     this.app = extra?.app
     this.appName = extra?.appName
     this.redirectHost = extra?.redirectHost
+    this.native = extra?.native
   }
 }
 
@@ -74,6 +76,7 @@ async function request<T>(path: string, opts: Options = {}, retried = false): Pr
     let app: string | undefined
     let appName: string | undefined
     let redirectHost: string | undefined
+    let native: boolean | undefined
     try {
       const data = (await res.json()) as ApiErrorBody
       if (data.message) message = data.message
@@ -81,6 +84,7 @@ async function request<T>(path: string, opts: Options = {}, retried = false): Pr
       app = data.app
       appName = data.appName
       redirectHost = data.redirectHost
+      native = data.native
     } catch {
       // 非 JSON 错误体，保留兜底文案
     }
@@ -103,7 +107,7 @@ async function request<T>(path: string, opts: Options = {}, retried = false): Pr
         }
       }
     }
-    throw new ApiError(message, res.status, reason, { app, appName, redirectHost })
+    throw new ApiError(message, res.status, reason, { app, appName, redirectHost, native })
   }
 
   if (res.status === 204) return undefined as T
