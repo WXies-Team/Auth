@@ -63,8 +63,21 @@ pub(super) fn test_key() -> String {
     })
     .clone()
 }
-pub(super) const ALLOWED_SCOPES: [&str; 5] =
-    ["openid", "email", "profile", "avatar", "offline_access"];
+pub(super) const ALLOWED_SCOPES: [&str; 5] = [
+    "openid",
+    "avatar",
+    "nickname",
+    "profile.write",
+    "offline_access",
+];
+fn app_allows_scope(app: &str, scope: &str) -> bool {
+    match app {
+        "EPassportForMikey" => matches!(scope, "openid" | "avatar" | "offline_access"),
+        "Shortener" => matches!(scope, "openid" | "avatar" | "nickname" | "offline_access"),
+        "CalorieDiary" | "ExpenseDiary" => ALLOWED_SCOPES.contains(&scope),
+        _ => false,
+    }
+}
 pub(super) fn normalize_scope(raw: &str) -> Result<String> {
     let requested: Vec<_> = raw.split_ascii_whitespace().collect();
     if requested.is_empty()
@@ -91,9 +104,9 @@ fn scope_descriptions(scope: &str) -> Vec<&'static str> {
         .split_ascii_whitespace()
         .map(|value| match value {
             "openid" => "你的账号标识（uid）",
-            "email" => "你的邮箱地址",
-            "profile" => "查看和修改你的昵称和头像",
             "avatar" => "查看你的头像",
+            "nickname" => "查看你的昵称",
+            "profile.write" => "编辑你的昵称和头像",
             "offline_access" => "在你未使用应用时继续访问已授权资料并保持登录",
             _ => "其他授权",
         })
@@ -209,6 +222,12 @@ async fn authorize(
     let client = Client::load(&app.pool, &q.client_id).await?;
     let uri = client.redirect(&q.redirect_uri)?;
     let scope = normalize_scope(&q.scope)?;
+    if !scope
+        .split_ascii_whitespace()
+        .all(|value| app_allows_scope(&client.app, value))
+    {
+        return Err(Error::bad("该应用无权申请所请求的授权权限"));
+    }
     if q.response_type != "code"
         || q.state.is_empty()
         || q.state.len() > 1024
@@ -295,7 +314,7 @@ async fn confirm(
 async fn discovery() -> Json<Value> {
     Json(
         json!({"issuer":ISSUER,"authorization_endpoint":format!("{ISSUER}/oauth/authorize"),"token_endpoint":format!("{ISSUER}/oauth/token"),
-        "userinfo_endpoint":format!("{ISSUER}/oauth/userinfo"),"revocation_endpoint":format!("{ISSUER}/oauth/revoke"),"jwks_uri":format!("{ISSUER}/oauth/jwks"),
+        "userinfo_endpoint":format!("{ISSUER}/oauth/userinfo"),"avatar_endpoint":format!("{ISSUER}/oauth/avatar"),"revocation_endpoint":format!("{ISSUER}/oauth/revoke"),"jwks_uri":format!("{ISSUER}/oauth/jwks"),
         "response_types_supported":["code"],"subject_types_supported":["public"],"id_token_signing_alg_values_supported":["RS256"],
         "grant_types_supported":["authorization_code","refresh_token"],"code_challenge_methods_supported":["S256"],
         "token_endpoint_auth_methods_supported":["none","client_secret_post"],"scopes_supported":ALLOWED_SCOPES}),
@@ -313,6 +332,7 @@ pub(super) fn routes() -> Router<App> {
         .route("/oauth/token", post(grants::exchange))
         .route("/oauth/revoke", post(grants::revoke))
         .route("/oauth/userinfo", get(grants::info))
+        .route("/oauth/avatar", get(grants::avatar))
 }
 pub(super) fn internal() -> Router<App> {
     Router::new().route("/internal/verify", post(grants::verify))

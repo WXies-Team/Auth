@@ -55,8 +55,11 @@ pub(super) async fn avatar(
     if !s.allow(Bucket::Avatar, 600) {
         return Ok(deny("60", FREQUENT));
     }
-    let (name,color,image,updated):(String,i32,Option<String>,i64)=sqlx::query_as("SELECT COALESCE(NULLIF(p.nickname,''),u.email),COALESCE(p.avatar_color,0),p.avatar_image,COALESCE(p.updated_at,0) FROM users u LEFT JOIN user_profile p ON p.user_id=u.id WHERE u.id=?")
-        .bind(uid).fetch_one(&app.pool).await?;
+    render(&app.pool, uid, &h).await
+}
+pub(crate) async fn render(pool: &MySqlPool, uid: i64, h: &HeaderMap) -> Result<Response> {
+    let (name,color,image,updated):(String,i32,Option<String>,i64)=sqlx::query_as("SELECT COALESCE(NULLIF(p.nickname,''),CONCAT('U',u.id)),COALESCE(p.avatar_color,0),p.avatar_image,COALESCE(p.updated_at,0) FROM users u LEFT JOIN user_profile p ON p.user_id=u.id WHERE u.id=?")
+        .bind(uid).fetch_one(pool).await?;
     let etag = format!("\"a{uid}-{updated}\"");
     if h.get(header::IF_NONE_MATCH)
         .is_some_and(|v| v == etag.as_str())

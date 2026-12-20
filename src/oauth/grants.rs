@@ -336,19 +336,25 @@ pub(super) async fn info(State(app): State<App>, h: HeaderMap) -> Result<Json<Va
     let u = profile_user(&app, &h).await?;
     let scopes: Vec<&str> = u.scope.split_ascii_whitespace().collect();
     let mut claims = json!({"sub":u.uid.to_string()});
-    if scopes.contains(&"email") {
-        claims["email"] = json!(u.email);
-        claims["email_verified"] = json!(true);
-    }
-    if scopes.contains(&"profile") {
+    if scopes.contains(&"nickname") {
         let name: Option<String> =
             sqlx::query_scalar("SELECT nickname FROM user_profile WHERE user_id=?")
                 .bind(u.uid)
                 .fetch_optional(&app.pool)
                 .await?;
-        claims["name"] = json!(name.unwrap_or_default());
+        claims["nickname"] = json!(name.unwrap_or_default());
+    }
+    if scopes.contains(&"avatar") {
+        claims["picture"] = json!(format!("{ISSUER}/oauth/avatar"));
     }
     Ok(Json(claims))
+}
+pub(super) async fn avatar(State(app): State<App>, h: HeaderMap) -> Result<Response> {
+    let u = profile_user(&app, &h).await?;
+    if !u.scope.split_ascii_whitespace().any(|s| s == "avatar") {
+        return Err(Error::forbidden("当前应用无权查看头像"));
+    }
+    crate::internal::render_avatar(&app.pool, u.uid, &h).await
 }
 #[derive(Deserialize)]
 pub(super) struct Check {
@@ -371,7 +377,7 @@ pub(super) async fn verify(
     if u.app != check.app {
         return Err(Error::unauthorized());
     }
-    Ok(Json(json!({"uid":u.uid,"email":u.email,"app":u.app})))
+    Ok(Json(json!({"uid":u.uid,"app":u.app,"scope":u.scope})))
 }
 pub(super) async fn revoke(State(app): State<App>, Form(f): Form<GrantForm>) -> Result<StatusCode> {
     let c = Client::load(&app.pool, &f.client_id).await?;

@@ -31,29 +31,32 @@ fn post_form(path: &str, pairs: &[(&str, &str)]) -> Request {
 #[test]
 fn scopes_are_normalized_and_described() {
     assert_eq!(
-        normalize_scope("offline_access profile email openid").unwrap(),
-        "openid email profile offline_access"
+        normalize_scope("offline_access profile.write nickname avatar openid").unwrap(),
+        "openid avatar nickname profile.write offline_access"
     );
     assert_eq!(
-        normalize_scope("email offline_access openid").unwrap(),
-        "openid email offline_access"
+        normalize_scope("offline_access avatar openid").unwrap(),
+        "openid avatar offline_access"
     );
     assert_eq!(
-        normalize_scope("openid email avatar offline_access").unwrap(),
-        "openid email avatar offline_access"
+        normalize_scope("nickname avatar openid offline_access").unwrap(),
+        "openid avatar nickname offline_access"
     );
     assert_eq!(
-        scope_descriptions("openid email avatar offline_access"),
+        scope_descriptions("openid avatar nickname profile.write offline_access"),
         [
             "你的账号标识（uid）",
-            "你的邮箱地址",
             "查看你的头像",
+            "查看你的昵称",
+            "编辑你的昵称和头像",
             "在你未使用应用时继续访问已授权资料并保持登录"
         ]
     );
     for invalid in [
         "",
         "email offline_access",
+        "openid email",
+        "openid profile",
         "openid unknown",
         "openid openid",
     ] {
@@ -62,6 +65,11 @@ fn scopes_are_normalized_and_described() {
             "{invalid} must be rejected"
         );
     }
+    assert!(app_allows_scope("EPassportForMikey", "avatar"));
+    assert!(!app_allows_scope("EPassportForMikey", "nickname"));
+    assert!(app_allows_scope("Shortener", "nickname"));
+    assert!(!app_allows_scope("Shortener", "profile.write"));
+    assert!(app_allows_scope("CalorieDiary", "profile.write"));
 }
 
 #[tokio::test]
@@ -268,7 +276,7 @@ async fn oidc_mysql() {
     let client = "ExpenseDiary-android";
     let uri = "https://auth.horatio.cn/native/ExpenseDiary/android/callback";
     let path = format!(
-        "/oauth/authorize?format=json&client_id={client}&redirect_uri={uri}&state=xyz&nonce=abc&response_type=code&scope=openid+email+profile+offline_access&code_challenge_method=S256&code_challenge={challenge}"
+        "/oauth/authorize?format=json&client_id={client}&redirect_uri={uri}&state=xyz&nonce=abc&response_type=code&scope=openid+avatar+nickname+profile.write+offline_access&code_challenge_method=S256&code_challenge={challenge}"
     );
     let (_, info) = call(
         &public,
@@ -288,8 +296,9 @@ async fn oidc_mysql() {
         info["scopes"],
         json!([
             "你的账号标识（uid）",
-            "你的邮箱地址",
-            "查看和修改你的昵称和头像",
+            "查看你的头像",
+            "查看你的昵称",
+            "编辑你的昵称和头像",
             "在你未使用应用时继续访问已授权资料并保持登录"
         ])
     );
@@ -370,6 +379,24 @@ async fn oidc_mysql() {
     call(&public, profile(tokens["id_token"].as_str().unwrap()), 401).await;
     let (_, data) = call(&public, profile(access), 200).await;
     assert_eq!(data["sub"], uid.to_string());
+    assert_eq!(data["nickname"], "Bearer Name");
+    assert_eq!(data["picture"], "https://auth.horatio.cn/oauth/avatar");
+    assert!(data.get("email").is_none());
+    let (avatar_headers, _) = call(
+        &public,
+        Request::get("/oauth/avatar")
+            .header("authorization", format!("Bearer {access}"))
+            .body(Body::empty())
+            .unwrap(),
+        200,
+    )
+    .await;
+    assert!(
+        avatar_headers
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .is_some_and(|v| v.starts_with("image/"))
+    );
     let check = |project: &str| {
         Request::post("/internal/verify")
             .header("content-type", "application/json")
@@ -381,7 +408,10 @@ async fn oidc_mysql() {
     };
     call(&public, check("ExpenseDiary"), 404).await;
     call(&private, check("CalorieDiary"), 401).await;
-    call(&private, check("ExpenseDiary"), 200).await;
+    let (_, verified) = call(&private, check("ExpenseDiary"), 200).await;
+    assert_eq!(verified["uid"], uid);
+    assert_eq!(verified["app"], "ExpenseDiary");
+    assert!(verified.get("email").is_none());
     let refresh = || {
         post_form(
             "/oauth/token",
