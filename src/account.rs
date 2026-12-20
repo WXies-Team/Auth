@@ -77,8 +77,30 @@ async fn profile(pool: &MySqlPool, uid: i64) -> Result<Value> {
     )
 }
 
+fn require_profile_access(user: &User) -> Result<()> {
+    if user.app == "web" {
+        return Ok(());
+    }
+    let has_scope = user
+        .scope
+        .split_ascii_whitespace()
+        .any(|scope| scope == "profile");
+    if !has_scope || !matches!(user.app.as_str(), "CalorieDiary" | "ExpenseDiary") {
+        return Err(Error::forbidden("当前应用无权访问账号资料"));
+    }
+    Ok(())
+}
+
 async fn get_profile(State(app): State<App>, user: User) -> Result<Json<Value>> {
-    Ok(Json(profile(&app.pool, user.uid).await?))
+    require_profile_access(&user)?;
+    let mut value = profile(&app.pool, user.uid).await?;
+    if user.app != "web" {
+        value
+            .as_object_mut()
+            .expect("profile object")
+            .remove("loginNotify");
+    }
+    Ok(Json(value))
 }
 
 #[derive(Deserialize, Default)]
@@ -95,6 +117,7 @@ async fn update_profile(
     user: User,
     Json(input): Json<ProfileUpdate>,
 ) -> Result<Response> {
+    require_profile_access(&user)?;
     if input.login_notify.is_some() && user.app != "web" {
         return Err(Error::forbidden("应用不能修改登录提醒设置"));
     }
@@ -144,11 +167,15 @@ async fn update_profile(
         .bind(user.uid).bind(name).bind(color).bind(&image).bind(updated).execute(&mut *tx).await?;
     tx.commit().await?;
     record(&app.pool, user.uid, "profile.update", None, detail).await;
-    Ok(Json(
-        json!({"nickname":name,"avatarColor":color,"avatarImage":image,
-        "updatedAt":updated,"loginNotify":input.login_notify.unwrap_or(previous)}),
-    )
-    .into_response())
+    let mut value = json!({"nickname":name,"avatarColor":color,"avatarImage":image,
+        "updatedAt":updated,"loginNotify":input.login_notify.unwrap_or(previous)});
+    if user.app != "web" {
+        value
+            .as_object_mut()
+            .expect("profile object")
+            .remove("loginNotify");
+    }
+    Ok(Json(value).into_response())
 }
 
 async fn apps(pool: &MySqlPool, uid: i64) -> Result<Vec<Value>> {
