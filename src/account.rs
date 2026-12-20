@@ -77,22 +77,38 @@ async fn profile(pool: &MySqlPool, uid: i64) -> Result<Value> {
     )
 }
 
-fn require_profile_access(user: &User) -> Result<()> {
+fn has_scope(user: &User, scope: &str) -> bool {
+    user.scope
+        .split_ascii_whitespace()
+        .any(|value| value == scope)
+}
+
+fn diary_client(user: &User) -> bool {
+    matches!(user.app.as_str(), "CalorieDiary" | "ExpenseDiary")
+}
+
+fn require_profile_read(user: &User) -> Result<()> {
     if user.app == "web" {
         return Ok(());
     }
-    let has_scope = user
-        .scope
-        .split_ascii_whitespace()
-        .any(|scope| scope == "profile");
-    if !has_scope || !matches!(user.app.as_str(), "CalorieDiary" | "ExpenseDiary") {
-        return Err(Error::forbidden("当前应用无权访问账号资料"));
+    if !diary_client(user) || !has_scope(user, "avatar") || !has_scope(user, "nickname") {
+        return Err(Error::forbidden("当前应用无权查看账号资料"));
+    }
+    Ok(())
+}
+
+fn require_profile_write(user: &User) -> Result<()> {
+    if user.app == "web" {
+        return Ok(());
+    }
+    if !diary_client(user) || !has_scope(user, "profile.write") {
+        return Err(Error::forbidden("当前应用无权修改账号资料"));
     }
     Ok(())
 }
 
 async fn get_profile(State(app): State<App>, user: User) -> Result<Json<Value>> {
-    require_profile_access(&user)?;
+    require_profile_read(&user)?;
     let mut value = profile(&app.pool, user.uid).await?;
     if user.app != "web" {
         value
@@ -117,7 +133,7 @@ async fn update_profile(
     user: User,
     Json(input): Json<ProfileUpdate>,
 ) -> Result<Response> {
-    require_profile_access(&user)?;
+    require_profile_write(&user)?;
     if input.login_notify.is_some() && user.app != "web" {
         return Err(Error::forbidden("应用不能修改登录提醒设置"));
     }

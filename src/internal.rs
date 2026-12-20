@@ -4,6 +4,8 @@ mod ai;
 mod search;
 mod users;
 
+pub(crate) use users::render as render_avatar;
+
 pub(crate) async fn guard(
     State(app): State<App>,
     req: axum::extract::Request,
