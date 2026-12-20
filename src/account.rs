@@ -95,6 +95,9 @@ async fn update_profile(
     user: User,
     Json(input): Json<ProfileUpdate>,
 ) -> Result<Response> {
+    if input.login_notify.is_some() && user.app != "web" {
+        return Err(Error::forbidden("应用不能修改登录提醒设置"));
+    }
     let name = input.nickname.trim();
     if name.chars().count() > 64 {
         return Err(Error::bad("昵称最多64个字，请精简后重试"));
