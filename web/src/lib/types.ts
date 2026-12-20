@@ -230,6 +230,8 @@ export type OAuthInfo = {
   /** 原生 App（Android / 桌面）的 https 回调由 Auth 托管，不按外部网站处理 */
   native?: boolean
   email: string
+  /** 本次授权会话最长有效天数（项目策略上限 90 天） */
+  sessionDays?: number
   scopes: string[]
 }
 

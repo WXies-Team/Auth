@@ -64,6 +64,18 @@ pub(super) fn test_key() -> String {
     .clone()
 }
 const SCOPE: &str = "openid email profile offline_access";
+fn scope_descriptions(scope: &str) -> Vec<&'static str> {
+    scope
+        .split_ascii_whitespace()
+        .map(|value| match value {
+            "openid" => "你的账号标识（uid）",
+            "email" => "你的邮箱地址",
+            "profile" => "查看和修改你的昵称和头像",
+            "offline_access" => "在你未使用应用时继续访问已授权资料并保持登录",
+            _ => "其他授权",
+        })
+        .collect()
+}
 fn invalid() -> Error {
     Error::new(
         StatusCode::BAD_REQUEST,
@@ -188,7 +200,7 @@ async fn authorize(
     }
     let (ip, ua) = session::client_info(req.headers());
     let user = User::from_request_parts(&mut req.into_parts().0, &app).await?;
-    if let Err(err) = grants::policy(
+    let session_days = match grants::policy(
         &mut *app.pool.acquire().await?,
         &client.app,
         user.uid,
@@ -196,15 +208,18 @@ async fn authorize(
     )
     .await
     {
-        if err.status.is_server_error() {
-            return Err(err);
+        Ok((_, _, life)) => (life / DAY).clamp(1, 90),
+        Err(err) => {
+            if err.status.is_server_error() {
+                return Err(err);
+            }
+            return Ok((StatusCode::FORBIDDEN,Json(json!({"reason":"policy","message":if err.status==StatusCode::FORBIDDEN{err.message.as_str()}else{"该账号已被限制访问此项目"},"app":client.app,"appName":mail::name(&client.app),"redirectHost":uri.host_str(),"native":client.secret.is_none()}))).into_response());
         }
-        return Ok((StatusCode::FORBIDDEN,Json(json!({"reason":"policy","message":if err.status==StatusCode::FORBIDDEN{err.message.as_str()}else{"该账号已被限制访问此项目"},"app":client.app,"appName":mail::name(&client.app),"redirectHost":uri.host_str(),"native":client.secret.is_none()}))).into_response());
-    }
+    };
     let tx = token();
     sqlx::query("INSERT INTO oauth_requests(tx_hash,client_id,redirect_uri,state,nonce,challenge,scope,expires_at,uid,web_sid,ip,user_agent) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)")
         .bind(hash(&tx)).bind(&client.id).bind(q.redirect_uri).bind(q.state).bind(q.nonce).bind(q.code_challenge).bind(SCOPE).bind(now()+600000).bind(user.uid).bind(user.sid).bind(&ip).bind(&ua).execute(&app.pool).await?;
-    Ok(Json(json!({"tx":tx,"app":client.app,"appName":mail::name(&client.app),"icon":format!("/brand/{}-icon.svg",client.app),"redirectHost":uri.host_str(),"native":client.secret.is_none(),"email":user.email,"scopes":["你的账号标识（uid）","你的邮箱地址","你的个人资料","长期保持登录状态"]})).into_response())
+    Ok(Json(json!({"tx":tx,"app":client.app,"appName":mail::name(&client.app),"icon":format!("/brand/{}-icon.svg",client.app),"redirectHost":uri.host_str(),"native":client.secret.is_none(),"email":user.email,"sessionDays":session_days,"scopes":scope_descriptions(SCOPE)})).into_response())
 }
 #[derive(Deserialize)]
 struct Decision {

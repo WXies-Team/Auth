@@ -247,6 +247,16 @@ async fn oidc_mysql() {
         info["native"], true,
         "native app redirects must be marked native"
     );
+    assert_eq!(info["sessionDays"], 90);
+    assert_eq!(
+        info["scopes"],
+        json!([
+            "你的账号标识（uid）",
+            "你的邮箱地址",
+            "查看和修改你的昵称和头像",
+            "在你未使用应用时继续访问已授权资料并保持登录"
+        ])
+    );
     let decision = || {
         let mut req = post_form(
             "/oauth/authorize/confirm",
@@ -294,6 +304,21 @@ async fn oidc_mysql() {
         .await
         .unwrap();
     assert_eq!(saved, "Bearer Name");
+    let bearer_notify = Request::put("/api/profile")
+        .header("authorization", format!("Bearer {access}"))
+        .header("content-type", "application/json")
+        .body(Body::from(
+            json!({"nickname":"Bearer Name","avatarColor":2,"avatarImage":null,"loginNotify":true})
+                .to_string(),
+        ))
+        .unwrap();
+    call(&public, bearer_notify, 403).await;
+    let notify: bool = sqlx::query_scalar("SELECT login_notify FROM users WHERE id=?")
+        .bind(uid)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert!(!notify, "OAuth clients must not change login notifications");
     let bearer_empty_revoke = Request::post("/api/sessions/revoke-many")
         .header("authorization", format!("Bearer {access}"))
         .header("content-type", "application/json")

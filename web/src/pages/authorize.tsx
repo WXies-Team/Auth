@@ -277,7 +277,7 @@ export function ConsentCard({
                   ))}
                 </ul>
                 <p className="text-muted-foreground text-xs">
-                  应用拿不到你的密码，也不会代你操作其他应用。
+                  应用拿不到你的密码，也不能访问你在其他应用中的数据。
                 </p>
               </div>
 
@@ -310,7 +310,7 @@ export function ConsentCard({
               </div>
 
               <p className="text-muted-foreground text-center text-xs">
-                授权长期有效，可随时在「已授权应用」中撤销。
+                授权在当前会话有效期内有效（最长 {data.sessionDays ?? 90} 天），可随时在「已授权应用」中撤销。
               </p>
             </>
           ) : null}
