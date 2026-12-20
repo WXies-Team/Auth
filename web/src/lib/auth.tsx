@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { toast } from 'sonner'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, ApiError, setReauthHandler } from './api'
 import type { WebSession } from './types'
@@ -13,8 +14,10 @@ import { reauthWithPasskey } from './webauthn'
 type AuthState = {
   session: WebSession | null
   loading: boolean
+  sessionError: boolean
   refresh: () => Promise<void>
-  logout: () => Promise<void>
+  logout: (destination?: string) => Promise<void>
+  loggingOut: boolean
 }
 
 const AuthContext = React.createContext<AuthState | null>(null)
@@ -56,18 +59,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await qc.invalidateQueries({ queryKey: ['session'] })
   }, [qc])
 
-  const logout = React.useCallback(async () => {
+  const [loggingOut, setLoggingOut] = React.useState(false)
+  const leaving = React.useRef(false)
+  const logout = React.useCallback(async (destination = '/web/login') => {
+    if (leaving.current) return
+    leaving.current = true
+    setLoggingOut(true)
     try {
-      await api.post('/web/logout', {})
-    } finally {
-      qc.setQueryData(['session'], null)
-      qc.clear()
+      await api.post('/web/logout', {}, { reauth: false })
+    } catch (err) {
+      if (!(err instanceof ApiError && err.status === 401 && err.reason === 'session_expired')) {
+        leaving.current = false
+        setLoggingOut(false)
+        toast.error('未能确认退出登录，请检查网络后重试')
+        return
+      }
     }
+    qc.clear()
+    window.location.replace(destination)
   }, [qc])
 
   return (
     <AuthContext.Provider
-      value={{ session: query.data ?? null, loading: query.isLoading, refresh, logout }}
+      value={{ session: query.data ?? null, loading: query.isLoading, sessionError: query.isError, refresh, logout, loggingOut }}
     >
       <ReauthProvider>{children}</ReauthProvider>
     </AuthContext.Provider>

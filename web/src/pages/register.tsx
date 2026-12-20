@@ -1,4 +1,6 @@
 import * as React from 'react'
+import { useRegistrationConfig } from '@/lib/queries'
+import { LoadError } from '@/components/ui/load-error'
 import { Link, Navigate } from 'react-router-dom'
 import { Loader2 } from 'lucide-react'
 import { api } from '@/lib/api'
@@ -20,7 +22,8 @@ import { useCodeCooldown } from '@/lib/use-code-cooldown'
 export default function RegisterPage() {
   const { t } = useI18n()
   const { session, loading, refresh } = useAuth()
-  const [enabled, setEnabled] = React.useState<boolean | null>(null)
+  const config = useRegistrationConfig()
+  const enabled = config.data?.enabled ?? null
   const [email, setEmail] = React.useState('')
   const [code, setCode] = React.useState('')
   const [password, setPassword] = React.useState('')
@@ -29,13 +32,6 @@ export default function RegisterPage() {
   const [error, setError] = React.useState('')
   const [notice, setNotice] = React.useState('')
   const cooldown = useCodeCooldown(email)
-
-  React.useEffect(() => {
-    void api
-      .get<{ enabled: boolean }>('/web/register/config', { reauth: false })
-      .then((r) => setEnabled(r.enabled))
-      .catch(() => setEnabled(false))
-  }, [])
 
   if (!loading && session) return <Navigate to="/web/console" replace />
 
@@ -103,7 +99,9 @@ export default function RegisterPage() {
             </Alert>
           )}
 
-          {enabled === false ? (
+          {config.isError ? (
+            <LoadError subject="注册设置" retry={config.refetch} />
+          ) : enabled === false ? (
             <Button asChild className="w-full">
               <Link to="/web/login">{t('register.back')}</Link>
             </Button>

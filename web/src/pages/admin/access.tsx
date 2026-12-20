@@ -213,13 +213,21 @@ export default function AdminAccessPage() {
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
                     <p className="text-sm font-medium">OAuth 客户端</p>
-                    <p className="text-muted-foreground truncate text-xs">
-                      {p.clientId ? `client_id: ${p.clientId}` : '未开通'}
-                    </p>
+                    {p.app === 'CalorieDiary' || p.app === 'ExpenseDiary' ? (
+                      <p className="text-muted-foreground text-xs">
+                        原生客户端固定使用公共客户端（Android / JVM），无需配置回调与密钥。
+                      </p>
+                    ) : (
+                      <p className="text-muted-foreground truncate text-xs">
+                        {p.clientId ? `client_id: ${p.clientId}` : '未开通'}
+                      </p>
+                    )}
                   </div>
-                  <Button variant="outline" size="sm" onClick={() => setOauthProject(p)}>
-                    <KeyRound /> 配置
-                  </Button>
+                  {p.app !== 'CalorieDiary' && p.app !== 'ExpenseDiary' && (
+                    <Button variant="outline" size="sm" onClick={() => setOauthProject(p)}>
+                      <KeyRound /> 配置
+                    </Button>
+                  )}
                 </div>
               </CardContent>
             </Card>

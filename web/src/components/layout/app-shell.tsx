@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   Lock,
   LogOut,
+  Mail,
   Menu,
   Monitor,
   Moon,
@@ -30,6 +31,7 @@ import { useTheme, type Theme } from '@/lib/theme'
 import { AVATAR_PALETTE, avatarDataUrl, roleLabel, initials } from '@/lib/format'
 import { useProfile } from '@/lib/queries'
 import { Button } from '@/components/ui/button'
+import { LoadError } from '@/components/ui/load-error'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import {
   DropdownMenu,
@@ -58,11 +60,13 @@ const userNav: NavItem[] = [
 ]
 
 const adminNav: NavItem[] = [
+  { to: '/web/admin/overview', labelKey: 'nav.overview', icon: LayoutDashboard },
   { to: '/web/admin', labelKey: 'nav.users', icon: Users },
   { to: '/web/admin/access', labelKey: 'nav.access', icon: Lock },
   { to: '/web/admin/sessions', labelKey: 'nav.adminSessions', icon: Monitor },
   { to: '/web/admin/audit', labelKey: 'nav.audit', icon: ScrollText },
   { to: '/web/admin/config', labelKey: 'nav.config', icon: SlidersHorizontal },
+  { to: '/web/admin/mail', labelKey: 'nav.mail', icon: Mail },
   { to: '/web/admin/ai-usage', labelKey: 'nav.ai', icon: ChartColumn },
   { to: '/web/admin/system', labelKey: 'nav.system', icon: HeartPulse },
 ]
@@ -180,10 +184,7 @@ function SidebarBody({ onSelect }: { onSelect?: (to: string) => void }) {
   const location = useLocation()
   const inAdmin = location.pathname.startsWith('/web/admin')
   const isAdmin = session?.role === 'super' || session?.role === 'admin'
-  const isSuper = session?.role === 'super'
-  const items = inAdmin
-    ? adminNav.filter((i) => isSuper || !['/web/admin', '/web/admin/config', '/web/admin/system'].includes(i.to))
-    : userNav
+  const items = inAdmin ? visibleAdminNav(session?.role) : userNav
 
   return (
     <div className="flex h-full flex-col gap-4 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
@@ -214,12 +215,12 @@ function SidebarBody({ onSelect }: { onSelect?: (to: string) => void }) {
         ) : (
           isAdmin && (
             <Link
-              to={session?.role === 'super' ? '/web/admin' : '/web/admin/sessions'}
+              to="/web/admin/overview"
               onClick={
                 onSelect
                   ? (event) => {
                       event.preventDefault()
-                      onSelect(session?.role === 'super' ? '/web/admin' : '/web/admin/sessions')
+                      onSelect('/web/admin/overview')
                     }
                   : undefined
               }
@@ -268,8 +269,14 @@ function ThemeMenu() {
   )
 }
 
+function visibleAdminNav(role?: string) {
+  if (role === 'super') return adminNav
+  if (role !== 'admin') return []
+  return adminNav.filter((item) => !['/web/admin', '/web/admin/config', '/web/admin/mail', '/web/admin/system'].includes(item.to))
+}
+
 function AccountMenu() {
-  const { session, logout } = useAuth()
+  const { session, logout, loggingOut } = useAuth()
   const { t } = useI18n()
   const { data: profile } = useProfile()
   if (!session) return null
@@ -278,7 +285,7 @@ function AccountMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="gap-2 px-1.5">
+        <Button variant="ghost" className="gap-2 px-1.5" aria-label={`账号菜单：${session.email}`}>
           <Avatar className="size-7">
             <AvatarImage src={avatarDataUrl(profile?.avatarImage)} alt="" />
             <AvatarFallback style={{ background: color, color: '#fff' }}>{initials(name)}</AvatarFallback>
@@ -306,9 +313,8 @@ function AccountMenu() {
         <DropdownMenuSeparator />
         <DropdownMenuItem
           className="text-destructive focus:text-destructive"
-          onClick={() => {
-            void logout().then(() => window.location.assign('/web/login'))
-          }}
+          disabled={loggingOut}
+          onClick={() => void logout()}
         >
           <LogOut /> {t('shell.logout')}
         </DropdownMenuItem>
@@ -317,13 +323,19 @@ function AccountMenu() {
   )
 }
 
-function Topbar() {
+function Topbar({ onSearch }: { onSearch: () => void }) {
   const location = useLocation()
   const { session } = useAuth()
   const { t } = useI18n()
   // 模态抽屉选中目标后必须自己收起（Material 3 / 移动端抽屉的通用要求）：
   // 否则页面已经在抽屉后面换了，抽屉还盖在那儿。
   const [navOpen, setNavOpen] = React.useState(false)
+  React.useEffect(() => {
+    const desktop = matchMedia('(min-width: 900px)')
+    const close = () => { if (desktop.matches) setNavOpen(false) }
+    desktop.addEventListener('change', close)
+    return () => desktop.removeEventListener('change', close)
+  }, [])
   const navigate = useNavigate()
   const navigateFromDrawer = (to: string) => {
     setNavOpen(false)
@@ -348,6 +360,9 @@ function Topbar() {
         <p className="text-muted-foreground text-xs">{title}</p>
       </div>
       {session?.isRoot && <span className="text-muted-foreground hidden text-xs sm:inline">{t('shell.rootAdmin')}</span>}
+      <Button variant="ghost" size="icon" aria-label={t('shell.paletteTitle')} aria-keyshortcuts="Control+k Meta+k" onClick={onSearch}>
+        <Search />
+      </Button>
       <ThemeMenu />
       <AccountMenu />
     </header>
@@ -390,46 +405,64 @@ function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (
   const { t } = useI18n()
   const navigate = useNavigate()
   const [q, setQ] = React.useState('')
+  const [active, setActive] = React.useState(0)
+  const listId = React.useId()
   const items = React.useMemo(() => {
-    const all = [...userNav]
-    if (session?.role === 'super' || session?.role === 'admin') all.push(...adminNav)
+    const all = [...userNav, ...visibleAdminNav(session?.role)]
     return all.filter((i) => !q.trim() || t(i.labelKey).toLowerCase().includes(q.trim().toLowerCase()))
   }, [q, session?.role, t])
 
   React.useEffect(() => {
-    if (open) setQ('')
+    if (open) { setQ(''); setActive(0) }
   }, [open])
+  React.useEffect(() => {
+    if (open) document.getElementById(`${listId}-${active}`)?.scrollIntoView({ block: 'nearest' })
+  }, [active, open, listId, q])
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="top-[20%] max-w-lg translate-y-0 p-0" showClose={false}>
+      <DialogContent className="max-w-lg p-0" aria-describedby={undefined} showClose={false}>
         <DialogTitle className="sr-only">{t('shell.paletteTitle')}</DialogTitle>
         <div className="flex items-center gap-2 border-b px-3">
           <Search className="text-muted-foreground size-4" />
           <Input
             autoFocus
+            role="combobox"
+            aria-label={t('shell.paletteTitle')}
+            aria-controls={listId}
+            aria-expanded="true"
+            aria-activedescendant={items[active] ? `${listId}-${active}` : undefined}
             value={q}
-            onChange={(e) => setQ(e.target.value)}
+            onChange={(e) => { setQ(e.target.value); setActive(0) }}
             placeholder={t('shell.searchPlaceholder')}
             className="border-0 shadow-none focus-visible:ring-0"
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && items[0]) {
+              if (e.nativeEvent.isComposing || !items.length) return
+              if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                e.preventDefault()
+                setActive((active + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length)
+              }
+              if (e.key === 'Enter' && items[active]) {
                 onOpenChange(false)
-                navigate(items[0].to)
+                navigate(items[active].to)
               }
             }}
           />
           <kbd className="text-muted-foreground rounded border px-1.5 py-0.5 text-xs">Esc</kbd>
         </div>
-        <div className="max-h-72 overflow-y-auto p-1">
+        <div role="listbox" id={listId} aria-label={t('shell.paletteTitle')} className="max-h-72 overflow-y-auto p-1">
           {items.length === 0 ? (
             <p className="text-muted-foreground p-4 text-sm">{t('shell.noResults')}</p>
           ) : (
-            items.map((item) => (
+            items.map((item, index) => (
               <button
+                role="option"
+                tabIndex={-1}
+                id={`${listId}-${index}`}
+                aria-selected={index === active}
                 key={item.to}
                 type="button"
-                className="hover:bg-accent flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm"
+                className="hover:bg-accent aria-selected:bg-accent flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm"
                 onClick={() => {
                   onOpenChange(false)
                   navigate(item.to)
@@ -468,14 +501,15 @@ export function AppShell() {
 
   return (
     <div className="min-h-dvh">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:z-50 focus:bg-background focus:p-3">跳至主内容</a>
       <ImpersonationBanner />
       <aside className="bg-sidebar fixed inset-y-0 left-0 z-20 hidden w-60 border-r min-[900px]:block">
         <SidebarBody />
       </aside>
       <div className="min-[900px]:pl-60">
-        <Topbar />
+        <Topbar onSearch={() => setPalette(true)} />
         <AdminMfaNotice />
-        <main ref={mainRef} tabIndex={-1} className="relative mx-auto w-full max-w-7xl p-4 outline-none sm:p-6">
+        <main id="main" ref={mainRef} tabIndex={-1} className="relative mx-auto w-full max-w-7xl p-4 outline-none sm:p-6">
           {/* 只让新页面入场，不做新旧交叉淡入：两页内容同时半透明会叠字。 */}
           <div key={pathname} className="page-enter">
             <Outlet />
@@ -507,9 +541,11 @@ export function BootSplash() {
 }
 
 export function RequireAuth() {
-  const { session, loading } = useAuth()
+  const { session, loading, sessionError, refresh, loggingOut } = useAuth()
   const location = useLocation()
   if (loading) return <BootSplash />
+  if (loggingOut) return <AuthLayout><p role="status" className="text-center text-sm">正在退出登录…</p></AuthLayout>
+  if (!session && sessionError) return <AuthLayout><LoadError subject="登录状态" retry={refresh} /></AuthLayout>
   if (!session) {
     const next = encodeURIComponent(location.pathname + location.search)
     return <Navigate to={`/web/login?next=${next}`} replace />

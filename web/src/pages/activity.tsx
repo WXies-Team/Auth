@@ -1,82 +1,25 @@
 import * as React from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { Activity, CircleCheck, CircleX } from 'lucide-react'
-import { api } from '@/lib/api'
-import type { AuditRow, Page } from '@/lib/types'
-import { dateTime, relativeTime } from '@/lib/format'
+import { Link } from 'react-router-dom'
+import { Select } from '@/components/ui/select'
+import { Activity, CircleCheck, CircleX, RefreshCw } from 'lucide-react'
+import { actionLabel, PAGE, useSecurityLog } from '@/lib/security-log'
+import { appLabel, dateTime, relativeTime } from '@/lib/format'
 import { PageHeader } from '@/components/ui/page-header'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { ListSkeleton } from '@/components/ui/skeleton'
+import { LoadError } from '@/components/ui/load-error'
 import { useLoadingSkeleton } from '@/lib/use-loading'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Pagination } from '@/components/ui/pagination'
 import { Button } from '@/components/ui/button'
 
-const ACTION_LABEL: Record<string, string> = {
-  'login.success': '登录成功',
-  'login.fail': '登录失败',
-  'password.change': '修改密码',
-  'password.reset': '重置密码',
-  'email.change': '修改邮箱',
-  'user.email_change': '修改邮箱',
-  'passkey.create': '添加 Passkey',
-  'passkey.rename': 'Passkey 改名',
-  'passkey.delete': '删除 Passkey',
-  'totp.setup': '开始绑定两步验证',
-  'totp.enable': '开启两步验证',
-  'totp.disable': '关闭两步验证',
-  'recovery.generate': '重新生成恢复码',
-  'recovery.consume': '使用恢复码',
-  reauth: '重新验证',
-  'profile.update': '更新资料',
-  'session.kick': '退出设备',
-  'account.delete_requested': '申请注销账号',
-  'account.delete_cancelled': '撤销注销申请',
-  'account.delete': '注销账号',
-  'user.invite': '发出邀请',
-  'user.invite_resend': '重发邀请',
-  'user.invite_revoke': '撤销邀请',
-  'user.invite_accept': '接受邀请',
-  'user.ban': '封禁账号',
-  'user.unban': '解除封禁',
-  'user.profile_reset': '重置资料',
-  'admin.user.role_change': '管理员调整角色',
-  'admin.role.change': '管理员调整角色',
-  'admin.role.grant': '授予项目管理员',
-  'admin.role.revoke': '回收项目管理员',
-  'admin.user.session_revoke': '管理员吊销会话',
-  'admin.session.revoke': '管理员吊销会话',
-  'admin.config.set': '管理员修改配置',
-  'admin.bulk_action': '管理员批量操作',
-  'admin.oauth_client.write': '管理员配置 OAuth 客户端',
-  'admin.mfa.reset': '管理员重置两步验证',
-  'admin.audit.view': '管理员查看审计',
-  'project.access_grant': '加入项目',
-  'project.access_revoke': '移出项目',
-  'project.restrict_on': '项目改为仅限受邀',
-  'project.restrict_off': '项目改为开放登录',
-  'oauth.consent_grant': '授权应用',
-  'oauth.consent_revoke': '撤销应用授权',
-  'internal.ensure': '存量账号并入',
-  logout: '退出登录',
-  register: '注册账号',
-}
-
-function label(action: string) {
-  return ACTION_LABEL[action] ?? action
-}
-
-const PAGE = 20
-
 export default function ActivityPage() {
   const [page, setPage] = React.useState(1)
-  const { data, isLoading } = useQuery({
-    queryKey: ['security-log', page],
-    queryFn: () => api.get<Page<AuditRow>>(`/api/security-log?limit=${PAGE}&offset=${(page - 1) * PAGE}`),
-  })
-
-  const rows = data?.items ?? []
+  const [filter, setFilter] = React.useState('all')
+  const { data, isLoading, isFetching, refetch, isError } = useSecurityLog(page)
+  const all = data?.items ?? []
+  const rows = all.filter((row) => filter === 'all' || (filter === 'login' ? row.action.startsWith('login.') : row.result === 'fail'))
   const showSkeleton = useLoadingSkeleton(isLoading)
 
   return (
@@ -85,16 +28,34 @@ export default function ActivityPage() {
         title="安全活动"
         description="发现不认识的活动时立即修改密码并退出其他设备。"
         actions={
-          <Button variant="outline" size="sm" asChild>
-            <a href="/web/console/sessions">管理登录会话</a>
-          </Button>
+          <>
+            <Button variant="outline" size="sm" disabled={isFetching} onClick={() => void refetch()}>
+              <RefreshCw className={isFetching ? 'animate-spin' : ''} />刷新
+            </Button>
+            <Button variant="outline" size="sm" asChild><Link to="/web/console/sessions">管理登录会话</Link></Button>
+            <Button variant="outline" size="sm" asChild><Link to="/web/console/account">修改密码</Link></Button>
+          </>
         }
       />
 
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Select aria-label="筛选本页活动" className="w-auto" value={filter} onChange={(e) => setFilter(e.target.value)}>
+          <option value="all">本页全部活动</option>
+          <option value="login">本页登录记录</option>
+          <option value="fail">本页失败记录</option>
+        </Select>
+        <span role="status" className="text-muted-foreground text-xs">
+          {data && !isError && `本页显示 ${rows.length} / ${all.length} 条 · 失败 ${all.filter((row) => row.result === 'fail').length} 条`}
+        </span>
+      </div>
       <Card>
         <CardContent className="p-0">
-          {showSkeleton ? (
+          {isLoading || (showSkeleton && data) ? (
             <ListSkeleton rows={4} />
+          ) : isError || !data ? (
+            <LoadError subject="安全活动" retry={refetch} />
+          ) : !rows.length && all.length ? (
+            <EmptyState icon={Activity} title="本页没有匹配的活动" action={<Button variant="outline" onClick={() => setFilter('all')}>清除筛选</Button>} />
           ) : rows.length === 0 ? (
             <EmptyState icon={Activity} title="还没有安全活动" description="登录、修改密码或管理凭证后，事件会出现在这里。" />
           ) : (
@@ -111,7 +72,8 @@ export default function ActivityPage() {
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
-                      {label(row.action)}
+                      {actionLabel(row.action)}
+                      {row.detail?.app && <Badge variant="secondary">{appLabel(row.detail.app)}</Badge>}
                       {row.result === 'ok' ? (
                         <Badge variant="success">成功</Badge>
                       ) : (
@@ -122,13 +84,14 @@ export default function ActivityPage() {
                       {dateTime(row.ts)} · {relativeTime(row.ts)}
                       {row.ip ? ` · ${row.ip}` : ''}
                     </p>
-                    {row.detail && Object.keys(row.detail).length > 0 && (
-                      <p className="text-muted-foreground mt-0.5 truncate text-xs">
-                        {Object.entries(row.detail)
-                          .filter(([k]) => !['app'].includes(k))
-                          .map(([k, v]) => `${k}: ${v}`)
-                          .join(' · ')}
-                      </p>
+                    {(row.userAgent || Object.keys(row.detail ?? {}).some((k) => k !== 'app')) && (
+                      <details className="mt-2 text-xs [overflow-wrap:anywhere]">
+                        <summary className="cursor-pointer">活动详情</summary>
+                        {row.userAgent && <p className="mt-1">客户端：{row.userAgent}</p>}
+                        {Object.entries(row.detail ?? {}).filter(([k]) => k !== 'app').map(([key, value]) => (
+                          <p key={key} className="mt-1">{key}：{String(value)}</p>
+                        ))}
+                      </details>
                     )}
                   </div>
                 </li>

@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { useRegistrationConfig } from '@/lib/queries'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Fingerprint, Loader2, Mail } from 'lucide-react'
@@ -37,8 +38,7 @@ export default function LoginPage() {
   const { t } = useI18n()
   const { session, loading, refresh } = useAuth()
   const [params] = useSearchParams()
-  const tx = params.get('tx')
-  const next = tx ? `/oauth/resume?tx=${encodeURIComponent(tx)}` : safeNext(params.get('next'))
+  const next = safeNext(params.get('next'))
 
   const [tab, setTab] = React.useState<Tab>('password')
   const [step, setStep] = React.useState<Step>('credentials')
@@ -57,15 +57,8 @@ export default function LoginPage() {
   const [busy, setBusy] = React.useState(false)
   const [error, setError] = React.useState('')
   const [notice, setNotice] = React.useState('')
-  const [selfRegister, setSelfRegister] = React.useState(false)
+  const selfRegister = useRegistrationConfig().data?.enabled
   const cooldown = useCodeCooldown(email)
-
-  React.useEffect(() => {
-    void api
-      .get<{ enabled: boolean }>('/web/register/config', { reauth: false })
-      .then((r) => setSelfRegister(r.enabled))
-      .catch(() => setSelfRegister(false))
-  }, [])
 
   // 条件式 Passkey：浏览器把本机 passkey 填进邮箱框的自动填充建议，
   // 用户零点击选中即登录；不支持/没有 passkey 时静默跳过。
@@ -281,7 +274,7 @@ export default function LoginPage() {
           )}
 
           {step === 'totp' && (
-            <form onSubmit={submitSecondFactor} className="space-y-3">
+            <form onSubmit={submitSecondFactor} className="tab-enter space-y-3">
               <div className="space-y-2">
                 <Label htmlFor="otp">{factor === 'recovery' ? '恢复码' : factor === 'email' ? '邮箱验证码' : '两步验证码'}</Label>
                 <OtpInput
@@ -342,7 +335,7 @@ export default function LoginPage() {
           )}
 
           {step === 'force-pw' && (
-            <form onSubmit={submitForcePassword} className="space-y-3">
+            <form onSubmit={submitForcePassword} className="tab-enter space-y-3">
               <PasswordField
                 id="new-pw"
                 label="新密码"

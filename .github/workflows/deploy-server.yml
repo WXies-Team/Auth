@@ -1,21 +1,22 @@
-name: deploy-server
+name: server-ci
 
-# 仅在服务端有变更时重新部署。build-server.sh 只做静态构建 + 打 tar，不跑测试；
-# 健康检查不过则由 ci/deploy-server.sh 自动回滚到上一版。
-# 产物：Go 单二进制（ci/build-server.sh 打包成 server/bin/server 的 tar）。
-# 部署：备份上一版 → mv -T 换 bin/server → Supervisord 重启 → /health 检查；
-#       生产留 2 版（bin/server + bin/previous/server），与两个日记应用同构。
+# 三个服务必须联合切换。手动重跑也仅验证构建，不持有部署凭据。
 on:
   push:
     branches: [main]
     paths:
-      # Go 模块在仓库根目录：源码、依赖清单、打包/部署脚本、本 workflow 自身
-      - 'cmd/**'
-      - 'internal/**'
-      - 'go.mod'
-      - 'go.sum'
-      - 'ci/build-server.sh'
-      - 'ci/deploy-server.sh'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'rust-toolchain.toml'
+      - 'src/**'
+      - 'tests/**'
+      - 'migrations/**'
+      - 'build.rs'
+      - '.cargo/**'
+      - 'web/**'
+      - 'internal/ui/static/**'
+      - 'internal/geoip/*.xdb'
+      - 'ci/**'
       - '.github/workflows/deploy-server.yml'
   workflow_dispatch:
 
@@ -23,34 +24,21 @@ permissions:
   contents: read
 
 concurrency:
-  group: deploy-server
+  group: server-ci-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  build:
     runs-on: self-hosted
-    timeout-minutes: 20
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      # Go 用 runner .env 里的 PATH/HOME；真机装的是 1.27.5，满足 go.mod 的 1.27.4。
-      - name: Verify Go
-        run: go version
-
-      # build-server.sh 只做静态构建 + 打 tar；部署失败自动回滚上一版
-      - name: Package
-        run: ci/build-server.sh
-
-      - name: Deploy
-        env:
-          SERVER_HOST: ${{ secrets.SERVER_HOST }}
-          SERVER_USER: ${{ secrets.SERVER_USER }}
-          SERVER_SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
-          SSH_PORT: ${{ vars.SSH_PORT || '22' }}
-          BASE_DIR: ${{ secrets.SERVER_BASE_DIR }}
-          APP_PORT: '8868'
-          SUPERVISORCTL: ${{ vars.SUPERVISORCTL || '/www/server/panel/pyenv/bin/supervisorctl' }}
-          PROGRAM: Auth
-        run: ci/deploy-server.sh dist/server.tar
+      # GitHub concurrency 只在仓库内生效；三套 runner 共用同一主机和用户。
+      - name: Test and package
+        shell: bash
+        run: |
+          export PATH="$HOME/.cargo/bin:$PATH"
+          flock "$HOME/.horatio-rust-server.lock" ci/build-server.sh

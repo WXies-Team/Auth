@@ -11,6 +11,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { ListSkeleton } from '@/components/ui/skeleton'
+import { LoadError } from '@/components/ui/load-error'
 import { useLoadingSkeleton } from '@/lib/use-loading'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
@@ -76,8 +77,10 @@ export default function SessionsPage() {
 
       <Card>
         <CardContent className="p-0">
-          {showSkeleton ? (
+          {isLoading || (showSkeleton && data) ? (
             <ListSkeleton rows={3} action />
+          ) : !data ? (
+            <LoadError subject="登录设备" retry={refetch} />
           ) : rows.length === 0 ? (
             <EmptyState
               icon={MonitorSmartphone}

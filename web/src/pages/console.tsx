@@ -16,13 +16,13 @@ import { PageHeader } from '@/components/ui/page-header'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Progress } from '@/components/ui/progress'
+import { LoadError } from '@/components/ui/load-error'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useLoadingSkeleton } from '@/lib/use-loading'
 import { Separator } from '@/components/ui/separator'
 
 export default function ConsolePage() {
-  const { session, logout } = useAuth()
+  const { session, logout, loggingOut } = useAuth()
   const totp = useTotp()
   const passkeys = usePasskeys()
   const sessions = useSessions()
@@ -30,10 +30,8 @@ export default function ConsolePage() {
 
   if (!session) return null
 
-  const totpOn = !!totp.data?.enabled
-  const passkeyCount = passkeys.data?.length ?? 0
-  const methods = [session.passwordSet, totpOn, passkeyCount > 0].filter(Boolean).length
-  const score = Math.round((methods / 3) * 100)
+  const totpOn = totp.data?.enabled ?? session.totpEnabled
+  const passkeyCount = passkeys.data?.length ?? session.passkeyCount
   const recent = sessions.data?.sessions?.[0]
 
   const items = [
@@ -48,7 +46,7 @@ export default function ConsolePage() {
       title: '两步验证',
       desc: totpOn
         ? `已开启${totp.data?.recoveryLeft != null ? ` · 恢复码剩 ${totp.data.recoveryLeft} 枚` : ''}`
-        : session.role === 'admin' || session.role === 'super'
+        : !passkeyCount && (session.role === 'admin' || session.role === 'super')
           ? '未开启，管理后台因此不可用'
           : '未开启，建议绑定验证器',
       on: totpOn,
@@ -69,8 +67,8 @@ export default function ConsolePage() {
       <PageHeader
         title="概览"
         actions={
-          <Button variant="outline" onClick={() => void logout().then(() => window.location.assign('/web/login'))}>
-            退出登录
+          <Button variant="outline" disabled={loggingOut} onClick={() => void logout()}>
+            {loggingOut ? '正在退出' : '退出登录'}
           </Button>
         }
       />
@@ -79,18 +77,13 @@ export default function ConsolePage() {
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle>账号安全</CardTitle>
-            <CardDescription>三种登录方式至少保留一种，否则会无法登录。</CardDescription>
+            <CardDescription>
+              {totpOn && totp.data?.recoveryLeft === 0
+                ? '恢复码已用完，请在两步验证中重新生成。'
+                : '检查登录方式和两步验证设置。'}
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-sm">
-                <span className="font-medium">安全评分</span>
-                <span className="text-muted-foreground tabular-nums">{score}%</span>
-              </div>
-              <p className="text-muted-foreground text-xs">密码、两步验证、Passkey 各占一档。</p>
-              <Progress value={score} aria-label="安全评分" />
-            </div>
-            <Separator />
             <div className="space-y-1">
               {items.map((it) => (
                 <Link
@@ -102,7 +95,7 @@ export default function ConsolePage() {
                     <it.icon className="size-4" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="flex items-center gap-2 text-sm font-medium">
+                    <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
                       {it.title}
                       {it.on ? (
                         <Badge variant="success">
@@ -114,7 +107,7 @@ export default function ConsolePage() {
                         </Badge>
                       )}
                     </p>
-                    <p className="text-muted-foreground truncate text-xs">{it.desc}</p>
+                    <p className="text-muted-foreground text-xs">{it.desc}</p>
                   </div>
                   <ArrowRight className="text-muted-foreground size-4" />
                 </Link>
@@ -128,7 +121,7 @@ export default function ConsolePage() {
             <CardTitle>最近登录</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            {sessionsSkeleton ? (
+            {sessions.isLoading || (sessionsSkeleton && sessions.data) ? (
               <div className="space-y-2" aria-hidden="true">
                 <div className="flex items-center gap-2">
                   <Skeleton className="size-4 rounded-sm" />
@@ -137,6 +130,8 @@ export default function ConsolePage() {
                 <Skeleton className="h-3 w-3/5" />
                 <Skeleton className="h-3 w-2/5" />
               </div>
+            ) : !sessions.data ? (
+              <LoadError subject="最近登录" retry={sessions.refetch} />
             ) : recent ? (
               <>
                 <div className="flex items-center gap-2">
@@ -183,7 +178,7 @@ export default function ConsolePage() {
               <ShieldCheck className="text-muted-foreground size-5" />
               <CardTitle>{totpOn ? '管理两步验证' : '开启两步验证'}</CardTitle>
               <CardDescription>
-                {totpOn ? `恢复码剩 ${totp.data?.recoveryLeft ?? 0} 枚，可重新生成或关闭。` : '验证器 App + 一次性恢复码。'}
+                {totpOn && totp.data ? `恢复码剩 ${totp.data.recoveryLeft} 枚，可重新生成或关闭。` : '验证器 App + 一次性恢复码。'}
               </CardDescription>
             </CardHeader>
           </Card>
