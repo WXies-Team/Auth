@@ -277,8 +277,8 @@ mod tests {
     #[test]
     fn normalizes_queries_for_cache_hits() {
         assert_eq!(
-            normalize_text("  益禾堂　薄荷柠檬水  五分糖 "),
-            "益禾堂 薄荷柠檬水 五分糖"
+            normalize_text("  Foo\u{3000}Bar   Baz "),
+            "foo bar baz"
         );
         assert_eq!(normalize_text("COCA  Cola"), "coca cola");
     }
