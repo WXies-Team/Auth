@@ -19,6 +19,13 @@ fn unavailable() -> Error {
     Error::unavailable("联网搜索暂不可用，请稍后重试")
 }
 
+fn normalize_text(raw: &str) -> String {
+    raw.split_whitespace()
+        .map(str::to_lowercase)
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 async fn post_rpc(
     client: &reqwest::Client,
     url: &str,
@@ -113,12 +120,19 @@ async fn fetch(
         .iter()
         .take(max)
         .map(|r| {
-            let excerpt = r["excerpts"][0]
-                .as_str()
-                .unwrap_or_default()
-                .chars()
-                .take(1200)
-                .collect::<String>();
+            let combined = r["excerpts"]
+                .as_array()
+                .map(|list| {
+                    list.iter()
+                        .filter_map(Value::as_str)
+                        .take(2)
+                        .collect::<Vec<_>>()
+                        .join("\n")
+                })
+                .filter(|s| !s.is_empty())
+                .or_else(|| r["excerpt"].as_str().map(str::to_owned))
+                .unwrap_or_default();
+            let excerpt = combined.chars().take(900).collect::<String>();
             json!({"title":r["title"],"url":r["url"],"excerpt":excerpt})
         })
         .collect::<Vec<_>>();
@@ -133,10 +147,13 @@ pub(super) async fn search(
     if !valid(&r.app, r.uid) {
         return Err(Error::bad(BAD_CALLER));
     }
-    let objective = r.objective.trim().chars().take(500).collect::<String>();
+    let objective = normalize_text(&r.objective)
+        .chars()
+        .take(500)
+        .collect::<String>();
     let mut queries = vec![];
     for raw in &r.queries {
-        let q = raw.trim();
+        let q = normalize_text(raw);
         if !q.is_empty() && q.chars().count() <= 80 && !queries.contains(&q) {
             queries.push(q)
         }
@@ -251,4 +268,18 @@ pub(super) async fn search(
     sqlx::query("REPLACE INTO search_cache(query_hash,query_norm,provider,response_json,created_at,expires_at) VALUES(?,?,'parallel_free',?,?,?)")
         .bind(key).bind(args.to_string()).bind(data.to_string()).bind(now()).bind(now()+ttl).execute(&app.pool).await?;
     Ok(Json(data).into_response())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn normalizes_queries_for_cache_hits() {
+        assert_eq!(
+            normalize_text("  益禾堂　薄荷柠檬水  五分糖 "),
+            "益禾堂 薄荷柠檬水 五分糖"
+        );
+        assert_eq!(normalize_text("COCA  Cola"), "coca cola");
+    }
 }
