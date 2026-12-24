@@ -43,7 +43,12 @@ export default function DeleteCancelPage() {
       <Card>
         <CardHeader>
           <CardTitle className="text-xl">撤销注销申请</CardTitle>
-          {!done && info.data && <CardDescription>确认保留账号 {info.data.email}？</CardDescription>}
+          {!done &&
+            (infoSkeleton ? (
+              <Skeleton className="h-5 w-2/3" />
+            ) : info.data ? (
+              <CardDescription>确认保留账号 {info.data.email}？</CardDescription>
+            ) : null)}
         </CardHeader>
         <CardContent className="space-y-4">
           {!token ? (
@@ -62,7 +67,16 @@ export default function DeleteCancelPage() {
             </div>
           ) : infoSkeleton ? (
             <div aria-busy="true" className="space-y-4">
-              <Skeleton className="h-20 w-full rounded-md" />
+              {/* Alert warning：rounded-lg border px-4 py-3 + 16px 图标 + text-sm 两行文案 */}
+              <div className="rounded-lg border px-4 py-3">
+                <div className="grid grid-cols-[16px_1fr] items-start gap-x-3">
+                  <Skeleton className="mt-0.5 size-4 rounded-full" />
+                  <div className="min-w-0">
+                    <Skeleton className="h-5 w-full" />
+                    <Skeleton className="h-5 w-2/3" />
+                  </div>
+                </div>
+              </div>
               <Skeleton className="h-10 w-full sm:h-9" />
             </div>
           ) : info.error ? (

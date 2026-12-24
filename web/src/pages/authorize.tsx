@@ -155,12 +155,12 @@ export function ConsentCard({
       <Card>
         <CardHeader>
           {showSkeleton ? (
-            // 加载态与真实头部同构：44px 图标 + 两行文字，数据到了不会换高度。
+            // 加载态与真实头部同构：44px 图标 + text-xl 标题（28px）+ text-sm 说明（20px），无额外间距。
             <div className="flex items-center gap-3">
               <Skeleton className="size-11 shrink-0 rounded-xl" />
-              <div className="min-w-0 flex-1 space-y-2">
-                <Skeleton className="h-5 w-32" />
-                <Skeleton className="h-4 w-40" />
+              <div className="min-w-0 flex-1">
+                <Skeleton className="h-7 w-32" />
+                <Skeleton className="h-5 w-40" />
               </div>
             </div>
           ) : appName ? (
@@ -191,12 +191,26 @@ export function ConsentCard({
             // 与真实内容逐块对齐（账号行 / 权限 / 按钮），
             // 否则卡片会先短后长，整屏居中再跳一次。
             <div aria-busy="true" className="space-y-4">
-              <Skeleton className="h-[54px] w-full rounded-lg" />
+              {/* AccountRow：rounded-lg border px-3 py-2 + size-8 头像 + 两行文字 + 切换按钮 */}
+              <div className="flex items-center gap-3 rounded-lg border px-3 py-2">
+                <Skeleton className="size-8 shrink-0 rounded-full" />
+                <div className="min-w-0 flex-1">
+                  <Skeleton className="h-4 w-16" />
+                  <Skeleton className="h-5 w-40" />
+                </div>
+                <Skeleton className="h-10 w-24 shrink-0 rounded-md sm:h-8" />
+              </div>
+              {/* 权限：text-sm 标题 + 两行 16px 图标与 text-sm 文案 */}
               <div className="space-y-2">
-                <Skeleton className="h-4 w-24" />
-                <Skeleton className="h-4 w-44" />
-                <Skeleton className="h-4 w-40" />
-                <Skeleton className="h-3 w-56" />
+                <Skeleton className="h-5 w-24" />
+                <ul className="space-y-2">
+                  {[0, 1].map((i) => (
+                    <li key={i} className="flex items-start gap-2">
+                      <Skeleton className="mt-1 size-4 shrink-0 rounded-full" />
+                      <Skeleton className={i === 0 ? 'h-5 w-2/3' : 'h-5 w-1/2'} />
+                    </li>
+                  ))}
+                </ul>
               </div>
               {/* 按钮窄屏是两条通栏（40px），桌面等分两列（36px），骨架跟着同一套尺寸走。 */}
               <div className="flex flex-col-reverse gap-2 sm:grid sm:grid-cols-2">

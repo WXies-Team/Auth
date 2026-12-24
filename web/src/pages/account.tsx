@@ -13,7 +13,7 @@ import { useAuth } from '@/lib/auth'
 import { useProfile } from '@/lib/queries'
 import type { Profile } from '@/lib/types'
 import { LoadError } from '@/components/ui/load-error'
-import { Skeleton } from '@/components/ui/skeleton'
+import { ButtonSkeleton, InputSkeleton, LabelSkeleton, Skeleton, SwitchSkeleton } from '@/components/ui/skeleton'
 import { PageHeader } from '@/components/ui/page-header'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -106,10 +106,31 @@ export default function AccountPage() {
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <div aria-busy="true" className="space-y-4">
-              <Skeleton className="size-16 rounded-full" />
-              <Skeleton className="h-10 w-full sm:w-1/2" />
-              <Skeleton className="h-10 w-32" />
+            <div aria-busy="true" className="space-y-6">
+              <div className="flex flex-wrap items-center gap-4">
+                <Skeleton className="size-16 shrink-0 rounded-full" />
+                <div className="flex flex-wrap gap-2">
+                  <ButtonSkeleton size="sm" className="w-24" />
+                  <ButtonSkeleton size="sm" className="w-20" />
+                </div>
+              </div>
+              <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <LabelSkeleton className="w-10" />
+                  <InputSkeleton />
+                </div>
+                <div className="space-y-2">
+                  <LabelSkeleton className="w-16" />
+                  <div className="flex flex-wrap gap-2">
+                    {Array.from({ length: 8 }).map((_, i) => (
+                      <Skeleton key={i} className="size-8 shrink-0 rounded-full" />
+                    ))}
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <ButtonSkeleton className="w-28" />
+              </div>
             </div>
           ) : !profile || isError ? (
             <LoadError subject="个人资料" retry={refetch} />
@@ -231,7 +252,7 @@ export default function AccountPage() {
             <span className="text-sm">新设备登录邮件</span>
             {profile && !isError ? (
               <Switch disabled={locked} aria-busy={savingNotify} checked={profile.loginNotify} onCheckedChange={(v) => void toggleNotify(v)} />
-            ) : isLoading ? <Skeleton className="h-6 w-12" /> : <span className="text-sm">暂不可用</span>}
+            ) : isLoading ? <SwitchSkeleton /> : <span className="text-sm">暂不可用</span>}
           </label>
         </CardContent>
       </Card>

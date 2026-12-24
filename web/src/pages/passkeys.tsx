@@ -11,7 +11,7 @@ import { PageHeader } from '@/components/ui/page-header'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { ListSkeleton } from '@/components/ui/skeleton'
+import { BadgeSkeleton, IconButtonSkeleton, Skeleton } from '@/components/ui/skeleton'
 import { LoadError } from '@/components/ui/load-error'
 import { useLoadingSkeleton } from '@/lib/use-loading'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -20,6 +20,33 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+
+function PasskeysSkeleton({ rows = 2 }: { rows?: number }) {
+  return (
+    <div aria-hidden="true" className="divide-y">
+      {Array.from({ length: rows }).map((_, i) => (
+        <div key={i} className="flex flex-wrap items-center gap-3 px-4 py-4 sm:px-6">
+          <Skeleton className="size-9 shrink-0 rounded-md" />
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <Skeleton className={i === 0 ? 'h-5 w-24' : 'h-5 w-28'} />
+              {i === 0 && (
+                <>
+                  <BadgeSkeleton className="w-12" />
+                  <BadgeSkeleton className="w-14" />
+                </>
+              )}
+            </div>
+            <Skeleton className="h-4 w-3/4" />
+            <Skeleton className="h-4 w-1/2 sm:hidden" />
+          </div>
+          <IconButtonSkeleton />
+          <IconButtonSkeleton />
+        </div>
+      ))}
+    </div>
+  )
+}
 
 export default function PasskeysPage() {
   const qc = useQueryClient()
@@ -103,7 +130,7 @@ export default function PasskeysPage() {
       <Card>
         <CardContent className="p-0">
           {showSkeleton ? (
-            <ListSkeleton rows={2} action />
+            <PasskeysSkeleton rows={2} />
           ) : !data ? (
             isLoading ? null : <LoadError subject="Passkey" retry={refetch} />
           ) : rows.length === 0 ? (

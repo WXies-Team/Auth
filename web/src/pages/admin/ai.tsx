@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button'
 import { Select } from '@/components/ui/select'
 import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
-import { Skeleton, TableSkeleton } from '@/components/ui/skeleton'
+import { BadgeSkeleton, Skeleton } from '@/components/ui/skeleton'
 import { LoadError } from '@/components/ui/load-error'
 import { useLoadingSkeleton } from '@/lib/use-loading'
 import { StatCard } from '@/components/ui/stat-card'
@@ -20,6 +20,72 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+
+function AiStatSkeleton() {
+  return (
+    <Card aria-hidden="true">
+      <div className="flex items-start justify-between gap-3 px-4 py-4 sm:px-6">
+        <div className="min-w-0 flex-1 space-y-1">
+          <Skeleton className="h-4 w-16" />
+          <Skeleton className="h-8 w-12" />
+          <Skeleton className="h-4 w-24" />
+        </div>
+        <Skeleton className="hidden size-8 shrink-0 rounded-md sm:block" />
+      </div>
+    </Card>
+  )
+}
+
+function AiUsersSkeleton({ rows = 4 }: { rows?: number }) {
+  return (
+    <>
+      <div aria-hidden="true" className="hidden lg:block">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead><Skeleton className="h-4 w-12" /></TableHead>
+              <TableHead><Skeleton className="h-4 w-10" /></TableHead>
+              <TableHead><Skeleton className="h-4 w-10" /></TableHead>
+              <TableHead className="w-48"><Skeleton className="h-4 w-16" /></TableHead>
+              <TableHead><Skeleton className="h-4 w-10" /></TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {Array.from({ length: rows }).map((_, i) => (
+              <TableRow key={i}>
+                <TableCell>
+                  <Skeleton className={i % 2 === 0 ? 'h-5 w-44 max-w-full' : 'h-5 w-36 max-w-full'} />
+                  <Skeleton className="h-4 w-24" />
+                </TableCell>
+                <TableCell><Skeleton className="h-5 w-8" /></TableCell>
+                <TableCell><Skeleton className="h-5 w-8" /></TableCell>
+                <TableCell>
+                  <div className="space-y-1">
+                    <Skeleton className="h-2 w-full rounded-full" />
+                    <Skeleton className="h-4 w-16" />
+                  </div>
+                </TableCell>
+                <TableCell><Skeleton className="h-4 w-12" /></TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+      <ul aria-hidden="true" className="divide-y lg:hidden">
+        {Array.from({ length: rows }).map((_, i) => (
+          <li key={i} className="px-4 py-3">
+            <Skeleton className={i % 2 === 0 ? 'h-5 w-3/4 max-w-full' : 'h-5 w-2/3 max-w-full'} />
+            <Skeleton className="mt-1 h-4 w-full" />
+            <div className="mt-2 space-y-1">
+              <Skeleton className="h-2 w-full rounded-full" />
+              <Skeleton className="h-4 w-16" />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}
 
 export default function AdminAIPage() {
   const qc = useQueryClient()
@@ -53,29 +119,33 @@ export default function AdminAIPage() {
       />
 
       {showSkeleton ? (
-        <>
+        <div aria-busy="true" className="space-y-6">
           <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-            {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-24" />)}
+            {[0, 1, 2, 3].map((i) => (
+              <AiStatSkeleton key={i} />
+            ))}
           </div>
-          <Card>
+          <Card aria-hidden="true">
             <CardHeader>
-              <Skeleton className="h-5 w-28" />
-              <Skeleton className="h-3 w-56" />
+              <div className="flex items-center gap-2">
+                <Skeleton className="h-4 w-24" />
+                {/* 趋势徽标里的 TrendingUp 未限尺寸（lucide 默认 24px），徽标实际高 34px。 */}
+                <BadgeSkeleton className="h-[34px] w-[72px]" />
+              </div>
             </CardHeader>
             <CardContent>
               <Skeleton className="h-56 w-full" />
             </CardContent>
           </Card>
-          <Card>
+          <Card aria-hidden="true">
             <CardHeader>
-              <Skeleton className="h-5 w-24" />
-              <Skeleton className="h-3 w-40" />
+              <Skeleton className="h-4 w-24" />
             </CardHeader>
             <CardContent className="p-0">
-              <TableSkeleton rows={4} columns={5} />
+              <AiUsersSkeleton rows={4} />
             </CardContent>
           </Card>
-        </>
+        </div>
       ) : isError ? (
         <Card>
           <CardContent className="p-0">

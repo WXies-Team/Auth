@@ -13,7 +13,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { PasswordField } from '@/components/ui/password-field'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Skeleton } from '@/components/ui/skeleton'
+import { ButtonSkeleton, InputSkeleton, LabelSkeleton, Skeleton } from '@/components/ui/skeleton'
 import { useLoadingSkeleton } from '@/lib/use-loading'
 
 export default function InvitePage() {
@@ -60,10 +60,10 @@ export default function InvitePage() {
           <CardTitle className="text-xl">接受邀请</CardTitle>
           <CardDescription>
             {infoSkeleton ? (
-              <span className="block space-y-2">
-                <Skeleton className="h-4 w-3/4" />
-                <Skeleton className="h-4 w-1/2" />
-              </span>
+              <>
+                <Skeleton className="h-5 w-3/4" />
+                <Skeleton className="h-5 w-1/2" />
+              </>
             ) : info.data ? (
               <>
                 为 <span className="text-foreground font-medium">{info.data.email}</span> 设置密码
@@ -81,15 +81,16 @@ export default function InvitePage() {
             </Alert>
           ) : infoSkeleton ? (
             // 与真实表单同构（4 个字段组 + 按钮 + 说明），高度对得上，加载完不跳。
-            <div aria-busy="true" className="space-y-4">
+            <div aria-busy="true" className="space-y-3">
               {[0, 1, 2, 3].map((i) => (
                 <div key={i} className="space-y-2">
-                  <Skeleton className="h-4 w-16" />
-                  <Skeleton className="h-10 w-full" />
+                  <LabelSkeleton className="w-16" />
+                  <InputSkeleton />
+                  {i === 1 && <Skeleton className="h-4 w-20" />}
                 </div>
               ))}
-              <Skeleton className="h-10 w-full sm:h-9" />
-              <Skeleton className="mx-auto h-3 w-2/3" />
+              <ButtonSkeleton className="w-full" />
+              <Skeleton className="h-4 w-3/4" />
             </div>
           ) : info.error ? (
             <div className="space-y-3">

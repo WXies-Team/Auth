@@ -7,12 +7,33 @@ import { appLabel, dateTime, relativeTime } from '@/lib/format'
 import { PageHeader } from '@/components/ui/page-header'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { ListSkeleton } from '@/components/ui/skeleton'
+import { ButtonSkeleton, Skeleton } from '@/components/ui/skeleton'
 import { LoadError } from '@/components/ui/load-error'
 import { useLoadingSkeleton } from '@/lib/use-loading'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import * as React from 'react'
+
+function ConnectionsSkeleton({ rows = 2 }: { rows?: number }) {
+  return (
+    <div aria-hidden="true" className="divide-y">
+      {Array.from({ length: rows }).map((_, i) => (
+        <div key={i} className="flex flex-wrap items-center gap-3 px-4 py-4 sm:px-6">
+          <Skeleton className="size-9 shrink-0 rounded-md" />
+          <div className="min-w-0 flex-1">
+            <Skeleton className={i % 2 === 0 ? 'h-5 w-32' : 'h-5 w-24'} />
+            <Skeleton className="h-4 w-3/4" />
+            <div className="mt-1 flex items-start gap-1">
+              <Skeleton className="mt-0.5 size-3 shrink-0 rounded-sm" />
+              <Skeleton className="h-4 w-2/3" />
+            </div>
+          </div>
+          <ButtonSkeleton size="sm" className="w-[72px]" />
+        </div>
+      ))}
+    </div>
+  )
+}
 
 export default function ConnectionsPage() {
   const qc = useQueryClient()
@@ -51,7 +72,7 @@ export default function ConnectionsPage() {
       <Card>
         <CardContent className="p-0">
           {showSkeleton ? (
-            <ListSkeleton rows={2} action />
+            <ConnectionsSkeleton rows={2} />
           ) : error ? (
             <LoadError subject="已授权应用" retry={refetch} />
           ) : rows.length === 0 ? (

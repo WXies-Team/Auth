@@ -1,7 +1,8 @@
 import { Component, lazy, Suspense, use, useEffect, useState, type ComponentType, type ReactNode } from 'react'
 import { Outlet, Route, Routes, matchPath, useLocation } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
-import { ListSkeleton } from '@/components/ui/skeleton'
+import { Card, CardContent, CardHeader } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
 import { BootSplash, RequireAuth } from '@/components/layout/auth-layout'
 import { useAuth } from '@/lib/auth'
 import type { WebSession } from '@/lib/types'
@@ -143,6 +144,40 @@ function ConsoleEntry() {
   )
 }
 
+function RouteFallbackSkeleton() {
+  return (
+    <div aria-busy="true" className="space-y-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0 space-y-2">
+          <Skeleton className="h-8 w-32" />
+          <Skeleton className="h-5 w-64 max-w-full" />
+        </div>
+        <Skeleton className="h-10 w-24 rounded-md sm:h-9" />
+      </div>
+      <Card aria-hidden="true">
+        <CardHeader>
+          <Skeleton className="h-4 w-24" />
+          <Skeleton className="h-5 w-3/4" />
+        </CardHeader>
+        <CardContent className="p-0">
+          <div className="divide-y">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="flex items-start gap-3 px-4 py-4 sm:px-6">
+                <Skeleton className="size-9 shrink-0 rounded-md" />
+                <div className="min-w-0 flex-1 space-y-1">
+                  <Skeleton className={i % 2 === 0 ? 'h-5 w-2/5' : 'h-5 w-1/3'} />
+                  <Skeleton className="h-4 w-3/5" />
+                  <Skeleton className="h-4 w-1/3" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  )
+}
+
 class ConsoleContent extends Component<{ children?: ReactNode }> {
   state = { failed: false }
 
@@ -160,7 +195,7 @@ class ConsoleContent extends Component<{ children?: ReactNode }> {
       )
     }
     return (
-      <Suspense fallback={this.props.children ? <BootSplash /> : <div aria-busy="true"><ListSkeleton rows={3} /></div>}>
+      <Suspense fallback={this.props.children ? <BootSplash /> : <RouteFallbackSkeleton />}>
         {this.props.children ?? <Outlet />}
       </Suspense>
     )

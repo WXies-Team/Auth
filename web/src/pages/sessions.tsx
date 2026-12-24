@@ -10,11 +10,35 @@ import { PageHeader } from '@/components/ui/page-header'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { ListSkeleton } from '@/components/ui/skeleton'
+import { BadgeSkeleton, ButtonSkeleton, Skeleton } from '@/components/ui/skeleton'
 import { LoadError } from '@/components/ui/load-error'
 import { useLoadingSkeleton } from '@/lib/use-loading'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+
+function SessionsSkeleton({ rows = 3 }: { rows?: number }) {
+  return (
+    <div aria-hidden="true" className="divide-y">
+      {Array.from({ length: rows }).map((_, i) => {
+        const current = i === 0
+        return (
+          <div key={i} className="flex flex-wrap items-start gap-3 px-4 py-4 sm:px-6">
+            <Skeleton className="size-9 shrink-0 rounded-md" />
+            <div className="min-w-0 flex-1 space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <Skeleton className={i % 2 === 0 ? 'h-5 w-36' : 'h-5 w-44'} />
+                {current && <BadgeSkeleton className="w-12" />}
+              </div>
+              <Skeleton className="h-4 w-3/4" />
+              <Skeleton className="h-4 w-1/2" />
+            </div>
+            {!current && <ButtonSkeleton size="sm" className="w-12" />}
+          </div>
+        )
+      })}
+    </div>
+  )
+}
 
 export default function SessionsPage() {
   const qc = useQueryClient()
@@ -77,7 +101,7 @@ export default function SessionsPage() {
       <Card>
         <CardContent className="p-0">
           {showSkeleton ? (
-            <ListSkeleton rows={3} action />
+            <SessionsSkeleton rows={3} />
           ) : !data ? (
             isLoading ? null : <LoadError subject="登录设备" retry={refetch} />
           ) : rows.length === 0 ? (
@@ -119,6 +143,7 @@ export default function SessionsPage() {
         open={!!target}
         onOpenChange={(v) => !v && setTarget(null)}
         title="退出这台设备？"
+
         description={
           <>
             <span className="font-medium">{target?.device || '未知设备'}</span> 将立即失去访问权限，需要重新登录。

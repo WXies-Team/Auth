@@ -4,6 +4,7 @@ import { useAuth } from '@/lib/auth'
 import { toast } from 'sonner'
 import { CircleCheck, KeyRound, Loader2, Mail, Pencil, Trash2, CircleX } from 'lucide-react'
 import { api } from '@/lib/api'
+import { cn } from '@/lib/utils'
 import type { ConfigItem } from '@/lib/types'
 import { PageHeader } from '@/components/ui/page-header'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -13,7 +14,7 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Switch } from '@/components/ui/switch'
 import { Label } from '@/components/ui/label'
-import { Skeleton } from '@/components/ui/skeleton'
+import { BadgeSkeleton, ButtonSkeleton, IconButtonSkeleton, Skeleton, SwitchSkeleton } from '@/components/ui/skeleton'
 import { LoadError } from '@/components/ui/load-error'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
@@ -214,6 +215,94 @@ const LABELS: Record<string, string> = {
   search_daily_global: '全站每日',
 }
 
+type ConfigSkeletonCard = {
+  titleW: string
+  desc?: boolean
+  descLines?: 1 | 2
+  rows: ('field' | 'bool')[]
+}
+
+// 与 SECTIONS / GROUPS / FIELDS 的真实结构一一对应：3 个分区、4/3/2 张卡、
+// 每张卡的行数与控件类型（开关或编辑图标按钮）都按静态配置表镜像。
+const CONFIG_SKELETON_SECTIONS: {
+  titleW: string
+  descW?: string
+  cards: ConfigSkeletonCard[]
+}[] = [
+  {
+    titleW: 'w-8',
+    cards: [
+      {
+        titleW: 'w-24',
+        desc: true,
+        descLines: 2,
+        rows: ['field', 'field', 'field'],
+      },
+      {
+        titleW: 'w-20',
+        rows: ['field', 'field', 'field', 'field', 'field'],
+      },
+      {
+        titleW: 'w-20',
+        desc: true,
+        rows: ['bool', 'field', 'field', 'field', 'field', 'field', 'field', 'field', 'field', 'field'],
+      },
+      {
+        titleW: 'w-24',
+        rows: ['bool', 'bool'],
+      },
+    ],
+  },
+  {
+    titleW: 'w-8',
+    descW: 'w-60',
+    cards: [
+      { titleW: 'w-20', desc: true, rows: ['field', 'field', 'field', 'field'] },
+      { titleW: 'w-20', desc: true, descLines: 2, rows: ['field', 'field'] },
+      { titleW: 'w-12', desc: true, rows: ['field'] },
+    ],
+  },
+  {
+    titleW: 'w-8',
+    descW: 'w-64',
+    cards: [
+      { titleW: 'w-32', desc: true, rows: ['field'] },
+      { titleW: 'w-12', desc: true, rows: ['field'] },
+    ],
+  },
+]
+
+function ConfigCardSkeleton({ card }: { card: ConfigSkeletonCard }) {
+  return (
+    <Card aria-hidden="true">
+      <CardHeader>
+        <Skeleton className={cn('h-4', card.titleW)} />
+        {card.desc &&
+          (card.descLines === 2 ? (
+            <div>
+              <Skeleton className="h-5 w-full" />
+              <Skeleton className="hidden h-5 w-2/3 max-sm:block lg:block xl:hidden" />
+            </div>
+          ) : (
+            <Skeleton className="h-5 w-full" />
+          ))}
+      </CardHeader>
+      <CardContent className="divide-y p-0">
+        {card.rows.map((kind, i) => (
+          <div key={i} className="flex items-center gap-3 px-4 py-3">
+            <div className="min-w-0 flex-1">
+              <Skeleton className={cn('h-5', i % 2 === 0 ? 'w-28' : 'w-24')} />
+              <Skeleton className={cn('h-4', i % 3 === 0 ? 'w-48' : 'w-40')} />
+            </div>
+            <BadgeSkeleton className="w-16" />
+            {kind === 'bool' ? <SwitchSkeleton /> : <IconButtonSkeleton />}
+          </div>
+        ))}
+      </CardContent>
+    </Card>
+  )
+}
+
 export default function AdminConfigPage() {
   const qc = useQueryClient()
   const { session } = useAuth()
@@ -306,42 +395,27 @@ export default function AdminConfigPage() {
   if (isLoading) {
     return (
       <div className="space-y-6" aria-busy="true">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="space-y-2">
-            <Skeleton className="h-7 w-32" />
-            <Skeleton className="h-4 w-72 max-w-full" />
+        {/* 对齐 PageHeader：h1 text-2xl（32px）、无 description、sm 按钮 h-10 sm:h-8 */}
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0 space-y-2">
+            <Skeleton className="h-8 w-32" />
           </div>
-          <Skeleton className="h-8 w-32" />
+          <div className="flex flex-wrap items-center gap-2">
+            <ButtonSkeleton size="sm" className="w-[120px]" />
+          </div>
         </div>
-        {[0, 1].map((section) => (
-          <div key={section} className="space-y-3">
-            <div className="space-y-1.5">
-              <Skeleton className="h-4 w-16" />
-              <Skeleton className="h-3 w-48" />
+        {CONFIG_SKELETON_SECTIONS.map((section, sectionIndex) => (
+          <section key={sectionIndex} className="space-y-3">
+            <div>
+              <Skeleton className={cn('h-5', section.titleW)} />
+              {section.descW && <Skeleton className={cn('h-4 max-w-full', section.descW)} />}
             </div>
             <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-              {[0, 1].map((card) => (
-                <Card key={card}>
-                  <CardHeader>
-                    <Skeleton className="h-5 w-28" />
-                    <Skeleton className="h-3 w-3/4" />
-                  </CardHeader>
-                  <CardContent className="divide-y p-0">
-                    {[0, 1, 2].map((row) => (
-                      <div key={row} className="flex items-center gap-3 px-4 py-3">
-                        <div className="min-w-0 flex-1 space-y-2">
-                          <Skeleton className="h-4 w-32" />
-                          <Skeleton className="h-3 w-48" />
-                        </div>
-                        <Skeleton className="h-5 w-16 rounded-full" />
-                        <Skeleton className="size-9 shrink-0" />
-                      </div>
-                    ))}
-                  </CardContent>
-                </Card>
+              {section.cards.map((card, cardIndex) => (
+                <ConfigCardSkeleton key={cardIndex} card={card} />
               ))}
             </div>
-          </div>
+          </section>
         ))}
       </div>
     )

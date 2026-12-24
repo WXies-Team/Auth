@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Skeleton } from '@/components/ui/skeleton'
+import { BadgeSkeleton, ButtonSkeleton, IconButtonSkeleton, Skeleton, SwitchSkeleton } from '@/components/ui/skeleton'
 import { LoadError } from '@/components/ui/load-error'
 import { useLoadingSkeleton } from '@/lib/use-loading'
 import { roleLabel } from '@/lib/format'
@@ -24,6 +24,101 @@ import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Separator } from '@/components/ui/separator'
+
+function AccessCardSkeleton({ superUser, showOauthAction }: { superUser: boolean; showOauthAction: boolean }) {
+  return (
+    <Card aria-hidden="true">
+      <CardHeader>
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <Skeleton className="h-4 w-28" />
+              <BadgeSkeleton className="w-24" />
+            </div>
+            <Skeleton className="h-5 w-56 max-w-full" />
+          </div>
+          <SwitchSkeleton />
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Skeleton className="size-4 shrink-0 rounded-sm" />
+            <Skeleton className="h-5 w-16" />
+          </div>
+          <ButtonSkeleton size="sm" className="w-24" />
+        </div>
+        <ul className="divide-y rounded-md border">
+          {[0, 1].map((i) => (
+            <li key={i} className="flex items-center gap-2 px-3 py-2">
+              <div className="min-w-0 flex-1">
+                <Skeleton className={i === 0 ? 'h-5 w-48' : 'h-5 w-40'} />
+              </div>
+              <IconButtonSkeleton />
+            </li>
+          ))}
+        </ul>
+        <Separator />
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-3">
+            <Skeleton className="h-5 w-20" />
+            {superUser && <ButtonSkeleton size="sm" className="w-[68px]" />}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {superUser ? (
+              [0, 1].map((i) => (
+                <div key={i} className="inline-flex max-w-full items-center gap-1 rounded-md border px-2 py-1">
+                  <Skeleton className={i === 0 ? 'h-4 w-24' : 'h-4 w-20'} />
+                  <Skeleton className="size-8 shrink-0 rounded-md" />
+                </div>
+              ))
+            ) : (
+              <>
+                <Skeleton className="h-[26px] w-36 rounded-md" />
+                <Skeleton className="h-[26px] w-28 rounded-md" />
+              </>
+            )}
+          </div>
+        </div>
+        <Separator />
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2">
+              <Skeleton className="size-4 shrink-0 rounded-sm" />
+              <Skeleton className="h-5 w-20" />
+            </div>
+            <Skeleton className="h-4 w-56 max-w-full" />
+          </div>
+          <ButtonSkeleton size="sm" className="w-[72px]" />
+        </div>
+        <Separator />
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            <Skeleton className="h-5 w-24" />
+            <Skeleton className="h-4 w-44 max-w-full" />
+          </div>
+          {showOauthAction && <ButtonSkeleton size="sm" className="w-[72px]" />}
+        </div>
+      </CardContent>
+    </Card>
+  )
+}
+
+function CandidateListSkeleton({ rows = 3 }: { rows?: number }) {
+  return (
+    <ul aria-hidden="true" className="divide-y">
+      {Array.from({ length: rows }).map((_, i) => (
+        <li key={i} className="flex items-center gap-2 px-3 py-2">
+          <div className="min-w-0 flex-1">
+            <Skeleton className={i % 2 === 0 ? 'h-5 w-2/3' : 'h-5 w-1/2'} />
+            <Skeleton className="h-4 w-40 max-w-full" />
+          </div>
+          <ButtonSkeleton size="sm" className="w-[72px]" />
+        </li>
+      ))}
+    </ul>
+  )
+}
 
 export default function AdminAccessPage() {
   const qc = useQueryClient()
@@ -95,9 +190,10 @@ export default function AdminAccessPage() {
       <PageHeader title="项目访问" />
 
       {isLoading ? (
-        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+        <div aria-busy="true" className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
           {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-56 w-full" />
+            // list() 按 PROJECTS 顺序返回：前两个公开客户端（CalorieDiary/ExpenseDiary）无可配置 OAuth。
+            <AccessCardSkeleton key={i} superUser={session?.role === 'super'} showOauthAction={i >= 2} />
           ))}
         </div>
       ) : isError ? (
@@ -352,7 +448,7 @@ function MemberDialog({
         </div>
         <div className="max-h-64 overflow-y-auto rounded-md border">
           {candidatesSkeleton ? (
-            <Skeleton className="m-3 h-16" />
+            <CandidateListSkeleton rows={3} />
           ) : candidates.isError ? (
             <LoadError subject="候选用户" retry={candidates.refetch} />
           ) : rows.length === 0 ? (
@@ -445,7 +541,7 @@ function AdminDialog({
         </div>
         <div className="max-h-64 overflow-y-auto rounded-md border">
           {candidatesSkeleton ? (
-            <Skeleton className="m-3 h-16" />
+            <CandidateListSkeleton rows={3} />
           ) : candidates.isError ? (
             <LoadError subject="候选用户" retry={candidates.refetch} />
           ) : rows.length === 0 ? (
