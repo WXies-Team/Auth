@@ -35,6 +35,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # 本机 runner 按仓库专用：保留 target 与 web/node_modules 构建缓存
+          clean: false
 
       # GitHub concurrency 只在仓库内生效；三套 runner 共用同一主机和用户。
       - name: Test and package

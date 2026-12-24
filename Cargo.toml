@@ -36,3 +36,13 @@ webauthn-rs-core = "0.5"
 
 [dev-dependencies]
 tower = { version = "0.5", features = ["util"] }
+
+# CI 测试只保留行号回溯：依赖包不打完整 debuginfo，减少编译/链接耗时与 target 体积
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.release]
+strip = "symbols"

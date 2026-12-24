@@ -9,7 +9,7 @@ mkdir -p "$stage/server/bin"
 export AUTH_BUILD_COMMIT="${GITHUB_SHA:-$(git rev-parse --verify HEAD 2>/dev/null || true)}"
 (
   cd web
-  npm ci
+  npm ci --prefer-offline --no-audit --no-fund --no-update-notifier
   npm run build
 )
 test -s internal/ui/dist/index.html
