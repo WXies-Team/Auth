@@ -46,12 +46,12 @@ export default function MailPreviewPage() {
           <TabsTrigger value="text">纯文本</TabsTrigger>
         </TabsList>
         {preview.isLoading ? (
-          <Card>
+          <Card aria-busy="true">
             <CardHeader>
-              <Skeleton className="h-6 w-2/3" />
+              <Skeleton className="h-4 w-2/3" />
             </CardHeader>
             <CardContent>
-              <Skeleton className="h-[60dvh] w-full" />
+              <Skeleton className="h-[60dvh] w-full rounded-lg border" />
             </CardContent>
           </Card>
         ) : preview.isError || !preview.data ? (

@@ -13,7 +13,7 @@ import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { SavedViews } from '@/components/ui/saved-views'
 import { Badge } from '@/components/ui/badge'
-import { TableSkeleton } from '@/components/ui/skeleton'
+import { BadgeSkeleton, Skeleton } from '@/components/ui/skeleton'
 import { LoadError } from '@/components/ui/load-error'
 import { useLoadingSkeleton } from '@/lib/use-loading'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -35,6 +35,53 @@ const ACTIONS = [
 ]
 
 const PAGE = 50
+
+function AuditSkeleton({ rows = 4 }: { rows?: number }) {
+  return (
+    <>
+      <div aria-hidden="true" className="hidden lg:block">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead><Skeleton className="h-4 w-10" /></TableHead>
+              <TableHead><Skeleton className="h-4 w-10" /></TableHead>
+              <TableHead><Skeleton className="h-4 w-12" /></TableHead>
+              <TableHead><Skeleton className="h-4 w-10" /></TableHead>
+              <TableHead><Skeleton className="h-4 w-10" /></TableHead>
+              <TableHead><Skeleton className="h-4 w-8" /></TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {Array.from({ length: rows }).map((_, i) => (
+              <TableRow key={i}>
+                <TableCell><Skeleton className="h-4 w-32" /></TableCell>
+                <TableCell><Skeleton className={i % 2 === 0 ? 'h-4 w-24' : 'h-4 w-28'} /></TableCell>
+                <TableCell><Skeleton className={i % 2 === 0 ? 'h-5 w-36 max-w-full' : 'h-5 w-28 max-w-full'} /></TableCell>
+                <TableCell><Skeleton className="h-5 w-20" /></TableCell>
+                <TableCell><BadgeSkeleton className={i % 3 === 0 ? 'w-14' : 'w-12'} /></TableCell>
+                <TableCell><Skeleton className="h-4 w-28" /></TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+      <ul aria-hidden="true" className="divide-y lg:hidden">
+        {Array.from({ length: rows }).map((_, i) => (
+          <li key={i}>
+            <div className="w-full px-4 py-3 text-left">
+              <div className="flex items-start justify-between gap-2">
+                <Skeleton className={i % 2 === 0 ? 'h-4 w-32' : 'h-4 w-24'} />
+                <BadgeSkeleton className="w-14 shrink-0" />
+              </div>
+              <Skeleton className="mt-1 h-4 w-32" />
+              <Skeleton className="h-4 w-3/4 max-w-full" />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}
 
 export default function AdminAuditPage() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -141,7 +188,7 @@ export default function AdminAuditPage() {
           />
 
           {showSkeleton ? (
-            <TableSkeleton rows={4} columns={6} dense />
+            <AuditSkeleton rows={4} />
           ) : isError ? (
             <LoadError subject="审计日志" retry={refetch} />
           ) : rows.length === 0 ? (

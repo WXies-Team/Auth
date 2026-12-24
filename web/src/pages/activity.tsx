@@ -7,12 +7,35 @@ import { appLabel, dateTime, relativeTime } from '@/lib/format'
 import { PageHeader } from '@/components/ui/page-header'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { ListSkeleton } from '@/components/ui/skeleton'
+import { BadgeSkeleton, Skeleton } from '@/components/ui/skeleton'
 import { LoadError } from '@/components/ui/load-error'
 import { useLoadingSkeleton } from '@/lib/use-loading'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Pagination } from '@/components/ui/pagination'
 import { Button } from '@/components/ui/button'
+
+function ActivitySkeleton({ rows = 4 }: { rows?: number }) {
+  return (
+    <div aria-hidden="true" className="divide-y">
+      {Array.from({ length: rows }).map((_, i) => (
+        <div key={i} className="flex flex-wrap items-start gap-3 px-4 py-4 sm:px-6">
+          <Skeleton className="mt-1 size-8 shrink-0 rounded-full" />
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <Skeleton className={i % 2 === 0 ? 'h-5 w-28' : 'h-5 w-36'} />
+              {i % 3 === 0 && <BadgeSkeleton className="w-16" />}
+              <BadgeSkeleton className={i % 2 === 0 ? 'w-12' : 'w-14'} />
+            </div>
+            <Skeleton className="h-4 w-2/3" />
+            <div className="mt-2 py-1">
+              <Skeleton className="h-4 w-20" />
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
 
 export default function ActivityPage() {
   const [page, setPage] = React.useState(1)
@@ -50,7 +73,7 @@ export default function ActivityPage() {
       <Card>
         <CardContent className="p-0">
           {showSkeleton ? (
-            <ListSkeleton rows={4} />
+            <ActivitySkeleton rows={4} />
           ) : isError || !data ? (
             isError ? <LoadError subject="安全活动" retry={refetch} /> : isLoading ? null : <LoadError subject="安全活动" retry={refetch} />
           ) : !rows.length && all.length ? (

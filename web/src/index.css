@@ -535,6 +535,7 @@
   content: "";
   position: absolute;
   inset: 0;
+  border-radius: inherit;
   background: linear-gradient(
     90deg,
     transparent,
@@ -543,6 +544,7 @@
   );
   transform: translateX(-100%);
   animation: skeleton-sweep var(--motion-skeleton) var(--ease-standard) infinite;
+  pointer-events: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -558,6 +560,8 @@
   }
   .skeleton::after {
     animation: none;
+    transform: none;
+    opacity: 0;
   }
 }
 

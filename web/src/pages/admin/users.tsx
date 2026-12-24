@@ -25,7 +25,7 @@ import { Select } from '@/components/ui/select'
 import { SavedViews } from '@/components/ui/saved-views'
 import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
-import { TableSkeleton } from '@/components/ui/skeleton'
+import { BadgeSkeleton, ButtonSkeleton, Skeleton } from '@/components/ui/skeleton'
 import { LoadError } from '@/components/ui/load-error'
 import { useLoadingSkeleton } from '@/lib/use-loading'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -38,6 +38,138 @@ const PAGE = 20
 
 function inviteState(state: AdminInvite['state']): string {
   return state === 'pending' ? '待接受' : state === 'accepted' ? '已接受' : state === 'revoked' ? '已撤销' : '已过期'
+}
+
+function UsersSkeleton({ rows = 4 }: { rows?: number }) {
+  // 与真实结果区同构：桌面表格与移动列表是同级的两个直系子节点，保留 space-y-3 的原始间距。
+  return (
+    <>
+      <div aria-hidden="true" className="hidden lg:block">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-10"><Skeleton className="size-4 rounded-[4px]" /></TableHead>
+              <TableHead><Skeleton className="h-4 w-12" /></TableHead>
+              <TableHead><Skeleton className="h-4 w-10" /></TableHead>
+              <TableHead><Skeleton className="h-4 w-10" /></TableHead>
+              <TableHead><Skeleton className="h-4 w-10" /></TableHead>
+              <TableHead><Skeleton className="h-4 w-10" /></TableHead>
+              <TableHead className="text-right">
+                <div className="flex justify-end"><Skeleton className="h-4 w-10" /></div>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {Array.from({ length: rows }).map((_, i) => (
+              <TableRow key={i}>
+                <TableCell><Skeleton className="size-4 rounded-[4px]" /></TableCell>
+                <TableCell>
+                  <div className="flex items-center gap-2">
+                    <Skeleton className={i % 2 === 0 ? 'h-5 w-44 max-w-full' : 'h-5 w-36 max-w-full'} />
+                    {i === 0 && <BadgeSkeleton className="w-10" />}
+                  </div>
+                  <Skeleton className={i % 2 === 0 ? 'h-4 w-32' : 'h-4 w-28'} />
+                </TableCell>
+                <TableCell><BadgeSkeleton className={i % 2 === 0 ? 'w-[72px]' : 'w-16'} /></TableCell>
+                <TableCell><Skeleton className="h-4 w-32" /></TableCell>
+                <TableCell>
+                  {i === 2 ? <BadgeSkeleton className="w-12" /> : <Skeleton className="h-4 w-8" />}
+                </TableCell>
+                <TableCell><Skeleton className="h-4 w-20" /></TableCell>
+                <TableCell className="text-right">
+                  <div className="flex justify-end">
+                    <ButtonSkeleton size="sm" className="w-12" />
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+      <ul aria-hidden="true" className="divide-y lg:hidden">
+        <li className="flex items-center gap-3 px-4 py-2">
+          <Skeleton className="size-4 shrink-0 rounded-[4px]" />
+          <Skeleton className="h-4 w-8" />
+          <Skeleton className="ml-auto h-4 w-16" />
+        </li>
+        {Array.from({ length: rows }).map((_, i) => (
+          <li key={i} className="flex gap-3 px-4 py-3">
+            <Skeleton className="mt-1 size-4 shrink-0 rounded-[4px]" />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-1">
+                  <Skeleton className={i % 2 === 0 ? 'h-6 w-1/2 max-w-full' : 'h-6 w-3/5 max-w-full'} />
+                  {i === 0 && <BadgeSkeleton className="w-8" />}
+                </div>
+                <Skeleton className="h-4 w-8 shrink-0" />
+              </div>
+              <Skeleton className="mt-1 h-4 w-3/4 max-w-full" />
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <BadgeSkeleton className="w-16" />
+                {i === 2 ? <BadgeSkeleton className="w-12" /> : <Skeleton className="h-4 w-8" />}
+                <Skeleton className="h-4 w-36" />
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}
+
+function InvitesSkeleton({ rows = 2 }: { rows?: number }) {
+  return (
+    <>
+      <div aria-hidden="true" className="hidden lg:block">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead><Skeleton className="h-4 w-12" /></TableHead>
+              <TableHead><Skeleton className="h-4 w-12" /></TableHead>
+              <TableHead><Skeleton className="h-4 w-10" /></TableHead>
+              <TableHead><Skeleton className="h-4 w-10" /></TableHead>
+              <TableHead className="text-right">
+                <div className="flex justify-end"><Skeleton className="h-4 w-10" /></div>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {Array.from({ length: rows }).map((_, i) => (
+              <TableRow key={i}>
+                <TableCell>
+                  <Skeleton className={i % 2 === 0 ? 'h-5 w-48 max-w-full' : 'h-5 w-40 max-w-full'} />
+                </TableCell>
+                <TableCell><Skeleton className="h-5 w-24" /></TableCell>
+                <TableCell><BadgeSkeleton className={i % 2 === 0 ? 'w-16' : 'w-14'} /></TableCell>
+                <TableCell><Skeleton className="h-4 w-20" /></TableCell>
+                <TableCell className="text-right">
+                  <div className="flex justify-end">
+                    <ButtonSkeleton size="sm" className="w-12" />
+                    <ButtonSkeleton size="sm" className="w-12" />
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+      <ul aria-hidden="true" className="divide-y lg:hidden">
+        {Array.from({ length: rows }).map((_, i) => (
+          <li key={i} className="px-1 py-3">
+            <div className="flex items-start justify-between gap-2">
+              <Skeleton className={i % 2 === 0 ? 'h-5 w-3/5 max-w-full' : 'h-5 w-1/2 max-w-full'} />
+              <BadgeSkeleton className="w-16" />
+            </div>
+            <Skeleton className="mt-1 h-4 w-2/3 max-w-full" />
+            <div className="mt-1 flex gap-1">
+              <ButtonSkeleton size="sm" className="w-12" />
+              <ButtonSkeleton size="sm" className="w-12" />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </>
+  )
 }
 
 export default function AdminUsersPage() {
@@ -287,7 +419,7 @@ export default function AdminUsersPage() {
           )}
 
           {showSkeleton ? (
-            <TableSkeleton rows={4} columns={6} />
+            <UsersSkeleton rows={4} />
           ) : isError ? (
             <LoadError subject="用户列表" retry={refetch} />
           ) : rows.length === 0 ? (
@@ -444,7 +576,7 @@ export default function AdminUsersPage() {
           {showInvites && (
             <div className="mt-3 overflow-x-auto">
               {invitesSkeleton ? (
-                <TableSkeleton rows={2} columns={5} />
+                <InvitesSkeleton rows={2} />
               ) : invites.isError ? (
                 <LoadError subject="邀请记录" retry={invites.refetch} />
               ) : (invites.data?.invites ?? []).length === 0 ? (

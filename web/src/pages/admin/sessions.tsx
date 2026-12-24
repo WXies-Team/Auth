@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { SavedViews } from '@/components/ui/saved-views'
-import { Skeleton, TableSkeleton } from '@/components/ui/skeleton'
+import { ButtonSkeleton, Skeleton } from '@/components/ui/skeleton'
 import { useLoadingSkeleton } from '@/lib/use-loading'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Pagination } from '@/components/ui/pagination'
@@ -22,6 +22,67 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { StatCard } from '@/components/ui/stat-card'
 
 const PAGE = 20
+
+function AdminSessionsSkeleton({ rows = 4 }: { rows?: number }) {
+  return (
+    <>
+      <div aria-hidden="true" className="hidden lg:block">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead><Skeleton className="h-4 w-10" /></TableHead>
+              <TableHead><Skeleton className="h-4 w-10" /></TableHead>
+              <TableHead><Skeleton className="h-4 w-10" /></TableHead>
+              <TableHead><Skeleton className="h-4 w-16" /></TableHead>
+              <TableHead><Skeleton className="h-4 w-16" /></TableHead>
+              <TableHead className="text-right">
+                <div className="flex justify-end"><Skeleton className="h-4 w-10" /></div>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {Array.from({ length: rows }).map((_, i) => (
+              <TableRow key={i}>
+                <TableCell>
+                  <Skeleton className={i % 2 === 0 ? 'h-5 w-40 max-w-full' : 'h-5 w-32 max-w-full'} />
+                  <Skeleton className="h-4 w-20" />
+                </TableCell>
+                <TableCell><Skeleton className="h-5 w-28" /></TableCell>
+                <TableCell><Skeleton className="h-5 w-20" /></TableCell>
+                <TableCell>
+                  <Skeleton className="h-4 w-28" />
+                  <Skeleton className="h-4 w-20" />
+                </TableCell>
+                <TableCell><Skeleton className="h-4 w-16" /></TableCell>
+                <TableCell className="text-right">
+                  <div className="flex justify-end">
+                    <ButtonSkeleton size="sm" className="w-12" />
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+      <ul aria-hidden="true" className="divide-y lg:hidden">
+        {Array.from({ length: rows }).map((_, i) => (
+          <li key={i} className="px-4 py-3">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0 flex-1">
+                <Skeleton className={i % 2 === 0 ? 'h-5 w-3/5 max-w-full' : 'h-5 w-1/2 max-w-full'} />
+                <Skeleton className="h-4 w-1/2 max-w-full" />
+              </div>
+              <ButtonSkeleton size="sm" className="w-12" />
+            </div>
+            <Skeleton className="mt-1 h-5 w-2/5 max-w-full" />
+            <Skeleton className="mt-1 h-4 w-3/4 max-w-full" />
+            <Skeleton className="h-4 w-32" />
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}
 
 export default function AdminSessionsPage() {
   const qc = useQueryClient()
@@ -89,7 +150,7 @@ export default function AdminSessionsPage() {
         <StatCard
           label="地区"
           value={isLoading ? <Skeleton className="h-8 w-12" /> : data?.regions?.length ?? '—'}
-          hint={isLoading ? <Skeleton className="h-3 w-20" /> : data?.regions?.[0] ? `最多：${data.regions[0].name} ${data.regions[0].count}` : undefined}
+          hint={isLoading ? <Skeleton className="h-4 w-20" /> : data?.regions?.[0] ? `最多：${data.regions[0].name} ${data.regions[0].count}` : undefined}
         />
       </div>
 
@@ -132,7 +193,7 @@ export default function AdminSessionsPage() {
           />
 
           {showSkeleton ? (
-            <TableSkeleton rows={4} columns={5} />
+            <AdminSessionsSkeleton rows={4} />
           ) : error ? (
             // 403 不再被吞成空表：零项目授权的 app-admin 会看到明确原因与下一步。
             <EmptyState

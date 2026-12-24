@@ -120,13 +120,14 @@ export default function ConsolePage() {
           </CardHeader>
           <CardContent className="space-y-3">
             {sessionsSkeleton ? (
-              <div className="space-y-2" aria-hidden="true">
-                <div className="flex items-center gap-2">
-                  <Skeleton className="size-4 rounded-sm" />
-                  <Skeleton className="h-4 w-2/5" />
+              <div className="space-y-3" aria-hidden="true">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Skeleton className="size-4 shrink-0 rounded-sm" />
+                  <Skeleton className="h-5 w-2/5" />
+                  <Skeleton className="h-[26px] w-10 shrink-0 rounded-md" />
                 </div>
-                <Skeleton className="h-3 w-3/5" />
-                <Skeleton className="h-3 w-2/5" />
+                <Skeleton className="h-4 w-3/4" />
+                <Skeleton className="h-4 w-2/3" />
               </div>
             ) : !sessions.data ? (
               <LoadError subject="最近登录" retry={sessions.refetch} />

@@ -12,7 +12,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { PasswordField } from '@/components/ui/password-field'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Skeleton } from '@/components/ui/skeleton'
+import { ButtonSkeleton, InputSkeleton, LabelSkeleton, Skeleton } from '@/components/ui/skeleton'
 import { useLoadingSkeleton } from '@/lib/use-loading'
 
 export default function SetupPasswordPage() {
@@ -61,15 +61,16 @@ export default function SetupPasswordPage() {
               <AlertDescription>链接缺少凭证，请从邮件重新打开。</AlertDescription>
             </Alert>
           ) : infoSkeleton ? (
-            <div aria-busy="true" className="space-y-4">
+            <div aria-busy="true" className="space-y-3">
               {[0, 1, 2].map((i) => (
                 <div key={i} className="space-y-2">
-                  <Skeleton className="h-4 w-16" />
-                  <Skeleton className="h-10 w-full" />
+                  <LabelSkeleton className="w-16" />
+                  <InputSkeleton />
+                  {i === 1 && <Skeleton className="h-4 w-20" />}
                 </div>
               ))}
-              <Skeleton className="h-10 w-full sm:h-9" />
-              <Skeleton className="mx-auto h-3 w-2/3" />
+              <ButtonSkeleton className="w-full" />
+              <Skeleton className="h-4 w-3/4" />
             </div>
           ) : info.error ? (
             <div className="space-y-3">

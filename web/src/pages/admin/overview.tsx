@@ -8,8 +8,34 @@ import { PageHeader } from '@/components/ui/page-header'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { StatCard } from '@/components/ui/stat-card'
-import { ListSkeleton, Skeleton } from '@/components/ui/skeleton'
+import { Skeleton } from '@/components/ui/skeleton'
 import { LoadError } from '@/components/ui/load-error'
+
+function ProjectRowsSkeleton({ rows = 3 }: { rows?: number }) {
+  return (
+    <div aria-hidden="true" className="space-y-3">
+      {Array.from({ length: rows }).map((_, i) => (
+        <div key={i} className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3">
+          <Skeleton className={i % 2 === 0 ? 'h-5 w-28' : 'h-5 w-24'} />
+          <Skeleton className={i % 2 === 0 ? 'h-4 w-32' : 'h-4 w-28'} />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function ActiveSessionsSkeleton({ rows = 3 }: { rows?: number }) {
+  return (
+    <div aria-hidden="true" className="space-y-3">
+      {Array.from({ length: rows }).map((_, i) => (
+        <div key={i} className="space-y-1">
+          <Skeleton className={i % 2 === 0 ? 'h-5 w-3/4' : 'h-5 w-2/3'} />
+          <Skeleton className={i % 2 === 0 ? 'h-4 w-1/2' : 'h-4 w-3/5'} />
+        </div>
+      ))}
+    </div>
+  )
+}
 
 export default function AdminOverviewPage() {
   const sessions = useQuery({
@@ -41,7 +67,7 @@ export default function AdminOverviewPage() {
         <Card>
           <CardHeader><CardTitle>项目访问</CardTitle></CardHeader>
           <CardContent className="space-y-3">
-            {projects.isLoading ? <ListSkeleton rows={3} /> : projects.isError ? <LoadError subject="项目" retry={projects.refetch} /> :
+            {projects.isLoading ? <ProjectRowsSkeleton rows={4} /> : projects.isError ? <LoadError subject="项目" retry={projects.refetch} /> :
               list?.length ? list.map((p) => (
                 <Link key={p.app} to={`/web/admin/access?app=${encodeURIComponent(p.app)}`}
                   className="hover:bg-muted flex flex-wrap items-center justify-between gap-2 rounded-md border p-3 text-sm">
@@ -55,7 +81,7 @@ export default function AdminOverviewPage() {
         <Card>
           <CardHeader><CardTitle>活跃会话</CardTitle></CardHeader>
           <CardContent className="space-y-3">
-            {sessions.isLoading ? <ListSkeleton rows={3} /> : sessions.isError ? <LoadError subject="会话" retry={sessions.refetch} /> :
+            {sessions.isLoading ? <ActiveSessionsSkeleton rows={3} /> : sessions.isError ? <LoadError subject="会话" retry={sessions.refetch} /> :
               sessions.data?.items?.length ? sessions.data.items.map((row) => (
                 <div key={row.id} className="space-y-1 text-sm [overflow-wrap:anywhere]">
                   <p>{row.email} · {appLabel(row.app)}</p>

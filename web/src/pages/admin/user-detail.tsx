@@ -30,7 +30,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import { Checkbox } from '@/components/ui/checkbox'
-import { ListSkeleton, Skeleton } from '@/components/ui/skeleton'
+import { BadgeSkeleton, ButtonSkeleton, InputSkeleton, LabelSkeleton, Skeleton } from '@/components/ui/skeleton'
 import { LoadError } from '@/components/ui/load-error'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Separator } from '@/components/ui/separator'
@@ -42,6 +42,131 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { initials } from '@/lib/format'
 
 type DialogKind = 'password' | 'email' | 'ban' | 'mfa' | 'profile' | 'impersonate' | null
+
+function UserDetailSessionsSkeleton({ rows = 3 }: { rows?: number }) {
+  return (
+    <>
+      {Array.from({ length: rows }).map((_, i) => (
+        <div key={i} aria-hidden="true" className="flex flex-wrap items-center gap-3 px-4 py-4 sm:px-6">
+          <Skeleton className="size-4 shrink-0 rounded-sm" />
+          <div className="min-w-0 flex-1">
+            <Skeleton className={i % 2 === 0 ? 'h-5 w-2/5' : 'h-5 w-1/3'} />
+            <div>
+              <Skeleton className="h-4 w-3/4 max-w-full" />
+              {i > 0 && <Skeleton className="h-4 w-2/3 max-w-full sm:hidden" />}
+            </div>
+          </div>
+          <ButtonSkeleton size="sm" className="w-12" />
+        </div>
+      ))}
+    </>
+  )
+}
+
+function UserAuditSkeleton({ rows = 2 }: { rows?: number }) {
+  return (
+    <>
+      {Array.from({ length: rows }).map((_, i) => (
+        <div key={i} aria-hidden="true" className="flex flex-wrap items-start gap-3 px-4 py-4 sm:px-6">
+          <Skeleton className="mt-1 size-4 shrink-0 rounded-full" />
+          <div className="min-w-0 flex-1">
+            <Skeleton className={i % 2 === 0 ? 'h-5 w-2/5' : 'h-5 w-1/3'} />
+            <Skeleton className="h-4 w-1/2 max-w-full" />
+          </div>
+        </div>
+      ))}
+    </>
+  )
+}
+
+function UserDetailSkeleton() {
+  return (
+    <div className="space-y-4" aria-busy="true">
+      <ButtonSkeleton size="sm" className="-ml-2 w-[120px]" />
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0 space-y-2">
+          <Skeleton className="h-8 w-56 max-w-full" />
+          <Skeleton className="h-5 w-44 max-w-full" />
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <ButtonSkeleton size="sm" className="w-[72px]" />
+          <ButtonSkeleton size="sm" className="w-24" />
+          <ButtonSkeleton size="sm" className="w-24" />
+          <ButtonSkeleton size="sm" className="w-[120px]" />
+          <ButtonSkeleton size="sm" className="w-24" />
+        </div>
+      </div>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <Card className="lg:col-span-2" aria-hidden="true">
+          <CardHeader>
+            <Skeleton className="h-4 w-24" />
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex flex-wrap items-center gap-4">
+              <Skeleton className="size-14 shrink-0 rounded-full" />
+              <div className="min-w-0">
+                <Skeleton className="h-6 w-32 max-w-full" />
+                <Skeleton className="h-5 w-36 max-w-full" />
+              </div>
+              <div className="flex-1" />
+              <BadgeSkeleton className="w-16" />
+              <BadgeSkeleton className="w-12" />
+            </div>
+            <Separator />
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <LabelSkeleton className="w-10" />
+                <InputSkeleton />
+                <div>
+                  <Skeleton className="h-4 w-full" />
+                  <Skeleton className="h-4 w-3/5" />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <LabelSkeleton className="w-16" />
+                <div className="flex flex-wrap gap-2">
+                  <BadgeSkeleton className="w-24" />
+                  <BadgeSkeleton className="w-20" />
+                  <BadgeSkeleton className="w-20" />
+                </div>
+              </div>
+            </div>
+            <div className="space-y-2">
+              <LabelSkeleton className="w-16" />
+              <div className="flex flex-wrap gap-2">
+                <BadgeSkeleton className="w-24" />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card aria-hidden="true">
+          <CardHeader>
+            <Skeleton className="h-4 w-20" />
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {[0, 1, 2].map((i) => (
+              <ButtonSkeleton key={i} className="w-full" />
+            ))}
+          </CardContent>
+        </Card>
+      </div>
+      <div className="flex flex-col gap-3" aria-hidden="true">
+        <div className="bg-muted inline-flex h-11 max-w-full w-fit items-center justify-center rounded-lg p-0.5 sm:h-9 sm:p-1">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="flex h-full items-center px-3">
+              <Skeleton className={i === 1 ? 'h-5 w-20' : 'h-5 w-16'} />
+            </div>
+          ))}
+        </div>
+        <Card>
+          <CardContent className="divide-y p-0">
+            <UserDetailSessionsSkeleton rows={3} />
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  )
+}
 
 export default function AdminUserDetailPage() {
   const { uid = '' } = useParams()
@@ -157,49 +282,7 @@ export default function AdminUserDetailPage() {
   }
 
   if (isLoading) {
-    return (
-      <div className="space-y-4" aria-busy="true">
-        <Skeleton className="h-8 w-28" />
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="space-y-2">
-            <Skeleton className="h-7 w-56 max-w-full" />
-            <Skeleton className="h-4 w-44" />
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-8 w-24" />)}
-          </div>
-        </div>
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-          <Card className="lg:col-span-2">
-            <CardHeader><Skeleton className="h-5 w-28" /></CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center gap-4">
-                <Skeleton className="size-14 shrink-0 rounded-full" />
-                <div className="space-y-2">
-                  <Skeleton className="h-4 w-40" />
-                  <Skeleton className="h-4 w-56" />
-                </div>
-              </div>
-              <Skeleton className="h-px w-full" />
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div className="space-y-2"><Skeleton className="h-4 w-12" /><Skeleton className="h-10 w-full" /></div>
-                <div className="space-y-2"><Skeleton className="h-4 w-12" /><Skeleton className="h-8 w-48" /></div>
-              </div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader><Skeleton className="h-5 w-24" /></CardHeader>
-            <CardContent className="space-y-2">
-              {[0, 1, 2].map((i) => <Skeleton key={i} className="h-9 w-full" />)}
-            </CardContent>
-          </Card>
-        </div>
-        <Skeleton className="h-10 w-72 max-w-full" />
-        <Card>
-          <CardContent className="p-0"><ListSkeleton rows={3} action /></CardContent>
-        </Card>
-      </div>
-    )
+    return <UserDetailSkeleton />
   }
 
   if (!data) return <LoadError subject="用户详情" retry={refetch} />
@@ -459,7 +542,7 @@ export default function AdminUserDetailPage() {
           <Card>
             <CardContent className="divide-y p-0">
               {audit.isLoading ? (
-                <ListSkeleton rows={2} />
+                <UserAuditSkeleton rows={2} />
               ) : audit.isError || !audit.data ? (
                 <LoadError subject="安全活动" retry={audit.refetch} />
               ) : audit.data.items.length === 0 ? (

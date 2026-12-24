@@ -15,7 +15,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { OtpInput } from '@/components/ui/otp-input'
 import { Progress } from '@/components/ui/progress'
-import { ListSkeleton, Skeleton } from '@/components/ui/skeleton'
+import { BadgeSkeleton, ButtonSkeleton, Skeleton } from '@/components/ui/skeleton'
 import { LoadError } from '@/components/ui/load-error'
 import { useLoadingSkeleton } from '@/lib/use-loading'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -26,6 +26,52 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 
 type CodeAction = 'disable' | 'regenerate' | null
+
+function StatusCardSkeleton() {
+  return (
+    <Card aria-hidden="true">
+      <CardHeader>
+        <Skeleton className="h-4 w-20" />
+        <Skeleton className="h-5 w-3/5" />
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-3">
+            <Skeleton className="h-5 w-24" />
+            <Skeleton className="h-5 w-12" />
+          </div>
+          <Skeleton className="h-2 w-full rounded-full" />
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <ButtonSkeleton className="w-36" />
+          <ButtonSkeleton className="w-32" />
+        </div>
+      </CardContent>
+    </Card>
+  )
+}
+
+function TrustedDevicesSkeleton({ rows = 1 }: { rows?: number }) {
+  return (
+    <div aria-hidden="true" className="divide-y">
+      {Array.from({ length: rows }).map((_, i) => (
+        <div key={i} className="flex flex-wrap items-center gap-3 px-4 py-4 sm:px-6">
+          <Skeleton className="size-9 shrink-0 rounded-md" />
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <Skeleton className="h-5 w-32" />
+              <BadgeSkeleton className="w-12" />
+            </div>
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-2/3 sm:hidden" />
+            <Skeleton className="hidden h-4 w-1/2 max-[430px]:block" />
+          </div>
+          <ButtonSkeleton size="sm" className="w-12" />
+        </div>
+      ))}
+    </div>
+  )
+}
 
 export default function SecurityPage() {
   const qc = useQueryClient()
@@ -135,15 +181,18 @@ export default function SecurityPage() {
   if (showSkeleton) {
     return (
       <div className="space-y-6" aria-busy="true">
-        <Skeleton className="h-8 w-40" />
-        <Skeleton className="h-52 w-full" />
+        <Skeleton className="h-8 w-28" />
+        <StatusCardSkeleton />
         <Card>
           <CardHeader>
-            <Skeleton className="h-5 w-28" />
-            <Skeleton className="h-3 w-3/4" />
+            <Skeleton className="h-4 w-20" />
+            <div>
+              <Skeleton className="h-5 w-full" />
+              <Skeleton className="h-5 w-2/3 sm:hidden" />
+            </div>
           </CardHeader>
           <CardContent className="p-0">
-            <ListSkeleton rows={2} action />
+            <TrustedDevicesSkeleton rows={1} />
           </CardContent>
         </Card>
       </div>
@@ -292,7 +341,7 @@ export default function SecurityPage() {
         </CardHeader>
         <CardContent className="p-0">
           {trustedSkeleton ? (
-            <ListSkeleton rows={1} action />
+            <TrustedDevicesSkeleton rows={1} />
           ) : trusted.isError ? (
             <LoadError subject="可信设备" retry={trusted.refetch} />
           ) : (trusted.data ?? []).length === 0 ? (
