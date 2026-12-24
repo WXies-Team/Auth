@@ -70,7 +70,7 @@ export default function InvitePage() {
                 {info.data.appName ? `，开通 ${info.data.appName} 的访问权限。` : '。'}
               </>
             ) : (
-              '设置密码后即可登录。'
+              '设置密码'
             )}
           </CardDescription>
         </CardHeader>

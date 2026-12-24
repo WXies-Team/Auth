@@ -43,11 +43,7 @@ export default function DeleteCancelPage() {
       <Card>
         <CardHeader>
           <CardTitle className="text-xl">撤销注销申请</CardTitle>
-          {!done && (
-            <CardDescription>
-              {info.data ? `确认保留账号 ${info.data.email}？` : '确认撤销这次注销申请。'}
-            </CardDescription>
-          )}
+          {!done && info.data && <CardDescription>确认保留账号 {info.data.email}？</CardDescription>}
         </CardHeader>
         <CardContent className="space-y-4">
           {!token ? (

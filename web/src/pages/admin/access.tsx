@@ -92,7 +92,7 @@ export default function AdminAccessPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="项目访问" description="控制项目的登录范围、管理员与 OAuth 回跳地址。" />
+      <PageHeader title="项目访问" />
 
       {isLoading ? (
         <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
@@ -108,7 +108,7 @@ export default function AdminAccessPage() {
         </Card>
       ) : projects.length === 0 ? (
         <Card>
-          <EmptyState icon={Lock} title="当前没有可管理的项目" description="你被授权的项目会出现在这里。" />
+          <EmptyState icon={Lock} title="当前没有可管理的项目" />
         </Card>
       ) : (
         <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
@@ -143,9 +143,7 @@ export default function AdminAccessPage() {
                   </Button>
                 </div>
                 {p.members.length === 0 ? (
-                  <p className="text-muted-foreground text-sm">
-                    {p.restricted ? '还没有成员。仅限受邀时，只有管理员和名单成员可以登录。' : '开放登录时无需名单；切到仅限受邀前先加成员。'}
-                  </p>
+                  <p className="text-muted-foreground text-sm">还没有成员；切换为仅限受邀前先添加。</p>
                 ) : (
                   <ul className="divide-y rounded-md border">
                     {p.members.slice(0, 6).map((m) => (
@@ -179,7 +177,7 @@ export default function AdminAccessPage() {
                     )}
                   </div>
                   {p.admins.length === 0 ? (
-                    <p className="text-muted-foreground text-sm">暂无。项目管理员可管理该项目的成员与会话。</p>
+                    <p className="text-muted-foreground text-sm">暂无；项目管理员可管理成员与会话。</p>
                   ) : (
                     <div className="flex flex-wrap gap-2">
                       {p.admins.map((a) => (
@@ -224,7 +222,7 @@ export default function AdminAccessPage() {
                     <p className="text-sm font-medium">OAuth 客户端</p>
                     {p.app === 'CalorieDiary' || p.app === 'ExpenseDiary' ? (
                       <p className="text-muted-foreground text-xs">
-                        原生客户端固定为公共客户端（Android / JVM），无需配置回调与密钥。
+                        固定为公共客户端，无需配置回调与密钥。
                       </p>
                     ) : (
                       <p className="text-muted-foreground truncate text-xs">
@@ -345,12 +343,12 @@ function MemberDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>添加成员到「{project.name}」</DialogTitle>
-          <DialogDescription>搜索已注册用户；未注册账号需先邀请。</DialogDescription>
+          <DialogTitle>添加成员到{project.name}</DialogTitle>
+          <DialogDescription>未注册账号需先邀请。</DialogDescription>
         </DialogHeader>
         <div className="relative">
           <Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
-          <Input autoFocus aria-label="搜索邮箱或 uid" className="pl-8" placeholder="搜索邮箱或 uid" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <Input autoFocus aria-label="搜索邮箱或 uid" className="pl-8" placeholder="邮箱或 uid" value={query} onChange={(e) => setQuery(e.target.value)} />
         </div>
         <div className="max-h-64 overflow-y-auto rounded-md border">
           {candidatesSkeleton ? (
@@ -361,7 +359,6 @@ function MemberDialog({
             <EmptyState
               icon={UserPlus}
               title="没有可添加的用户"
-              description="未注册账号需先在用户页邀请。"
               action={
                 <Button variant="outline" size="sm" asChild>
                   <Link to="/web/admin/users">去邀请用户</Link>
@@ -439,12 +436,12 @@ function AdminDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>授予「{project.name}」项目管理员</DialogTitle>
+          <DialogTitle>授予{project.name}项目管理员</DialogTitle>
           <DialogDescription>项目管理员只能管理该项目，不能查看全站目录或配置。</DialogDescription>
         </DialogHeader>
         <div className="relative">
           <Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
-          <Input autoFocus aria-label="搜索邮箱或 uid" className="pl-8" placeholder="搜索邮箱或 uid" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <Input autoFocus aria-label="搜索邮箱或 uid" className="pl-8" placeholder="邮箱或 uid" value={query} onChange={(e) => setQuery(e.target.value)} />
         </div>
         <div className="max-h-64 overflow-y-auto rounded-md border">
           {candidatesSkeleton ? (
@@ -455,7 +452,7 @@ function AdminDialog({
             <EmptyState
               icon={Users}
               title="没有可授权的用户"
-              description="项目管理员只能从已注册账号中选择；新成员需先在用户页邀请。"
+              description="未注册账号需先邀请。"
               action={
                 <Button variant="outline" size="sm" asChild>
                   <Link to="/web/admin/users">去邀请用户</Link>
@@ -528,7 +525,7 @@ function PolicyDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>「{project.name}」访问策略</DialogTitle>
+          <DialogTitle>{project.name}访问策略</DialogTitle>
           <DialogDescription>
             只影响该项目的登录与会话；0 天表示使用默认 90 天。
           </DialogDescription>
@@ -622,7 +619,7 @@ function OAuthDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>「{project.name}」OAuth 客户端</DialogTitle>
+          <DialogTitle>{project.name} OAuth 客户端</DialogTitle>
           <DialogDescription>回跳地址逐行填写，必须精确匹配（不做通配）。</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">

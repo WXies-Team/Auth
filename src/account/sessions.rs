@@ -53,7 +53,7 @@ fn parse_id(text: &str) -> Result<i64> {
     text.parse::<i64>()
         .ok()
         .filter(|i| *i > 0)
-        .ok_or_else(|| Error::bad("参数不正确，请检查会话 id 后重试"))
+        .ok_or_else(|| Error::bad("参数不正确"))
 }
 
 async fn revoke_selected(
@@ -63,10 +63,10 @@ async fn revoke_selected(
     ids: &[i64],
 ) -> Result<u64> {
     if ids.is_empty() {
-        return Err(Error::bad("未选择要退出的会话，请先勾选设备"));
+        return Err(Error::bad("未选择要退出的会话"));
     }
     if ids.len() > 100 {
-        return Err(Error::bad("一次最多退出 100 个会话，请分批操作"));
+        return Err(Error::bad("一次最多退出 100 个会话"));
     }
     let marks = vec!["?"; ids.len()].join(",");
     let mut tx = pool.begin().await?;
@@ -80,7 +80,7 @@ async fn revoke_selected(
         query = query.bind(*id);
     }
     if query.fetch_all(&mut *tx).await?.len() != ids.len() {
-        return Err(Error::missing("该会话不存在或已退出，请刷新设备列表后重试"));
+        return Err(Error::missing("该会话不存在或已退出"));
     }
     let update = format!(
         "UPDATE sessions SET revoked_at=? WHERE user_id=?

@@ -22,13 +22,13 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 // 放进高级区）：常规是日常会调的开关与参数；集成是下游对接，改动要让对方同步；
 // 高级基本不动，改错会中断登录、邮件或数据清理。
 type Section = 'common' | 'integration' | 'advanced'
-const SECTIONS: { id: Section; title: string; desc: string }[] = [
-  { id: 'common', title: '常规', desc: '日常会调整的开关与参数。' },
+const SECTIONS: { id: Section; title: string; desc?: string }[] = [
+  { id: 'common', title: '常规' },
   { id: 'integration', title: '集成', desc: '与下游服务对接；改动前先确认对方已同步。' },
   { id: 'advanced', title: '高级', desc: '基本不动；改错会中断登录、邮件或数据清理。' },
 ]
 
-const GROUPS: { section: Section; title: string; desc: string; keys: string[] }[] = [
+const GROUPS: { section: Section; title: string; desc?: string; keys: string[] }[] = [
   {
     section: 'common',
     title: 'LLM 大模型',
@@ -38,13 +38,12 @@ const GROUPS: { section: Section; title: string; desc: string; keys: string[] }[
   {
     section: 'common',
     title: 'AI 限额',
-    desc: '每用户与全站的调用频率、并发和每日额度。',
     keys: ['ai_rate_per_minute', 'ai_concurrency', 'ai_concurrency_global', 'ai_daily_per_user', 'ai_daily_global'],
   },
   {
     section: 'common',
     title: '联网搜索',
-    desc: '食物营养核对走 Parallel free；关闭后客户端保留模型估值，不发搜索请求。',
+    desc: '关闭后客户端保留模型估值，不发搜索请求。',
     keys: [
       'search_enabled',
       'search_provider',
@@ -61,7 +60,6 @@ const GROUPS: { section: Section; title: string; desc: string; keys: string[] }[
   {
     section: 'common',
     title: '注册与风险控制',
-    desc: '自助注册默认关闭，新 IP 强制两步验证默认开启。',
     keys: ['allow_self_register', 'risk_new_ip_mfa'],
   },
   {
@@ -79,7 +77,7 @@ const GROUPS: { section: Section; title: string; desc: string; keys: string[] }[
   {
     section: 'integration',
     title: '推送',
-    desc: '各接入应用调用推送管理端点所需的 Bearer 令牌。',
+    desc: '各接入应用调用推送管理端点的 Bearer 令牌。',
     keys: ['push_admin_token'],
   },
   {
@@ -114,7 +112,7 @@ const FIELDS: Record<string, FieldMeta> = {
   allow_self_register: {
     kind: 'bool',
     defaultOn: false,
-    help: '关闭时仅邀请可创建账号；开启后登录页显示创建账号入口。',
+    help: '关闭时仅可邀请创建账号。',
   },
   risk_new_ip_mfa: {
     kind: 'bool',
@@ -248,7 +246,7 @@ export default function AdminConfigPage() {
     if (!edit) return
     const payload = value.trim()
     if (edit.key === 'llm_base_url' && !validLLMBaseURL(payload)) {
-      toast.error('接口地址必须是 http(s) 链接，例如 https://example.com/v1/chat/completions')
+      toast.error('接口地址必须是 http(s) 链接')
       return
     }
     setBusy(true)
@@ -352,10 +350,7 @@ export default function AdminConfigPage() {
   if (isError || !data) {
     return (
       <div className="space-y-6">
-        <PageHeader
-          title="配置中心"
-          description="统一管理部署级配置：邮件、注销钩子、模型接入与限额。"
-        />
+        <PageHeader title="配置中心" />
         <Card>
           <CardContent className="p-0">
             <LoadError subject="配置项" retry={refetch} />
@@ -369,7 +364,6 @@ export default function AdminConfigPage() {
     <div className="space-y-6">
       <PageHeader
         title="配置中心"
-        description="部署级配置：邮件、注销钩子、模型与限额。"
         actions={
           <Button variant="outline" size="sm" onClick={() => setTestOpen(true)}>
             <Mail /> 发送测试邮件
@@ -381,14 +375,14 @@ export default function AdminConfigPage() {
         <section key={section.id} className="space-y-3">
           <div>
             <h2 className="text-sm font-medium">{section.title}</h2>
-            <p className="text-muted-foreground text-xs">{section.desc}</p>
+            {section.desc && <p className="text-muted-foreground text-xs">{section.desc}</p>}
           </div>
           <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
             {GROUPS.filter((g) => g.section === section.id).map((g) => (
               <Card key={g.title}>
                 <CardHeader>
                   <CardTitle>{g.title}</CardTitle>
-                  <CardDescription>{g.desc}</CardDescription>
+                  {g.desc && <CardDescription>{g.desc}</CardDescription>}
                 </CardHeader>
                 <CardContent className="divide-y p-0">
                   {g.keys.map((key) => {
@@ -484,7 +478,7 @@ export default function AdminConfigPage() {
                 max={editMeta.max}
                 value={value}
                 onChange={(e) => setValue(e.target.value)}
-                placeholder={editMeta.placeholder ?? '输入整数'}
+                placeholder={editMeta.placeholder}
               />
             ) : editMeta?.kind === 'lines' ? (
               <Textarea
@@ -503,7 +497,7 @@ export default function AdminConfigPage() {
                 type={edit?.secret ? 'password' : 'text'}
                 value={value}
                 onChange={(e) => setValue(e.target.value)}
-                placeholder={edit?.secret ? '留空则不修改' : (editMeta?.placeholder ?? '输入新值')}
+                placeholder={editMeta?.placeholder}
               />
             )}
             {editMeta?.help && editMeta.kind !== 'bool' && (
@@ -554,7 +548,7 @@ export default function AdminConfigPage() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>发送测试邮件</DialogTitle>
-            <DialogDescription>用当前 SMTP 配置发送一封测试邮件。</DialogDescription>
+
           </DialogHeader>
           <div className="space-y-2">
             <Label htmlFor="test-email">收件邮箱</Label>
@@ -563,7 +557,7 @@ export default function AdminConfigPage() {
               type="email"
               value={testEmail}
               onChange={(e) => setTestEmail(e.target.value)}
-              placeholder="默认发给当前管理员"
+
             />
           </div>
           <DialogFooter>

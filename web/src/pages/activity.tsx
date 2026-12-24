@@ -26,7 +26,6 @@ export default function ActivityPage() {
     <div className="space-y-6">
       <PageHeader
         title="安全活动"
-        description="发现不认识的活动时，立即修改密码并退出其他设备。"
         actions={
           <>
             <Button variant="outline" size="sm" disabled={isFetching} onClick={() => void refetch()}>
@@ -57,7 +56,7 @@ export default function ActivityPage() {
           ) : !rows.length && all.length ? (
             <EmptyState icon={Activity} title="本页没有匹配的活动" action={<Button variant="outline" onClick={() => setFilter('all')}>清除筛选</Button>} />
           ) : rows.length === 0 ? (
-            <EmptyState icon={Activity} title="还没有安全活动" description="登录、修改密码或管理凭证后，事件会出现在这里。" />
+            <EmptyState icon={Activity} title="还没有安全活动" />
           ) : (
             <ul className="divide-y">
               {rows.map((row) => (

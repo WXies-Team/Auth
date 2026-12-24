@@ -178,13 +178,11 @@ export function ConsentCard({
               </div>
               <div className="min-w-0">
                 <CardTitle className="text-xl">没有访问权限</CardTitle>
-                <CardDescription>当前账号不能登录该应用。</CardDescription>
               </div>
             </div>
           ) : (
             <>
               <CardTitle className="text-xl">授权登录</CardTitle>
-              <CardDescription>确认是否允许使用当前账号授权。</CardDescription>
             </>
           )}
         </CardHeader>
@@ -237,7 +235,7 @@ export function ConsentCard({
                   </Button>
                 </div>
                 <p className="text-muted-foreground text-center text-xs">
-                  权限由管理员分配，可切换已获授权的账号或联系 service@horatio.cn。
+                  权限由管理员分配；可切换账号或联系 service@horatio.cn。
                 </p>
               </div>
             ) : (
@@ -309,7 +307,7 @@ export default function AuthorizePage() {
         <Card>
           <CardHeader>
             <CardTitle className="text-xl">授权链接不完整</CardTitle>
-            <CardDescription>回到应用重新发起登录。</CardDescription>
+            <CardDescription>请回到应用重新登录。</CardDescription>
           </CardHeader>
           <CardContent>
             <Button className="w-full" asChild>

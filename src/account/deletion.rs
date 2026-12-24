@@ -28,7 +28,7 @@ pub(super) async fn request(
     let res=sqlx::query("UPDATE users SET pending_delete_at=?,token_version=token_version+1 WHERE id=? AND email=? AND pending_delete_at=0")
         .bind(t).bind(u.uid).bind(&u.email).execute(&mut *tx).await?;
     if res.rows_affected() != 1 {
-        return Err(Error::bad("账号状态已变化，请刷新后重试"));
+        return Err(Error::bad("账号状态已变化，请刷新"));
     }
     sqlx::query("UPDATE sessions SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL")
         .bind(t)
@@ -118,7 +118,7 @@ pub(crate) async fn on_login(app: &App, uid: i64) -> Result<bool> {
         .await?
         .rows_affected();
         if updated == 0 {
-            return Err(Error::bad("账号状态已变化，请刷新后重试"));
+            return Err(Error::bad("账号状态已变化，请刷新"));
         }
         sqlx::query(
             "UPDATE otp_codes SET used=1 WHERE uid=? AND purpose='delete_cancel' AND used=0",

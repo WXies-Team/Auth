@@ -106,7 +106,7 @@ pub(super) async fn consume(
         || req.completion_tokens < 0
     {
         return Err(Error::bad(
-            "参数不正确，请检查 app、uid、weight 与 token 字段后重试",
+            "参数不正确",
         ));
     }
     if !s.allow(Bucket::App(req.caller.app.clone()), 600) {

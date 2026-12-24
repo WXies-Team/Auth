@@ -110,7 +110,7 @@ pub(super) async fn impersonate(
     a.require_super()?;
     let reason = r.reason.trim();
     if reason.chars().count() < 4 || reason.chars().count() > 200 {
-        return Err(Error::bad("请填写模拟原因（4 至 200 个字），会写入审计"));
+        return Err(Error::bad("模拟原因需 4 至 200 个字"));
     }
     editable(&a, uid).await?;
     let headers = crate::session::impersonate(&a.state, &a.user, uid).await?;
@@ -165,7 +165,7 @@ async fn reset(a: &Admin, uid: i64, r: &Input) -> Result<String> {
             .filter(|v| *v)
             .count();
             if classes < 2 {
-                return Err(Error::bad("密码不能是单一类型字符，请混合字母与数字后重试"));
+                return Err(Error::bad("密码需包含至少两类字符"));
             }
             r.password.clone()
         }

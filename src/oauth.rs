@@ -226,7 +226,7 @@ async fn authorize(
         .split_ascii_whitespace()
         .all(|value| app_allows_scope(&client.app, value))
     {
-        return Err(Error::bad("该应用无权申请所请求的授权权限"));
+        return Err(Error::bad("应用无权申请该权限"));
     }
     if q.response_type != "code"
         || q.state.is_empty()

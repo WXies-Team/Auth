@@ -25,7 +25,7 @@ export default function MailPreviewPage() {
   })
   return (
     <div className="space-y-6">
-      <PageHeader title="邮件预览" description="查看各应用的验证码邮件；预览不会发送邮件。" />
+      <PageHeader title="邮件预览" description="预览不会发送邮件。" />
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="space-y-2 text-sm">应用
           <Select value={app} onChange={(e) => setApp(e.target.value)}>

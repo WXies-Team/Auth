@@ -21,14 +21,12 @@ pub(crate) fn deletion(link: &str) -> Message {
 pub(crate) fn deletion_cancelled() -> Message {
     Body::new("Auth", "注销申请已撤销", "账号与数据均已保留。")
         .subject("账号注销已撤销")
-        .paragraph("注销申请已撤销，账号与已接入应用中的数据均已保留。")
         .note("如非本人操作，请立即修改密码并检查登录会话。")
         .finish()
 }
 pub(crate) fn deletion_done() -> Message {
     Body::new("Auth", "账号已注销", "账号与关联数据已删除。")
         .subject("账号已注销")
-        .paragraph("账号与关联应用数据已删除，此邮箱不再关联 Auth 账号。")
         .finish()
 }
 pub(crate) fn password_changed(when: &str) -> Message {
@@ -51,9 +49,8 @@ pub(crate) fn email_changed(app: &str, old: &str, new: &str, to_new: bool, admin
     } else {
         "账号邮箱已被更换"
     };
-    Body::new(app, title, "账号邮箱刚刚发生变化。")
+    Body::new(app, title, "请核对新旧邮箱。")
         .subject(title)
-        .paragraph("账号登录邮箱已变更。")
         .details(&[("原邮箱", old), ("新邮箱", new)])
         .note("如非本人或管理员操作，请立即联系管理员并检查登录会话。")
         .finish()
@@ -122,10 +119,8 @@ pub fn verification(app: &str, purpose: Purpose, code: &str) -> Option<Message> 
     let action = purpose.label();
     let title = format!("{action}验证码");
     Some(
-        Body::new(app, &title, &format!("{title} 5 分钟内有效，不要转发。"))
+        Body::new(app, &title, "5 分钟内有效，请勿转发。")
             .code(code)
-            .paragraph(&format!("输入这 6 位验证码，完成{action}。"))
-            .note("同一邮箱 60 秒内只能发送一次验证码。")
             .note("非本人操作请忽略此邮件；验证码不会通过其他方式索要。")
             .finish(),
     )

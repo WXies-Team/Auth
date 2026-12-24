@@ -175,9 +175,7 @@ export default function ConsolePage() {
             <CardHeader>
               <ShieldCheck className="text-muted-foreground size-5" />
               <CardTitle>{totpOn ? '管理两步验证' : '开启两步验证'}</CardTitle>
-              <CardDescription>
-                {totpOn && totp.data ? `恢复码剩 ${totp.data.recoveryLeft} 枚` : '验证器动态码与一次性恢复码。'}
-              </CardDescription>
+              {totpOn && totp.data && <CardDescription>恢复码剩 {totp.data.recoveryLeft} 枚</CardDescription>}
             </CardHeader>
           </Card>
         </Link>
@@ -186,7 +184,7 @@ export default function ConsolePage() {
             <CardHeader>
               <Activity className="text-muted-foreground size-5" />
               <CardTitle>查看安全活动</CardTitle>
-              <CardDescription>登录、修改密码与凭证变更记录。</CardDescription>
+              <CardDescription>登录与凭证变更记录。</CardDescription>
             </CardHeader>
           </Card>
         </Link>

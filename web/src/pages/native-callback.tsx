@@ -35,9 +35,9 @@ export default function NativeCallback() {
           <CardTitle>{valid ? `返回${name}完成登录` : '登录未完成'}</CardTitle>
           <CardDescription>
             {!valid ? '请回到应用重新发起登录。' : desktop
-              ? '复制回跳地址，60 秒内粘贴到应用的账号页。地址包含一次性授权码，请勿分享。'
+              ? '60 秒内粘贴到应用的账号页。授权码一次性有效，请勿分享。'
               : android
-                ? '点击下方按钮返回应用。若系统仍未打开应用，更新或重新安装后重试。'
+                ? '点击下方按钮返回应用。仍未打开时，请更新或重新安装后重试。'
                 : '如果应用没有自动打开，请从应用重新发起登录。'}
           </CardDescription>
         </CardHeader>

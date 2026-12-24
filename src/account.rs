@@ -139,19 +139,19 @@ async fn update_profile(
     }
     let name = input.nickname.trim();
     if name.chars().count() > 64 {
-        return Err(Error::bad("昵称最多 64 个字符，请精简后重试"));
+        return Err(Error::bad("昵称最多 64 个字符"));
     }
     let color = i32::try_from(input.avatar_color)
-        .map_err(|_| Error::bad("头像颜色取值超出范围，请重新选择颜色"))?;
+        .map_err(|_| Error::bad("头像颜色无效"))?;
     let image = input.avatar_image.filter(|s| !s.is_empty());
     if let Some(raw) = &image {
         let data = STANDARD
             .decode(raw.replace(['\r', '\n'], ""))
-            .map_err(|_| Error::bad("头像图片必须是 Base64 编码，请重新上传图片"))?;
+            .map_err(|_| Error::bad("头像图片格式无效"))?;
         if data.len() > 700 * 1024 {
             return Ok((
                 StatusCode::PAYLOAD_TOO_LARGE,
-                Json(json!({"message":"头像图片过大（上限 700 KB），请压缩后重新上传"})),
+                Json(json!({"message":"头像图片上限 700 KB"})),
             )
                 .into_response());
         }
@@ -221,7 +221,7 @@ async fn revoke(
         project.as_str(),
         "CalorieDiary" | "ExpenseDiary" | "Shortener" | "EPassportForMikey"
     ) {
-        return Err(Error::bad("未知项目，请刷新后重试"));
+        return Err(Error::bad("未知项目"));
     }
     let mut tx = app.pool.begin().await?;
     sqlx::query("DELETE FROM oauth_consents WHERE uid=? AND app=?")

@@ -171,7 +171,7 @@ pub(crate) fn email(raw: &str) -> Result<String> {
                     .is_some_and(|(a, b)| !a.is_empty() && !b.is_empty())
         })
     {
-        return Err(Error::bad("邮箱格式不正确，例如 123@example.com"));
+        return Err(Error::bad("邮箱格式不正确"));
     }
     Ok(addr)
 }
@@ -188,7 +188,7 @@ fn validate(password: &str) -> Result<()> {
         return Err(Error::bad("密码至少 8 位"));
     }
     if password.len() > 72 {
-        return Err(Error::bad("密码过长，请换用更短的密码"));
+        return Err(Error::bad("密码过长"));
     }
     Ok(())
 }

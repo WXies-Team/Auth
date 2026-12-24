@@ -154,7 +154,7 @@ class ConsoleContent extends Component<{ children?: ReactNode }> {
     if (this.state.failed) {
       return (
         <div role="alert" className="space-y-3 p-4">
-          <p>页面加载失败，请刷新后重试。</p>
+          <p>页面加载失败</p>
           <Button onClick={() => window.location.reload()}>刷新页面</Button>
         </div>
       )

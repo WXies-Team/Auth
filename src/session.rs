@@ -314,7 +314,7 @@ pub(crate) async fn impersonate(app: &App, actor: &User, target: i64) -> Result<
             .bind(target)
             .fetch_optional(&app.pool)
             .await?
-            .ok_or_else(|| Error::missing("该用户不存在，请刷新后重试"))?;
+            .ok_or_else(|| Error::missing("该用户不存在"))?;
     if actor.role != "super"
         || !actor.mfa
         || role == "super"

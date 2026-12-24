@@ -27,7 +27,7 @@ pub(super) async fn list(a: Admin, Query(p): Query<Params>) -> Output {
         "" => None,
         "true" | "1" => Some(true),
         "false" | "0" => Some(false),
-        _ => return Err(Error::bad("banned 只能是 true 或 false，请重新选择后重试")),
+        _ => return Err(Error::bad("banned 只能是 true 或 false")),
     };
     let at = now();
     let build = |count: bool| {

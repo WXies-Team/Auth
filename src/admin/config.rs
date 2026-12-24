@@ -34,7 +34,7 @@ fn secret(key: &str) -> bool {
     matches!(key, "llm_api_key" | "mail_smtp_pass" | "push_admin_token")
 }
 fn validate(key: &str, value: &str) -> Result<()> {
-    let invalid = || Error::bad("配置值无效，请检查格式与范围");
+    let invalid = || Error::bad("配置值无效");
     if !KEYS.contains(&key) || value.len() > 16384 {
         return Err(invalid());
     }
