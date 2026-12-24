@@ -64,7 +64,7 @@ export function OtpInput({
   return (
     <div
       className={cn(
-        'border-input bg-background focus-within:border-ring focus-within:ring-ring/50 relative flex h-10 w-full min-w-0 items-stretch gap-1 rounded-md border p-1 shadow-xs transition-[color,box-shadow] focus-within:ring-[3px] sm:h-9',
+        'border-input bg-background focus-within:border-ring focus-within:ring-ring/50 relative flex h-10 w-full min-w-0 items-stretch gap-1 rounded-md border p-1 shadow-xs transition-[color,box-shadow] duration-[var(--motion-fast)] ease-[var(--ease-standard)] focus-within:ring-[3px] sm:h-9',
         className,
       )}
       onClick={() => inputRef.current?.focus()}
@@ -105,7 +105,7 @@ export function OtpInput({
             <div
               key={i}
               className={cn(
-                'relative flex flex-1 items-center justify-center rounded-sm font-mono text-lg transition-colors',
+                'relative flex flex-1 items-center justify-center rounded-sm font-mono text-lg transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)]',
                 i < value.length ? 'text-foreground' : 'text-muted-foreground/40',
                 isActive && 'bg-muted',
               )}

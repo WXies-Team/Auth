@@ -41,7 +41,29 @@ export default function AdminSystemPage() {
       )}
 
       {isLoading ? (
-        <Skeleton className="h-40 w-full" />
+        <div className="space-y-6" aria-busy="true">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+            {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-24" />)}
+          </div>
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            {[0, 1].map((i) => (
+              <Card key={i}>
+                <CardHeader>
+                  <Skeleton className="h-5 w-28" />
+                  <Skeleton className="h-3 w-2/3" />
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  {[0, 1, 2, 3].map((row) => (
+                    <div key={row} className="flex items-center justify-between gap-3">
+                      <Skeleton className="h-4 w-32" />
+                      <Skeleton className="h-5 w-14 rounded-full" />
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
       ) : data ? (
         <>
           <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">

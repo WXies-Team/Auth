@@ -11,7 +11,8 @@ import { Button } from '@/components/ui/button'
 import { Select } from '@/components/ui/select'
 import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
-import { Skeleton } from '@/components/ui/skeleton'
+import { Skeleton, TableSkeleton } from '@/components/ui/skeleton'
+import { LoadError } from '@/components/ui/load-error'
 import { useLoadingSkeleton } from '@/lib/use-loading'
 import { StatCard } from '@/components/ui/stat-card'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -24,7 +25,7 @@ export default function AdminAIPage() {
   const qc = useQueryClient()
   const [days, setDays] = React.useState('30')
   const [quotaOpen, setQuotaOpen] = React.useState(false)
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['ai-usage', days],
     queryFn: () => api.get<AIUsage>(`/admin/ai-usage?days=${days}`),
   })
@@ -52,9 +53,35 @@ export default function AdminAIPage() {
       />
 
       {showSkeleton ? (
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-          {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-24" />)}
-        </div>
+        <>
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+            {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-24" />)}
+          </div>
+          <Card>
+            <CardHeader>
+              <Skeleton className="h-5 w-28" />
+              <Skeleton className="h-3 w-56" />
+            </CardHeader>
+            <CardContent>
+              <Skeleton className="h-56 w-full" />
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <Skeleton className="h-5 w-24" />
+              <Skeleton className="h-3 w-40" />
+            </CardHeader>
+            <CardContent className="p-0">
+              <TableSkeleton rows={4} columns={5} />
+            </CardContent>
+          </Card>
+        </>
+      ) : isError ? (
+        <Card>
+          <CardContent className="p-0">
+            <LoadError subject="AI 用量" retry={refetch} />
+          </CardContent>
+        </Card>
       ) : (
         <>
           <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
@@ -241,7 +268,7 @@ function QuotaDialog({ open, onOpenChange, onDone }: { open: boolean; onOpenChan
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>取消</Button>
           <Button onClick={save} disabled={busy}>
-            {busy && <Loader2 className="animate-spin" />} 保存
+            {busy && <Loader2 className="motion-safe:animate-spin" />} 保存
           </Button>
         </DialogFooter>
       </DialogContent>

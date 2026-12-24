@@ -24,7 +24,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 export default function PasskeysPage() {
   const qc = useQueryClient()
   const { data, isLoading, refetch } = usePasskeys()
-  const showSkeleton = useLoadingSkeleton(isLoading)
+  const showSkeleton = useLoadingSkeleton(isLoading, 300, 200)
   const [adding, setAdding] = React.useState(false)
   const [renaming, setRenaming] = React.useState<Passkey | null>(null)
   const [name, setName] = React.useState('')
@@ -89,7 +89,7 @@ export default function PasskeysPage() {
         title="Passkey"
         actions={
           <Button onClick={add} disabled={adding || !window.PublicKeyCredential}>
-            {adding ? <Loader2 className="animate-spin" /> : <Fingerprint />} 添加 Passkey
+            {adding ? <Loader2 className="motion-safe:animate-spin" /> : <Fingerprint />} 添加 Passkey
           </Button>
         }
       />
@@ -102,10 +102,10 @@ export default function PasskeysPage() {
 
       <Card>
         <CardContent className="p-0">
-          {isLoading || (showSkeleton && data) ? (
+          {showSkeleton ? (
             <ListSkeleton rows={2} action />
           ) : !data ? (
-            <LoadError subject="Passkey" retry={refetch} />
+            isLoading ? null : <LoadError subject="Passkey" retry={refetch} />
           ) : rows.length === 0 ? (
             <EmptyState
               icon={Fingerprint}
@@ -113,7 +113,7 @@ export default function PasskeysPage() {
               description="用本机指纹、面容或外接安全密钥登录。"
               action={
                 <Button onClick={add} disabled={adding}>
-                  {adding ? <Loader2 className="animate-spin" /> : <Fingerprint />} 添加 Passkey
+                  {adding ? <Loader2 className="motion-safe:animate-spin" /> : <Fingerprint />} 添加 Passkey
                 </Button>
               }
             />
@@ -180,7 +180,7 @@ export default function PasskeysPage() {
               取消
             </Button>
             <Button onClick={rename} disabled={busy || !name.trim()}>
-              {busy && <Loader2 className="animate-spin" />} 保存名称
+              {busy && <Loader2 className="motion-safe:animate-spin" />} 保存名称
             </Button>
           </DialogFooter>
         </DialogContent>

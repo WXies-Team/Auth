@@ -31,7 +31,16 @@ export default function RegisterPage() {
   const [busy, setBusy] = React.useState(false)
   const [error, setError] = React.useState('')
   const [notice, setNotice] = React.useState('')
+  const [sendingCode, setSendingCode] = React.useState(false)
+  const noticeTimer = React.useRef<number | null>(null)
   const cooldown = useCodeCooldown(email)
+
+  React.useEffect(
+    () => () => {
+      if (noticeTimer.current !== null) window.clearTimeout(noticeTimer.current)
+    },
+    [],
+  )
 
   if (!loading && session) return <Navigate to="/web/console" replace />
 
@@ -41,15 +50,22 @@ export default function RegisterPage() {
       return
     }
     setError('')
+    setSendingCode(true)
     try {
       await api.post('/web/register/send-code', { email: email.trim() }, { reauth: false })
       cooldown.start(60)
       setNotice('验证码已发送，5 分钟内有效')
-      window.setTimeout(() => setNotice(''), 6000)
+      if (noticeTimer.current !== null) window.clearTimeout(noticeTimer.current)
+      noticeTimer.current = window.setTimeout(() => {
+        noticeTimer.current = null
+        setNotice('')
+      }, 6000)
     } catch (err) {
       const message = err instanceof Error ? err.message : '验证码发送失败，请重试'
       cooldown.startFromMessage(message)
       setError(message)
+    } finally {
+      setSendingCode(false)
     }
   }
 
@@ -126,8 +142,9 @@ export default function RegisterPage() {
                     type="button"
                     variant="outline"
                     onClick={() => void sendCode()}
-                    disabled={enabled === null || cooldown.active}
+                    disabled={enabled === null || cooldown.active || sendingCode}
                   >
+                    {sendingCode && <Loader2 className="motion-safe:animate-spin" />}
                     {cooldown.active ? `${cooldown.left} 秒后重发` : '获取验证码'}
                   </Button>
                 </div>
@@ -150,7 +167,7 @@ export default function RegisterPage() {
                 onValueChange={setConfirm}
               />
               <Button type="submit" className="w-full" disabled={busy || enabled === null || !code}>
-                {busy && <Loader2 className="animate-spin" />} {t('register.submit')}
+                {busy && <Loader2 className="motion-safe:animate-spin" />} {t('register.submit')}
               </Button>
             </form>
           )}

@@ -20,7 +20,7 @@ export default function ActivityPage() {
   const { data, isLoading, isFetching, refetch, isError } = useSecurityLog(page)
   const all = data?.items ?? []
   const rows = all.filter((row) => filter === 'all' || (filter === 'login' ? row.action.startsWith('login.') : row.result === 'fail'))
-  const showSkeleton = useLoadingSkeleton(isLoading)
+  const showSkeleton = useLoadingSkeleton(isLoading, 300, 200)
 
   return (
     <div className="space-y-6">
@@ -30,7 +30,7 @@ export default function ActivityPage() {
         actions={
           <>
             <Button variant="outline" size="sm" disabled={isFetching} onClick={() => void refetch()}>
-              <RefreshCw className={isFetching ? 'animate-spin' : ''} />刷新
+              <RefreshCw className={isFetching ? 'motion-safe:animate-spin' : ''} />刷新
             </Button>
             <Button variant="outline" size="sm" asChild><Link to="/web/console/sessions">管理登录会话</Link></Button>
             <Button variant="outline" size="sm" asChild><Link to="/web/console/account">修改密码</Link></Button>
@@ -50,10 +50,10 @@ export default function ActivityPage() {
       </div>
       <Card>
         <CardContent className="p-0">
-          {isLoading || (showSkeleton && data) ? (
+          {showSkeleton ? (
             <ListSkeleton rows={4} />
           ) : isError || !data ? (
-            <LoadError subject="安全活动" retry={refetch} />
+            isError ? <LoadError subject="安全活动" retry={refetch} /> : isLoading ? null : <LoadError subject="安全活动" retry={refetch} />
           ) : !rows.length && all.length ? (
             <EmptyState icon={Activity} title="本页没有匹配的活动" action={<Button variant="outline" onClick={() => setFilter('all')}>清除筛选</Button>} />
           ) : rows.length === 0 ? (

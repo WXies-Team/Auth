@@ -83,7 +83,7 @@ function AccountRow({
       </div>
       {onSwitch && (
         <Button variant="ghost" size="sm" onClick={onSwitch} disabled={switching}>
-          {switching ? <Loader2 className="animate-spin" /> : <ArrowLeftRight />}
+          {switching ? <Loader2 className="motion-safe:animate-spin" /> : <ArrowLeftRight />}
           切换账号
         </Button>
       )}
@@ -232,7 +232,7 @@ export function ConsentCard({
                     </Button>
                   )}
                   <Button className="w-full" onClick={() => void switchAccount()} disabled={switching}>
-                    {switching ? <Loader2 className="animate-spin" /> : <ArrowLeftRight />}
+                    {switching ? <Loader2 className="motion-safe:animate-spin" /> : <ArrowLeftRight />}
                     切换账号
                   </Button>
                 </div>

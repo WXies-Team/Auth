@@ -52,6 +52,7 @@ export default function AccountPage() {
   const [savingProfile, setSavingProfile] = React.useState(false)
   const [savingNotify, setSavingNotify] = React.useState(false)
   const [processingImage, setProcessingImage] = React.useState(false)
+  const [exporting, setExporting] = React.useState(false)
   const locked = !profile || isError || savingProfile || savingNotify || processingImage
 
   const dirty =
@@ -123,8 +124,9 @@ export default function AccountPage() {
                 </Avatar>
                 <div className="flex flex-wrap gap-2">
                   <Button variant="outline" size="sm" asChild>
-                    <label className="cursor-pointer">
-                      <Upload /> 上传头像
+                    <label className={processingImage ? 'pointer-events-none cursor-default opacity-60' : 'cursor-pointer'}>
+                      {processingImage ? <Loader2 className="motion-safe:animate-spin" /> : <Upload />}
+                      {processingImage ? '处理中…' : '上传头像'}
                       <input
                         type="file"
                         accept="image/*"
@@ -178,7 +180,7 @@ export default function AccountPage() {
                           aria-pressed={color === i}
                           onClick={() => setDraft({ ...draft, avatarColor: i })}
                           className={cn(
-                            'size-8 rounded-full ring-2 ring-offset-2 ring-offset-background transition',
+                            'size-8 rounded-full ring-2 ring-offset-2 ring-offset-background transition-[box-shadow] duration-[var(--motion-fast)] ease-[var(--ease-standard)]',
                             color === i ? 'ring-foreground' : 'ring-transparent',
                           )}
                           style={{ background: hex }}
@@ -191,7 +193,7 @@ export default function AccountPage() {
 
               <div className="flex items-center gap-2">
                 <Button onClick={saveProfile} disabled={!dirty || savingProfile}>
-                  {savingProfile ? <Loader2 className="animate-spin" /> : <Save />} 保存资料
+                  {savingProfile ? <Loader2 className="motion-safe:animate-spin" /> : <Save />} 保存资料
                 </Button>
               </div>
             </fieldset>
@@ -242,7 +244,10 @@ export default function AccountPage() {
         <CardContent>
           <Button
             variant="outline"
+            disabled={exporting}
+            aria-busy={exporting || undefined}
             onClick={async () => {
+              setExporting(true)
               try {
                 const data = await api.post<unknown>('/api/account/export')
                 const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
@@ -255,10 +260,12 @@ export default function AccountPage() {
                 toast.success('已开始下载')
               } catch (err) {
                 toast.error(err instanceof Error ? err.message : '导出失败，请重试')
+              } finally {
+                setExporting(false)
               }
             }}
           >
-            <Download /> 导出数据
+            {exporting ? <Loader2 className="motion-safe:animate-spin" /> : <Download />} {exporting ? '正在导出…' : '导出数据'}
           </Button>
         </CardContent>
       </Card>
@@ -290,6 +297,7 @@ function ChangePasswordForm() {
   const [confirm, setConfirm] = React.useState('')
   const [code, setCode] = React.useState('')
   const [busy, setBusy] = React.useState(false)
+  const [sendingCode, setSendingCode] = React.useState(false)
   const [error, setError] = React.useState('')
 
   async function submit(e: React.FormEvent) {
@@ -344,21 +352,23 @@ function ChangePasswordForm() {
               <Button
                 type="button"
                 variant="outline"
-                disabled={cooldown.active}
-                onClick={() =>
-                  void api
-                    .post('/auth/send-change-code', {})
-                    .then(() => {
-                      cooldown.start(60)
-                      toast.success('验证码已发送，5 分钟内有效')
-                    })
-                    .catch((e) => {
-                      const message = e instanceof Error ? e.message : '验证码发送失败，请重试'
-                      cooldown.startFromMessage(message)
-                      toast.error(message)
-                    })
-                }
+                disabled={cooldown.active || sendingCode}
+                onClick={async () => {
+                  setSendingCode(true)
+                  try {
+                    await api.post('/auth/send-change-code', {})
+                    cooldown.start(60)
+                    toast.success('验证码已发送，5 分钟内有效')
+                  } catch (e) {
+                    const message = e instanceof Error ? e.message : '验证码发送失败，请重试'
+                    cooldown.startFromMessage(message)
+                    toast.error(message)
+                  } finally {
+                    setSendingCode(false)
+                  }
+                }}
               >
+                {sendingCode && <Loader2 className="motion-safe:animate-spin" />}
                 {cooldown.active ? `${cooldown.left} 秒后重发` : '发送验证码'}
               </Button>
             </div>
@@ -382,7 +392,7 @@ function ChangePasswordForm() {
           />
         </div>
         <Button type="submit" disabled={busy || Array.from(newPw).length < 8}>
-          {busy && <Loader2 className="animate-spin" />} 修改密码
+          {busy && <Loader2 className="motion-safe:animate-spin" />} 修改密码
         </Button>
       </form>
     </Tabs>
@@ -396,6 +406,7 @@ function ChangeEmailForm() {
   const [code, setCode] = React.useState('')
   const [password, setPassword] = React.useState('')
   const [busy, setBusy] = React.useState(false)
+  const [sendingCode, setSendingCode] = React.useState(false)
   const [error, setError] = React.useState('')
 
   async function submit(e: React.FormEvent) {
@@ -435,21 +446,23 @@ function ChangeEmailForm() {
             <Button
               type="button"
               variant="outline"
-              disabled={!email.trim() || cooldown.active}
-              onClick={() =>
-                void api
-                  .post('/auth/send-change-email-code', { email: email.trim() })
-                  .then(() => {
-                    cooldown.start(60)
-                    toast.success('验证码已发送，5 分钟内有效')
-                  })
-                  .catch((err) => {
-                    const message = err instanceof Error ? err.message : '验证码发送失败，请重试'
-                    cooldown.startFromMessage(message)
-                    toast.error(message)
-                  })
-              }
+              disabled={!email.trim() || cooldown.active || sendingCode}
+              onClick={async () => {
+                setSendingCode(true)
+                try {
+                  await api.post('/auth/send-change-email-code', { email: email.trim() })
+                  cooldown.start(60)
+                  toast.success('验证码已发送，5 分钟内有效')
+                } catch (err) {
+                  const message = err instanceof Error ? err.message : '验证码发送失败，请重试'
+                  cooldown.startFromMessage(message)
+                  toast.error(message)
+                } finally {
+                  setSendingCode(false)
+                }
+              }}
             >
+              {sendingCode && <Loader2 className="motion-safe:animate-spin" />}
               {cooldown.active ? `${cooldown.left} 秒后重发` : '发送验证码'}
             </Button>
           </div>
@@ -464,7 +477,7 @@ function ChangeEmailForm() {
         required
       />
       <Button type="submit" variant="outline" disabled={busy || !email || !code || !password}>
-        {busy && <Loader2 className="animate-spin" />} 修改邮箱
+        {busy && <Loader2 className="motion-safe:animate-spin" />} 修改邮箱
       </Button>
     </form>
   )
@@ -476,6 +489,7 @@ function DeleteAccount({ email, onDone }: { email: string; onDone: () => void })
   const [code, setCode] = React.useState('')
   const [phrase, setPhrase] = React.useState('')
   const [busy, setBusy] = React.useState(false)
+  const [sendingCode, setSendingCode] = React.useState(false)
   const [error, setError] = React.useState('')
 
   async function submit() {
@@ -519,21 +533,23 @@ function DeleteAccount({ email, onDone }: { email: string; onDone: () => void })
                 <Button
                   type="button"
                   variant="outline"
-                  disabled={cooldown.active}
-                  onClick={() =>
-                    void api
-                      .post('/auth/send-code', { email, purpose: 'delete' })
-                      .then(() => {
-                        cooldown.start(60)
-                        toast.success('验证码已发送，5 分钟内有效')
-                      })
-                      .catch((err) => {
-                        const message = err instanceof Error ? err.message : '验证码发送失败，请重试'
-                        cooldown.startFromMessage(message)
-                        toast.error(message)
-                      })
-                  }
+                  disabled={cooldown.active || sendingCode}
+                  onClick={async () => {
+                    setSendingCode(true)
+                    try {
+                      await api.post('/auth/send-code', { email, purpose: 'delete' })
+                      cooldown.start(60)
+                      toast.success('验证码已发送，5 分钟内有效')
+                    } catch (err) {
+                      const message = err instanceof Error ? err.message : '验证码发送失败，请重试'
+                      cooldown.startFromMessage(message)
+                      toast.error(message)
+                    } finally {
+                      setSendingCode(false)
+                    }
+                  }}
                 >
+                  {sendingCode && <Loader2 className="motion-safe:animate-spin" />}
                   {cooldown.active ? `${cooldown.left} 秒后重发` : '发送注销验证码'}
                 </Button>
               </div>
@@ -548,7 +564,7 @@ function DeleteAccount({ email, onDone }: { email: string; onDone: () => void })
               取消
             </Button>
             <Button variant="destructive" disabled={busy || phrase !== '注销' || !code} onClick={submit}>
-              {busy && <Loader2 className="animate-spin" />} 永久注销账号
+              {busy && <Loader2 className="motion-safe:animate-spin" />} 永久注销账号
             </Button>
           </DialogFooter>
         </DialogContent>

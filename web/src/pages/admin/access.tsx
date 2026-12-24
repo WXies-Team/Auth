@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import { KeyRound, Loader2, Lock, Plus, Save, Search, ShieldCheck, SlidersHorizontal, Trash2, UserPlus, Users } from 'lucide-react'
@@ -13,6 +13,7 @@ import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
+import { LoadError } from '@/components/ui/load-error'
 import { useLoadingSkeleton } from '@/lib/use-loading'
 import { roleLabel } from '@/lib/format'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -21,14 +22,16 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { CopyButton } from '@/components/ui/copy-button'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Separator } from '@/components/ui/separator'
 
 export default function AdminAccessPage() {
   const qc = useQueryClient()
   const { session } = useAuth()
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['admin-projects'],
     queryFn: () => api.get<{ projects: AdminProject[] }>('/admin/projects'),
+    placeholderData: keepPreviousData,
   })
   const [memberProject, setMemberProject] = React.useState<AdminProject | null>(null)
   const [oauthProject, setOauthProject] = React.useState<AdminProject | null>(null)
@@ -97,6 +100,12 @@ export default function AdminAccessPage() {
             <Skeleton key={i} className="h-56 w-full" />
           ))}
         </div>
+      ) : isError ? (
+        <Card>
+          <CardContent className="p-0">
+            <LoadError subject="项目访问" retry={refetch} />
+          </CardContent>
+        </Card>
       ) : projects.length === 0 ? (
         <Card>
           <EmptyState icon={Lock} title="当前没有可管理的项目" description="你被授权的项目会出现在这里。" />
@@ -312,6 +321,7 @@ function MemberDialog({
         `/admin/projects/${project.app}/candidates?query=${encodeURIComponent(query)}&limit=20&offset=0`,
       ),
     enabled: open,
+    placeholderData: keepPreviousData,
   })
   const candidatesSkeleton = useLoadingSkeleton(candidates.isLoading)
 
@@ -345,6 +355,8 @@ function MemberDialog({
         <div className="max-h-64 overflow-y-auto rounded-md border">
           {candidatesSkeleton ? (
             <Skeleton className="m-3 h-16" />
+          ) : candidates.isError ? (
+            <LoadError subject="候选用户" retry={candidates.refetch} />
           ) : rows.length === 0 ? (
             <EmptyState
               icon={UserPlus}
@@ -403,6 +415,7 @@ function AdminDialog({
         `/admin/projects/${project.app}/candidates?query=${encodeURIComponent(query)}&limit=20&offset=0`,
       ),
     enabled: open,
+    placeholderData: keepPreviousData,
   })
   const candidatesSkeleton = useLoadingSkeleton(candidates.isLoading)
 
@@ -436,6 +449,8 @@ function AdminDialog({
         <div className="max-h-64 overflow-y-auto rounded-md border">
           {candidatesSkeleton ? (
             <Skeleton className="m-3 h-16" />
+          ) : candidates.isError ? (
+            <LoadError subject="候选用户" retry={candidates.refetch} />
           ) : rows.length === 0 ? (
             <EmptyState
               icon={Users}
@@ -559,7 +574,7 @@ function PolicyDialog({
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>取消</Button>
           <Button onClick={save} disabled={busy}>
-            {busy && <Loader2 className="animate-spin" />} 保存策略
+            {busy && <Loader2 className="motion-safe:animate-spin" />} 保存策略
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -620,17 +635,17 @@ function OAuthDialog({
           </div>
           <div className="space-y-2">
             <Label>回跳地址（每行一个）</Label>
-            <textarea
+            <Textarea
               aria-label="回跳地址"
-              className="border-input bg-background min-h-24 w-full rounded-md border px-3 py-2 font-mono text-xs shadow-xs outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              className="min-h-24 font-mono text-xs"
               value={uris}
               onChange={(e) => setUris(e.target.value)}
               placeholder="https://app.example.com/oauth/callback"
             />
           </div>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={rotate} onChange={(e) => setRotate(e.target.checked)} />
-            同时轮换 client_secret（旧 secret 立即失效）
+          <label className="flex items-start gap-2 text-sm">
+            <Checkbox checked={rotate} onCheckedChange={(v) => setRotate(v === true)} className="mt-0.5" />
+            <span>同时轮换 client_secret（旧 secret 立即失效）</span>
           </label>
           {secret && (
             <div className="space-y-2 rounded-md border border-warning/30 bg-warning/5 p-3">
@@ -645,7 +660,7 @@ function OAuthDialog({
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>关闭</Button>
           <Button onClick={save} disabled={busy}>
-            {busy && <Loader2 className="animate-spin" />} <Save /> 保存
+            {busy && <Loader2 className="motion-safe:animate-spin" />} <Save /> 保存
           </Button>
         </DialogFooter>
       </DialogContent>

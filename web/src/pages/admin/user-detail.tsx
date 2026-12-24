@@ -30,7 +30,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Skeleton } from '@/components/ui/skeleton'
+import { ListSkeleton, Skeleton } from '@/components/ui/skeleton'
 import { LoadError } from '@/components/ui/load-error'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Separator } from '@/components/ui/separator'
@@ -49,11 +49,14 @@ export default function AdminUserDetailPage() {
   const [dialog, setDialog] = React.useState<DialogKind>(null)
   const [busy, setBusy] = React.useState(false)
   const [tempPassword, setTempPassword] = React.useState('')
+  const pendingTempPassword = React.useRef<string | null>(null)
   const [pendingRole, setPendingRole] = React.useState<string | null>(null)
+  const [kickingSession, setKickingSession] = React.useState<string | null>(null)
+  const [unbanning, setUnbanning] = React.useState<string | null>(null)
   const [impReason, setImpReason] = React.useState('')
   const { session } = useAuth()
 
-  const { data, isLoading, refetch } = useQuery({
+  const { data, isLoading, isFetching, refetch } = useQuery({
     queryKey: ['admin-user', uid],
     queryFn: () => api.get<AdminUserDetail>(`/admin/users/${uid}`),
     enabled: !!uid,
@@ -70,15 +73,17 @@ export default function AdminUserDetailPage() {
     await qc.invalidateQueries({ queryKey: ['admin-user-audit', uid] })
   }
 
-  async function setRole(role: string) {
-    if (!data || role === data.role) return
+  async function setRole(role: string): Promise<boolean> {
+    if (!data || role === data.role) return false
     setBusy(true)
     try {
       await api.post(`/admin/users/${uid}/role`, { role })
       toast.success('角色已更新')
       await refresh()
+      return true
     } catch (err) {
       toast.error(err instanceof Error ? err.message : '角色修改失败，请重试')
+      return false
     } finally {
       setBusy(false)
     }
@@ -98,22 +103,28 @@ export default function AdminUserDetailPage() {
   }
 
   async function kickSession(sid: string) {
+    setKickingSession(sid)
     try {
       await api.del(`/admin/sessions/${sid}`)
       toast.success('会话已吊销')
       await refresh()
     } catch (err) {
       toast.error(err instanceof Error ? err.message : '吊销会话失败，请重试')
+    } finally {
+      setKickingSession(null)
     }
   }
 
   async function unban(b: BanInfo) {
+    setUnbanning(b.app)
     try {
       await api.del(`/admin/users/${uid}/ban`, { app: b.app })
       toast.success('已解除封禁')
       await refresh()
     } catch (err) {
       toast.error(err instanceof Error ? err.message : '解除封禁失败，请重试')
+    } finally {
+      setUnbanning(null)
     }
   }
 
@@ -147,9 +158,46 @@ export default function AdminUserDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="space-y-6">
-        <Skeleton className="h-9 w-40" />
-        <Skeleton className="h-40 w-full" />
+      <div className="space-y-4" aria-busy="true">
+        <Skeleton className="h-8 w-28" />
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-2">
+            <Skeleton className="h-7 w-56 max-w-full" />
+            <Skeleton className="h-4 w-44" />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-8 w-24" />)}
+          </div>
+        </div>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          <Card className="lg:col-span-2">
+            <CardHeader><Skeleton className="h-5 w-28" /></CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-center gap-4">
+                <Skeleton className="size-14 shrink-0 rounded-full" />
+                <div className="space-y-2">
+                  <Skeleton className="h-4 w-40" />
+                  <Skeleton className="h-4 w-56" />
+                </div>
+              </div>
+              <Skeleton className="h-px w-full" />
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="space-y-2"><Skeleton className="h-4 w-12" /><Skeleton className="h-10 w-full" /></div>
+                <div className="space-y-2"><Skeleton className="h-4 w-12" /><Skeleton className="h-8 w-48" /></div>
+              </div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader><Skeleton className="h-5 w-24" /></CardHeader>
+            <CardContent className="space-y-2">
+              {[0, 1, 2].map((i) => <Skeleton key={i} className="h-9 w-full" />)}
+            </CardContent>
+          </Card>
+        </div>
+        <Skeleton className="h-10 w-72 max-w-full" />
+        <Card>
+          <CardContent className="p-0"><ListSkeleton rows={3} action /></CardContent>
+        </Card>
       </div>
     )
   }
@@ -169,8 +217,8 @@ export default function AdminUserDetailPage() {
         description={`uid ${data.uid} · 注册于 ${dateOnly(data.createdAt)}`}
         actions={
           <>
-            <Button variant="outline" size="sm" onClick={() => void refetch()}>
-              <RefreshCw /> 刷新
+            <Button variant="outline" size="sm" onClick={() => void refetch()} disabled={isFetching}>
+              <RefreshCw className={isFetching ? 'motion-safe:animate-spin' : ''} /> 刷新
             </Button>
             <Button variant="outline" size="sm" onClick={() => setDialog('email')}>
               <Mail /> 修改邮箱
@@ -296,7 +344,13 @@ export default function AdminUserDetailPage() {
                       {b.reason ? ` · ${b.reason}` : ''}
                     </span>
                     <div className="flex-1" />
-                    <Button variant="ghost" size="sm" onClick={() => void unban(b)}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={unbanning !== null}
+                      onClick={() => void unban(b)}
+                    >
+                      {unbanning === b.app && <Loader2 className="motion-safe:animate-spin" />}
                       解除
                     </Button>
                   </div>
@@ -316,7 +370,7 @@ export default function AdminUserDetailPage() {
               <Ban /> 封禁账号
             </Button>
             <Button variant="outline" className="w-full justify-start" onClick={() => void kickAll()} disabled={busy}>
-              <MonitorSmartphone /> 吊销全部会话
+              {busy ? <Loader2 className="motion-safe:animate-spin" /> : <MonitorSmartphone />} 吊销全部会话
             </Button>
             <Button variant="outline" className="w-full justify-start" onClick={() => setDialog('profile')}>
               <UserCog /> 重置资料
@@ -358,7 +412,14 @@ export default function AdminUserDetailPage() {
                         {s.ipRegion ? ` · ${s.ipRegion}` : ''} · {relativeTime(s.lastSeenAt)}
                       </p>
                     </div>
-                    <Button variant="ghost" size="sm" className="text-destructive" onClick={() => void kickSession(s.id)}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-destructive"
+                      disabled={kickingSession !== null}
+                      onClick={() => void kickSession(s.id)}
+                    >
+                      {kickingSession === s.id && <Loader2 className="motion-safe:animate-spin" />}
                       吊销
                     </Button>
                   </div>
@@ -399,8 +460,10 @@ export default function AdminUserDetailPage() {
           <Card>
             <CardContent className="divide-y p-0">
               {audit.isLoading ? (
-                <Skeleton className="m-4 h-20" />
-              ) : (audit.data?.items ?? []).length === 0 ? (
+                <ListSkeleton rows={2} />
+              ) : audit.isError || !audit.data ? (
+                <LoadError subject="安全活动" retry={audit.refetch} />
+              ) : audit.data.items.length === 0 ? (
                 <EmptyState
                   icon={ShieldCheck}
                   title="没有相关安全事件"
@@ -434,15 +497,22 @@ export default function AdminUserDetailPage() {
 
       <ConfirmDialog
         open={!!pendingRole}
-        onOpenChange={(v) => !v && setPendingRole(null)}
+        onOpenChange={(v) => {
+          if (!v && busy) return
+          if (!v) setPendingRole(null)
+        }}
         title={`变更为${roleName(pendingRole)}？`}
         description={`当前角色：${roleName(data.role)}。变更立即生效，并写入审计。`}
         confirmLabel="变更角色"
         busy={busy}
         onConfirm={async () => {
-          const r = pendingRole
-          setPendingRole(null)
-          if (r) await setRole(r)
+          if (!pendingRole) return
+          if (pendingRole === data.role) {
+            setPendingRole(null)
+            return
+          }
+          const ok = await setRole(pendingRole)
+          if (ok) setPendingRole(null)
         }}
       />
       <ResetPasswordDialog
@@ -450,9 +520,16 @@ export default function AdminUserDetailPage() {
         onOpenChange={(v) => !v && setDialog(null)}
         uid={uid}
         onDone={(pw) => {
-          setTempPassword(pw)
+          pendingTempPassword.current = pw || null
           setDialog(null)
           void refresh()
+        }}
+        onAfterClose={() => {
+          const pw = pendingTempPassword.current
+          if (pw) {
+            pendingTempPassword.current = null
+            setTempPassword(pw)
+          }
         }}
       />
       <ChangeEmailDialog open={dialog === 'email'} onOpenChange={(v) => !v && setDialog(null)} uid={uid} onDone={() => { setDialog(null); void refresh() }} />
@@ -510,7 +587,7 @@ export default function AdminUserDetailPage() {
                 }
               }}
             >
-              {busy ? <Loader2 className="animate-spin" /> : <Eye />} 开始模拟
+              {busy ? <Loader2 className="motion-safe:animate-spin" /> : <Eye />} 开始模拟
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -544,11 +621,13 @@ function ResetPasswordDialog({
   onOpenChange,
   uid,
   onDone,
+  onAfterClose,
 }: {
   open: boolean
   onOpenChange: (v: boolean) => void
   uid: string
   onDone: (pw: string) => void
+  onAfterClose?: () => void
 }) {
   const [mode, setMode] = React.useState<'generate' | 'manual'>('generate')
   const [password, setPassword] = React.useState('')
@@ -556,6 +635,15 @@ function ResetPasswordDialog({
   const [notify, setNotify] = React.useState(true)
   const [reason, setReason] = React.useState('')
   const [busy, setBusy] = React.useState(false)
+
+  React.useEffect(() => {
+    if (open) return
+    setMode('generate')
+    setPassword('')
+    setForce(true)
+    setNotify(true)
+    setReason('')
+  }, [open])
 
   async function run() {
     setBusy(true)
@@ -578,8 +666,11 @@ function ResetPasswordDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+    <Dialog open={open} onOpenChange={(v) => {
+      if (!v && busy) return
+      onOpenChange(v)
+    }}>
+      <DialogContent onCloseAutoFocus={() => onAfterClose?.()}>
         <DialogHeader>
           <DialogTitle>重置密码</DialogTitle>
           <DialogDescription>临时密码只显示一次；选择通知时会同时发邮件。</DialogDescription>
@@ -612,7 +703,7 @@ function ResetPasswordDialog({
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>取消</Button>
           <Button onClick={run} disabled={busy || (mode === 'manual' && password.length < 8)}>
-            {busy && <Loader2 className="animate-spin" />} 重置密码
+            {busy && <Loader2 className="motion-safe:animate-spin" />} 重置密码
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -669,7 +760,7 @@ function ChangeEmailDialog({
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>取消</Button>
           <Button onClick={run} disabled={busy || !email.trim()}>
-            {busy && <Loader2 className="animate-spin" />} 修改邮箱
+            {busy && <Loader2 className="motion-safe:animate-spin" />} 修改邮箱
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -739,7 +830,7 @@ function BanDialog({
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>取消</Button>
           <Button variant="destructive" onClick={run} disabled={busy}>
-            {busy && <Loader2 className="animate-spin" />} 封禁
+            {busy && <Loader2 className="motion-safe:animate-spin" />} 封禁
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -778,7 +869,7 @@ function ProfileResetDialog({
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>取消</Button>
           <Button onClick={() => onDone(avatar, nickname)} disabled={busy || (!avatar && !nickname)}>
-            {busy && <Loader2 className="animate-spin" />} 重置资料
+            {busy && <Loader2 className="motion-safe:animate-spin" />} 重置资料
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -15,12 +15,25 @@ export function CopyButton({
   size?: 'icon' | 'sm' | 'default'
 }) {
   const [done, setDone] = React.useState(false)
+  const timer = React.useRef<number | null>(null)
+
+  React.useEffect(
+    () => () => {
+      if (timer.current !== null) window.clearTimeout(timer.current)
+    },
+    [],
+  )
+
   async function copy() {
     try {
       await navigator.clipboard.writeText(value)
       setDone(true)
       toast.success('已复制')
-      window.setTimeout(() => setDone(false), 1500)
+      if (timer.current !== null) window.clearTimeout(timer.current)
+      timer.current = window.setTimeout(() => {
+        timer.current = null
+        setDone(false)
+      }, 1500)
     } catch {
       toast.error('复制失败，请手动选择文本')
     }

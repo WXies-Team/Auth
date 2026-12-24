@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import {
@@ -26,6 +26,7 @@ import { SavedViews } from '@/components/ui/saved-views'
 import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
 import { TableSkeleton } from '@/components/ui/skeleton'
+import { LoadError } from '@/components/ui/load-error'
 import { useLoadingSkeleton } from '@/lib/use-loading'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Pagination } from '@/components/ui/pagination'
@@ -55,6 +56,7 @@ export default function AdminUsersPage() {
   const [showInvites, setShowInvites] = React.useState(false)
   const [bulkKind, setBulkKind] = React.useState<'ban' | 'unban' | 'password_reset' | 'session_revoke'>('ban')
   const [reason, setReason] = React.useState('')
+  const [inviteAction, setInviteAction] = React.useState<string | null>(null)
 
   React.useEffect(() => {
     const p = new URLSearchParams()
@@ -70,14 +72,16 @@ export default function AdminUsersPage() {
   if (role) apiParams.set('role', role)
   if (status) apiParams.set('banned', status)
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['admin-users', query, role, status, page],
     queryFn: () => api.get<Page<AdminUser>>(`/admin/users?${apiParams}`),
+    placeholderData: keepPreviousData,
   })
   const invites = useQuery({
     queryKey: ['admin-invites', query],
     queryFn: () => api.get<{ invites: AdminInvite[] }>(`/admin/users/invites?query=${encodeURIComponent(query)}`),
     enabled: showInvites,
+    placeholderData: keepPreviousData,
   })
 
   const rows = data?.items ?? []
@@ -92,6 +96,32 @@ export default function AdminUsersPage() {
       else next.delete(uid)
       return next
     })
+  }
+
+  async function resendInvite(id: string) {
+    setInviteAction(`resend:${id}`)
+    try {
+      await api.post(`/admin/users/invite/${id}/resend`, {})
+      toast.success('已重发')
+      await invites.refetch()
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : '重发失败')
+    } finally {
+      setInviteAction(null)
+    }
+  }
+
+  async function revokeInvite(id: string) {
+    setInviteAction(`revoke:${id}`)
+    try {
+      await api.post(`/admin/users/invite/${id}/revoke`, {})
+      toast.success('已撤销')
+      await invites.refetch()
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : '撤销失败')
+    } finally {
+      setInviteAction(null)
+    }
   }
 
   async function invite() {
@@ -258,6 +288,8 @@ export default function AdminUsersPage() {
 
           {showSkeleton ? (
             <TableSkeleton rows={4} columns={6} />
+          ) : isError ? (
+            <LoadError subject="用户列表" retry={refetch} />
           ) : rows.length === 0 ? (
             <EmptyState
               icon={Users}
@@ -417,6 +449,8 @@ export default function AdminUsersPage() {
             <div className="mt-3 overflow-x-auto">
               {invitesSkeleton ? (
                 <TableSkeleton rows={2} columns={5} />
+              ) : invites.isError ? (
+                <LoadError subject="邀请记录" retry={invites.refetch} />
               ) : (invites.data?.invites ?? []).length === 0 ? (
                 <EmptyState
                   icon={MailPlus}
@@ -466,26 +500,20 @@ export default function AdminUsersPage() {
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                onClick={() =>
-                                  void api
-                                    .post(`/admin/users/invite/${inv.id}/resend`, {})
-                                    .then(() => { toast.success('已重发'); return invites.refetch() })
-                                    .catch((e) => toast.error(e.message))
-                                }
+                                disabled={inviteAction !== null}
+                                onClick={() => void resendInvite(inv.id)}
                               >
+                                {inviteAction === `resend:${inv.id}` && <Loader2 className="motion-safe:animate-spin" />}
                                 重发
                               </Button>
                               <Button
                                 variant="ghost"
                                 size="sm"
                                 className="text-destructive"
-                                onClick={() =>
-                                  void api
-                                    .post(`/admin/users/invite/${inv.id}/revoke`, {})
-                                    .then(() => { toast.success('已撤销'); return invites.refetch() })
-                                    .catch((e) => toast.error(e.message))
-                                }
+                                disabled={inviteAction !== null}
+                                onClick={() => void revokeInvite(inv.id)}
                               >
+                                {inviteAction === `revoke:${inv.id}` && <Loader2 className="motion-safe:animate-spin" />}
                                 撤销
                               </Button>
                             </>
@@ -523,26 +551,20 @@ export default function AdminUsersPage() {
                             <Button
                               variant="ghost"
                               size="sm"
-                              onClick={() =>
-                                void api
-                                  .post(`/admin/users/invite/${inv.id}/resend`, {})
-                                  .then(() => { toast.success('已重发'); return invites.refetch() })
-                                  .catch((e) => toast.error(e.message))
-                              }
+                              disabled={inviteAction !== null}
+                              onClick={() => void resendInvite(inv.id)}
                             >
+                              {inviteAction === `resend:${inv.id}` && <Loader2 className="motion-safe:animate-spin" />}
                               重发
                             </Button>
                             <Button
                               variant="ghost"
                               size="sm"
                               className="text-destructive"
-                              onClick={() =>
-                                void api
-                                  .post(`/admin/users/invite/${inv.id}/revoke`, {})
-                                  .then(() => { toast.success('已撤销'); return invites.refetch() })
-                                  .catch((e) => toast.error(e.message))
-                              }
+                              disabled={inviteAction !== null}
+                              onClick={() => void revokeInvite(inv.id)}
                             >
+                              {inviteAction === `revoke:${inv.id}` && <Loader2 className="motion-safe:animate-spin" />}
                               撤销
                             </Button>
                           </div>
@@ -586,7 +608,7 @@ export default function AdminUsersPage() {
               取消
             </Button>
             <Button onClick={invite} disabled={busy || !inviteEmail.trim()}>
-              {busy && <Loader2 className="animate-spin" />} 发送邀请
+              {busy && <Loader2 className="motion-safe:animate-spin" />} 发送邀请
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -626,7 +648,7 @@ export default function AdminUsersPage() {
               取消
             </Button>
             <Button variant={bulkKind === 'ban' ? 'destructive' : 'default'} onClick={bulk} disabled={busy}>
-              {busy && <Loader2 className="animate-spin" />}
+              {busy && <Loader2 className="motion-safe:animate-spin" />}
               {bulkKind === 'ban'
                 ? '封禁账号'
                 : bulkKind === 'unban'

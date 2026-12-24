@@ -45,7 +45,7 @@ export function ConfirmDialog({
             disabled={busy}
             onClick={() => void onConfirm()}
           >
-            {busy && <Loader2 className="animate-spin" />}
+            {busy && <Loader2 className="motion-safe:animate-spin" />}
             {confirmLabel}
           </Button>
         </AlertDialogFooter>

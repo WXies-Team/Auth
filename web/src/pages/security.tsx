@@ -30,7 +30,7 @@ type CodeAction = 'disable' | 'regenerate' | null
 export default function SecurityPage() {
   const qc = useQueryClient()
   const { data, isLoading, refetch } = useTotp()
-  const showSkeleton = useLoadingSkeleton(isLoading)
+  const showSkeleton = useLoadingSkeleton(isLoading, 300, 200)
   const trusted = useQuery({
     queryKey: ['trusted-devices'],
     queryFn: () => api.get<TrustedDevice[]>('/api/trusted-devices'),
@@ -132,10 +132,27 @@ export default function SecurityPage() {
     URL.revokeObjectURL(url)
   }
 
-  if (isLoading || (showSkeleton && data)) {
-    return <Skeleton className="h-40 w-full" />
+  if (showSkeleton) {
+    return (
+      <div className="space-y-6" aria-busy="true">
+        <Skeleton className="h-8 w-40" />
+        <Skeleton className="h-52 w-full" />
+        <Card>
+          <CardHeader>
+            <Skeleton className="h-5 w-28" />
+            <Skeleton className="h-3 w-3/4" />
+          </CardHeader>
+          <CardContent className="p-0">
+            <ListSkeleton rows={2} action />
+          </CardContent>
+        </Card>
+      </div>
+    )
   }
-  if (!data && !codes) return <LoadError subject="两步验证状态" retry={refetch} />
+  if (!data && !codes) {
+    if (isLoading) return null
+    return <LoadError subject="两步验证状态" retry={refetch} />
+  }
 
   return (
     <div className="space-y-6">
@@ -207,7 +224,7 @@ export default function SecurityPage() {
             </div>
             <div className="flex gap-2">
               <Button onClick={confirmSetup} disabled={busy || code.length !== 6}>
-                {busy && <Loader2 className="animate-spin" />} 验证并开启
+                {busy && <Loader2 className="motion-safe:animate-spin" />} 验证并开启
               </Button>
               <Button variant="outline" onClick={() => setSetup(null)} disabled={busy}>
                 取消
@@ -261,7 +278,7 @@ export default function SecurityPage() {
               支持 Google Authenticator、1Password、Bitwarden 等验证器；开启时发放 10 枚一次性恢复码，关闭或重新生成需验证动态码或恢复码。
             </p>
             <Button onClick={startSetup} disabled={busy}>
-              {busy ? <Loader2 className="animate-spin" /> : <ShieldCheck />} 开始绑定
+              {busy ? <Loader2 className="motion-safe:animate-spin" /> : <ShieldCheck />} 开始绑定
             </Button>
           </CardContent>
         </Card>
@@ -277,6 +294,8 @@ export default function SecurityPage() {
         <CardContent className="p-0">
           {trustedSkeleton ? (
             <ListSkeleton rows={1} action />
+          ) : trusted.isError ? (
+            <LoadError subject="可信设备" retry={trusted.refetch} />
           ) : (trusted.data ?? []).length === 0 ? (
             <p className="text-muted-foreground p-6 text-sm">还没有信任的设备。登录时勾选「在此设备上信任 30 天」即可。</p>
           ) : (
@@ -358,7 +377,7 @@ export default function SecurityPage() {
               onClick={runAction}
               disabled={busy || !code.trim()}
             >
-              {busy && <Loader2 className="animate-spin" />} {action === 'disable' ? '关闭两步验证' : '重新生成恢复码'}
+              {busy && <Loader2 className="motion-safe:animate-spin" />} {action === 'disable' ? '关闭两步验证' : '重新生成恢复码'}
             </Button>
           </DialogFooter>
         </DialogContent>

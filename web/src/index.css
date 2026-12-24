@@ -83,6 +83,15 @@
   --motion-base: 200ms;
   --motion-slow: 300ms;
   --motion-page: 260ms;
+  --motion-overlay-exit: 220ms;
+  --motion-dialog-exit: 220ms;
+  --motion-sheet-enter: 320ms;
+  --motion-sheet-exit: 220ms;
+  --motion-tooltip: 150ms;
+  --motion-skeleton: 1.4s;
+  --motion-boot: 150ms;
+  --motion-boot-delay: 100ms;
+  --motion-boot-slide: 1.2s;
   --ease-standard: cubic-bezier(0.65, 0, 0.35, 1);
   --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-exit: cubic-bezier(0.55, 0, 1, 0.45);
@@ -188,8 +197,10 @@
     *::before,
     *::after {
       animation-duration: 0.01ms !important;
+      animation-delay: 0ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
+      transition-delay: 0ms !important;
       scroll-behavior: auto !important;
     }
   }
@@ -405,13 +416,13 @@
   animation: fade-in var(--motion-slow) var(--ease-enter) both;
 }
 .overlay-motion[data-state="closed"] {
-  animation: fade-out var(--motion-fast) var(--ease-exit) both;
+  animation: fade-out var(--motion-overlay-exit) var(--ease-exit) both;
 }
 .dialog-motion[data-state="open"] {
   animation: dialog-in var(--motion-slow) var(--ease-enter) both;
 }
 .dialog-motion[data-state="closed"] {
-  animation: dialog-out var(--motion-fast) var(--ease-exit) both;
+  animation: dialog-out var(--motion-dialog-exit) var(--ease-exit) both;
 }
 .menu-motion {
   transform-origin: var(--radix-dropdown-menu-content-transform-origin);
@@ -424,25 +435,31 @@
 }
 .tooltip-motion {
   transform-origin: var(--radix-tooltip-content-transform-origin);
-  animation: pop-in var(--motion-fast) var(--ease-enter) both;
+}
+.tooltip-motion[data-state="delayed-open"],
+.tooltip-motion[data-state="instant-open"] {
+  animation: pop-in var(--motion-tooltip) var(--ease-enter) both;
+}
+.tooltip-motion[data-state="closed"] {
+  animation: pop-out var(--motion-fast) var(--ease-exit) both;
 }
 .sheet-motion[data-side="right"][data-state="open"] {
-  animation: sheet-in-right var(--motion-slow) var(--ease-enter) both;
+  animation: sheet-in-right var(--motion-sheet-enter) var(--ease-enter) both;
 }
 .sheet-motion[data-side="right"][data-state="closed"] {
-  animation: sheet-out-right var(--motion-fast) var(--ease-exit) both;
+  animation: sheet-out-right var(--motion-sheet-exit) var(--ease-exit) both;
 }
 .sheet-motion[data-side="left"][data-state="open"] {
-  animation: sheet-in-left var(--motion-slow) var(--ease-enter) both;
+  animation: sheet-in-left var(--motion-sheet-enter) var(--ease-enter) both;
 }
 .sheet-motion[data-side="left"][data-state="closed"] {
-  animation: sheet-out-left var(--motion-fast) var(--ease-exit) both;
+  animation: sheet-out-left var(--motion-sheet-exit) var(--ease-exit) both;
 }
 .sheet-motion[data-side="bottom"][data-state="open"] {
-  animation: sheet-in-bottom var(--motion-slow) var(--ease-enter) both;
+  animation: sheet-in-bottom var(--motion-sheet-enter) var(--ease-enter) both;
 }
 .sheet-motion[data-side="bottom"][data-state="closed"] {
-  animation: sheet-out-bottom var(--motion-fast) var(--ease-exit) both;
+  animation: sheet-out-bottom var(--motion-sheet-exit) var(--ease-exit) both;
 }
 
 /* 窄屏：弹窗改成从底部滑入的弹层（桌面仍是居中缩放），两站同一行为。 */
@@ -457,20 +474,31 @@
     padding: 16px;
     padding-bottom: calc(16px + env(safe-area-inset-bottom));
   }
+  /* 命令面板等自管内边距的弹窗不被底部弹层的内边距覆盖。 */
+  .dialog-motion.command-palette {
+    padding: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
   .dialog-motion[data-state="open"] {
-    animation: sheet-in-bottom var(--motion-slow) var(--ease-enter) both;
+    animation: sheet-in-bottom var(--motion-sheet-enter) var(--ease-enter) both;
   }
   .dialog-motion[data-state="closed"] {
-    animation: sheet-out-bottom var(--motion-fast) var(--ease-exit) both;
+    animation: sheet-out-bottom var(--motion-sheet-exit) var(--ease-exit) both;
   }
 }
 
-/* 交互反馈：按下即时缩一点，图标跟着指尖动；活动滑块用带一点回弹的曲线。 */
-.press {
-  transition: transform var(--motion-fast) var(--ease-standard);
-}
-.press:active {
-  transform: scale(0.97);
+/* 交互反馈：按下即时缩一点，图标跟着指尖动；活动滑块用带一点回弹的曲线。
+   放在 components 层，避免覆盖组件自身的 Tailwind transition-* 工具类；
+   使用独立的 scale 属性，与 active:scale-100 等工具类可正常互相覆盖。 */
+@layer components {
+  .press {
+    transition-property: scale, transform, color, background-color, border-color, box-shadow;
+    transition-duration: var(--motion-fast);
+    transition-timing-function: var(--ease-standard);
+  }
+  .press:active {
+    scale: 0.97;
+  }
 }
 .nav-indicator {
   transition: transform var(--motion-slow) var(--ease-spring);
@@ -509,17 +537,18 @@
     transparent
   );
   transform: translateX(-100%);
-  animation: skeleton-sweep 1.4s var(--ease-standard) infinite;
+  animation: skeleton-sweep var(--motion-skeleton) var(--ease-standard) infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .press:active {
-    transform: none;
+    scale: none;
   }
   .page-enter,
   .tab-enter,
   .check-indicator,
-  .icon-swap {
+  .icon-swap,
+  .boot-splash {
     animation: none;
   }
   .skeleton::after {
@@ -546,5 +575,5 @@
   }
 }
 .boot-splash {
-  animation: boot-in var(--motion-fast) ease-out 100ms both;
+  animation: boot-in var(--motion-boot) ease-out var(--motion-boot-delay) both;
 }

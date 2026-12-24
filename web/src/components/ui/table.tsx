@@ -20,7 +20,7 @@ export function TableBody({ className, ...props }: React.ComponentProps<'tbody'>
 export function TableRow({ className, ...props }: React.ComponentProps<'tr'>) {
   return (
     <tr
-      className={cn('hover:bg-muted/50 data-[state=selected]:bg-muted border-b transition-colors', className)}
+      className={cn('hover:bg-muted/50 data-[state=selected]:bg-muted border-b transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)]', className)}
       {...props}
     />
   )

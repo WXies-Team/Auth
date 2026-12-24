@@ -28,7 +28,7 @@ export function SheetContent({
         {...props}
       >
         {children}
-        <SheetPrimitive.Close className="ring-offset-background focus:ring-ring absolute top-4 right-4 rounded-xs opacity-60 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden">
+        <SheetPrimitive.Close className="ring-offset-background focus:ring-ring absolute top-4 right-4 rounded-xs opacity-60 transition-opacity duration-[var(--motion-fast)] ease-[var(--ease-standard)] hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden">
           <X className="size-4" />
           <span className="sr-only">关闭</span>
         </SheetPrimitive.Close>

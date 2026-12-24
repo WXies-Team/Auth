@@ -19,7 +19,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 export default function SessionsPage() {
   const qc = useQueryClient()
   const { data, isLoading, isFetching, refetch } = useSessions()
-  const showSkeleton = useLoadingSkeleton(isLoading)
+  const showSkeleton = useLoadingSkeleton(isLoading, 300, 200)
   const [target, setTarget] = React.useState<SessionInfo | null>(null)
   const [revokeOthers, setRevokeOthers] = React.useState(false)
   const [busy, setBusy] = React.useState(false)
@@ -64,7 +64,7 @@ export default function SessionsPage() {
         actions={
           <>
             <Button variant="outline" size="sm" onClick={() => void refetch()} disabled={isFetching}>
-              <RefreshCw className={isFetching ? 'animate-spin' : ''} /> 刷新
+              <RefreshCw className={isFetching ? 'motion-safe:animate-spin' : ''} /> 刷新
             </Button>
             {others.length > 0 && (
               <Button variant="outline" size="sm" onClick={() => setRevokeOthers(true)}>
@@ -77,10 +77,10 @@ export default function SessionsPage() {
 
       <Card>
         <CardContent className="p-0">
-          {isLoading || (showSkeleton && data) ? (
+          {showSkeleton ? (
             <ListSkeleton rows={3} action />
           ) : !data ? (
-            <LoadError subject="登录设备" retry={refetch} />
+            isLoading ? null : <LoadError subject="登录设备" retry={refetch} />
           ) : rows.length === 0 ? (
             <EmptyState
               icon={MonitorSmartphone}
