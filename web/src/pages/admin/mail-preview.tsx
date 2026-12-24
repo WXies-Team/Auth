@@ -45,8 +45,21 @@ export default function MailPreviewPage() {
           <TabsTrigger value="mobile">窄屏</TabsTrigger>
           <TabsTrigger value="text">纯文本</TabsTrigger>
         </TabsList>
-        {preview.isLoading ? <Skeleton className="h-80" /> : !preview.data ? (
-          <LoadError subject="邮件预览" retry={preview.refetch} />
+        {preview.isLoading ? (
+          <Card>
+            <CardHeader>
+              <Skeleton className="h-6 w-2/3" />
+            </CardHeader>
+            <CardContent>
+              <Skeleton className="h-[60dvh] w-full" />
+            </CardContent>
+          </Card>
+        ) : preview.isError || !preview.data ? (
+          <Card>
+            <CardContent className="p-0">
+              <LoadError subject="邮件预览" retry={preview.refetch} />
+            </CardContent>
+          </Card>
         ) : (
           <Card>
             <CardHeader><CardTitle aria-live="polite">{preview.data.subject}</CardTitle></CardHeader>

@@ -93,7 +93,7 @@ export default function DeleteCancelPage() {
                 </AlertDescription>
               </Alert>
               <Button className="w-full" onClick={cancel} disabled={busy}>
-                {busy && <Loader2 className="animate-spin" />} 保留我的账号
+                {busy && <Loader2 className="motion-safe:animate-spin" />} 保留我的账号
               </Button>
             </>
           )}

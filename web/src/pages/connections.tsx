@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { AppWindow, ShieldCheck, Unplug } from 'lucide-react'
+import { AppWindow, ShieldCheck } from 'lucide-react'
 import { api } from '@/lib/api'
 import type { ConnectedApp } from '@/lib/types'
 import { appLabel, dateTime, relativeTime } from '@/lib/format'
@@ -8,6 +8,7 @@ import { PageHeader } from '@/components/ui/page-header'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { ListSkeleton } from '@/components/ui/skeleton'
+import { LoadError } from '@/components/ui/load-error'
 import { useLoadingSkeleton } from '@/lib/use-loading'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
@@ -15,7 +16,7 @@ import * as React from 'react'
 
 export default function ConnectionsPage() {
   const qc = useQueryClient()
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['connected-apps'],
     queryFn: () => api.get<ConnectedApp[]>('/api/connected-apps'),
   })
@@ -52,7 +53,7 @@ export default function ConnectionsPage() {
           {showSkeleton ? (
             <ListSkeleton rows={2} action />
           ) : error ? (
-            <EmptyState icon={Unplug} title="授权列表读取失败" description="刷新页面重试；仍然失败请联系管理员。" />
+            <LoadError subject="已授权应用" retry={refetch} />
           ) : rows.length === 0 ? (
             <EmptyState
               icon={AppWindow}

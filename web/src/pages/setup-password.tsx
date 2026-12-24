@@ -121,7 +121,7 @@ export default function SetupPasswordPage() {
                 onValueChange={setConfirm}
               />
               <Button type="submit" className="w-full" disabled={busy || Array.from(password).length < 8}>
-                {busy && <Loader2 className="animate-spin" />} 设置密码
+                {busy && <Loader2 className="motion-safe:animate-spin" />} 设置密码
               </Button>
               <p className="text-muted-foreground text-xs">链接一次性有效；设置后旧密码与其他设备的会话立即失效。</p>
             </form>

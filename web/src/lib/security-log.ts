@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { api } from './api'
 import type { AuditRow, Page } from './types'
 
@@ -61,6 +61,7 @@ export const PAGE = 20
 export function useSecurityLog(page = 1) {
   return useQuery({
     staleTime: 0,
+    placeholderData: keepPreviousData,
     queryKey: ['security-log', page],
     queryFn: () => api.get<Page<AuditRow>>(`/api/security-log?limit=${PAGE}&offset=${(page - 1) * PAGE}`),
   })

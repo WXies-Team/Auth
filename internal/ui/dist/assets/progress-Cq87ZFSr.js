@@ -3,4 +3,4 @@ import{r as e}from"./rolldown-runtime-BLXQ4ufn.js";import{i as t,t as n}from"./r
   - less than the value passed to \`max\` (or ${d} if no \`max\` prop is set)
   - \`null\` or \`undefined\` if the progress is indeterminate.
 
-Defaulting to \`null\`.`}l(T,`getInvalidValueError`);function E({className:e,value:t,...n}){return(0,s.jsx)(g,{className:a(`bg-secondary relative h-2 w-full overflow-hidden rounded-full`,e),...n,children:(0,s.jsx)(v,{className:`bg-primary h-full w-full flex-1 transition-transform duration-300 ease-[var(--ease-standard)]`,style:{transform:`translateX(-${100-(t||0)}%)`}})})}export{E as t};
+Defaulting to \`null\`.`}l(T,`getInvalidValueError`);function E({className:e,value:t,...n}){return(0,s.jsx)(g,{className:a(`bg-secondary relative h-2 w-full overflow-hidden rounded-full`,e),...n,children:(0,s.jsx)(v,{className:`bg-primary h-full w-full flex-1 transition-transform duration-[var(--motion-slow)] ease-[var(--ease-standard)]`,style:{transform:`translateX(-${100-(t||0)}%)`}})})}export{E as t};

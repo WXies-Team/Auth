@@ -55,10 +55,37 @@ export default function LoginPage() {
   stepRef.current = step
   tabRef.current = tab
   const [busy, setBusy] = React.useState(false)
+  const [passkeyBusy, setPasskeyBusy] = React.useState(false)
   const [error, setError] = React.useState('')
   const [notice, setNotice] = React.useState('')
+  const [sendingCode, setSendingCode] = React.useState(false)
+  const noticeTimer = React.useRef<number | null>(null)
   const selfRegister = useRegistrationConfig().data?.enabled
   const cooldown = useCodeCooldown(email)
+
+  const clearNotice = React.useCallback(() => {
+    if (noticeTimer.current !== null) {
+      window.clearTimeout(noticeTimer.current)
+      noticeTimer.current = null
+    }
+    setNotice('')
+  }, [])
+
+  const showNotice = React.useCallback((message: string) => {
+    if (noticeTimer.current !== null) window.clearTimeout(noticeTimer.current)
+    setNotice(message)
+    noticeTimer.current = window.setTimeout(() => {
+      noticeTimer.current = null
+      setNotice('')
+    }, 6000)
+  }, [])
+
+  React.useEffect(
+    () => () => {
+      if (noticeTimer.current !== null) window.clearTimeout(noticeTimer.current)
+    },
+    [],
+  )
 
   // 条件式 Passkey：浏览器把本机 passkey 填进邮箱框的自动填充建议，
   // 用户零点击选中即登录；不支持/没有 passkey 时静默跳过。
@@ -179,7 +206,7 @@ export default function LoginPage() {
         code: code.trim(),
         password: newPassword,
       })
-      setNotice('密码已重置')
+      showNotice('密码已重置')
       setTab('password')
       setCode('')
       setPassword('')
@@ -222,21 +249,24 @@ export default function LoginPage() {
       return
     }
     setError('')
+    setSendingCode(true)
     try {
       await api.post('/auth/send-code', { email: email.trim(), purpose })
       cooldown.start(60)
-      setNotice('验证码已发送，5 分钟内有效')
-      window.setTimeout(() => setNotice(''), 6000)
+      showNotice('验证码已发送，5 分钟内有效')
     } catch (err) {
       const message = err instanceof Error ? err.message : '发送失败'
       cooldown.startFromMessage(message)
       fail(err)
+    } finally {
+      setSendingCode(false)
     }
   }
 
   async function byPasskey() {
     setError('')
     setBusy(true)
+    setPasskeyBusy(true)
     try {
       const res = await loginWithPasskey()
       if (res.mustChangePassword) {
@@ -249,6 +279,7 @@ export default function LoginPage() {
       if (name !== 'NotAllowedError' && name !== 'AbortError') fail(err)
     } finally {
       setBusy(false)
+      setPasskeyBusy(false)
     }
   }
 
@@ -308,9 +339,9 @@ export default function LoginPage() {
                       setCode('')
                       void sendCode('login_2fa')
                     }}
-                    disabled={cooldown.active}
+                    disabled={cooldown.active || sendingCode}
                   >
-                    {cooldown.active ? `${cooldown.left} 秒后重发` : '发送邮箱验证码'}
+                    {sendingCode ? '发送中…' : cooldown.active ? `${cooldown.left} 秒后重发` : '发送邮箱验证码'}
                   </Button>
                 )}
               </div>
@@ -326,7 +357,7 @@ export default function LoginPage() {
                 </span>
               </label>
               <Button type="submit" className="w-full" disabled={busy || !code.trim()}>
-                {busy && <Loader2 className="animate-spin" />} 验证并登录
+                {busy && <Loader2 className="motion-safe:animate-spin" />} 验证并登录
               </Button>
               <Button type="button" variant="ghost" className="w-full" onClick={() => { setStep('credentials'); setPending(null); setCode('') }}>
                 返回
@@ -354,14 +385,14 @@ export default function LoginPage() {
                 hint="修改后其他设备会被登出"
               />
               <Button type="submit" className="w-full" disabled={busy}>
-                {busy && <Loader2 className="animate-spin" />} {t('login.saveContinue')}
+                {busy && <Loader2 className="motion-safe:animate-spin" />} {t('login.saveContinue')}
               </Button>
             </form>
           )}
 
           {step === 'credentials' && (
             <>
-              <Tabs value={tab} onValueChange={(v) => { setTab(v as Tab); setError(''); setNotice('') }}>
+              <Tabs value={tab} onValueChange={(v) => { setTab(v as Tab); setError(''); clearNotice() }}>
                 <TabsList className="w-full">
                   <TabsTrigger value="password">{t('login.tabPassword')}</TabsTrigger>
                   <TabsTrigger value="code">{t('login.tabCode')}</TabsTrigger>
@@ -383,7 +414,7 @@ export default function LoginPage() {
                       onValueChange={setPassword}
                     />
                     <Button type="submit" className="w-full" disabled={busy}>
-                      {busy && <Loader2 className="animate-spin" />} {t('login.login')}
+                      {busy && <Loader2 className="motion-safe:animate-spin" />} {t('login.login')}
                     </Button>
                   </form>
                 </TabsContent>
@@ -402,14 +433,15 @@ export default function LoginPage() {
                           type="button"
                           variant="outline"
                           onClick={() => void sendCode('login')}
-                          disabled={cooldown.active}
+                          disabled={cooldown.active || sendingCode}
                         >
+                          {sendingCode && <Loader2 className="motion-safe:animate-spin" />}
                           {cooldown.active ? `${cooldown.left} 秒后重发` : t('login.getCode')}
                         </Button>
                       </div>
                     </div>
                     <Button type="submit" className="w-full" disabled={busy || !code}>
-                      {busy && <Loader2 className="animate-spin" />} {t('login.login')}
+                      {busy && <Loader2 className="motion-safe:animate-spin" />} {t('login.login')}
                     </Button>
                   </form>
                 </TabsContent>
@@ -428,8 +460,9 @@ export default function LoginPage() {
                           type="button"
                           variant="outline"
                           onClick={() => void sendCode('reset')}
-                          disabled={cooldown.active}
+                          disabled={cooldown.active || sendingCode}
                         >
+                          {sendingCode && <Loader2 className="motion-safe:animate-spin" />}
                           {cooldown.active ? `${cooldown.left} 秒后重发` : t('login.getCode')}
                         </Button>
                       </div>
@@ -444,7 +477,7 @@ export default function LoginPage() {
                       onValueChange={setNewPassword}
                     />
                     <Button type="submit" className="w-full" disabled={busy || !code || Array.from(newPassword).length < 8}>
-                      {busy && <Loader2 className="animate-spin" />} 重置密码
+                      {busy && <Loader2 className="motion-safe:animate-spin" />} 重置密码
                     </Button>
                   </form>
                 </TabsContent>
@@ -457,8 +490,15 @@ export default function LoginPage() {
                 </span>
               </div>
 
-              <Button type="button" variant="outline" className="w-full" onClick={byPasskey} disabled={busy || !window.PublicKeyCredential}>
-                <Fingerprint /> {t('login.passkey')}
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full"
+                onClick={byPasskey}
+                disabled={busy || !window.PublicKeyCredential}
+                aria-busy={passkeyBusy || undefined}
+              >
+                {passkeyBusy ? <Loader2 className="motion-safe:animate-spin" /> : <Fingerprint />} {passkeyBusy ? '正在验证…' : t('login.passkey')}
               </Button>
 
               <p className="text-muted-foreground flex items-center justify-center gap-2 text-center text-xs">

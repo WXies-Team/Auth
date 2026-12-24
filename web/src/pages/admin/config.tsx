@@ -14,6 +14,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Switch } from '@/components/ui/switch'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
+import { LoadError } from '@/components/ui/load-error'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 
@@ -221,7 +222,7 @@ export default function AdminConfigPage() {
   const [testOpen, setTestOpen] = React.useState(false)
   const [testEmail, setTestEmail] = React.useState(session?.email ?? '')
   const [testBusy, setTestBusy] = React.useState(false)
-  const { data, isLoading } = useQuery({ queryKey: ['admin-config'], queryFn: () => api.get<ConfigItem[]>('/admin/config') })
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ['admin-config'], queryFn: () => api.get<ConfigItem[]>('/admin/config') })
   const [edit, setEdit] = React.useState<ConfigItem | null>(null)
   const [value, setValue] = React.useState('')
   const [busy, setBusy] = React.useState(false)
@@ -305,7 +306,63 @@ export default function AdminConfigPage() {
   }
 
   if (isLoading) {
-    return <div className="space-y-3"><Skeleton className="h-8 w-40" /><Skeleton className="h-48 w-full" /></div>
+    return (
+      <div className="space-y-6" aria-busy="true">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-2">
+            <Skeleton className="h-7 w-32" />
+            <Skeleton className="h-4 w-72 max-w-full" />
+          </div>
+          <Skeleton className="h-8 w-32" />
+        </div>
+        {[0, 1].map((section) => (
+          <div key={section} className="space-y-3">
+            <div className="space-y-1.5">
+              <Skeleton className="h-4 w-16" />
+              <Skeleton className="h-3 w-48" />
+            </div>
+            <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+              {[0, 1].map((card) => (
+                <Card key={card}>
+                  <CardHeader>
+                    <Skeleton className="h-5 w-28" />
+                    <Skeleton className="h-3 w-3/4" />
+                  </CardHeader>
+                  <CardContent className="divide-y p-0">
+                    {[0, 1, 2].map((row) => (
+                      <div key={row} className="flex items-center gap-3 px-4 py-3">
+                        <div className="min-w-0 flex-1 space-y-2">
+                          <Skeleton className="h-4 w-32" />
+                          <Skeleton className="h-3 w-48" />
+                        </div>
+                        <Skeleton className="h-5 w-16 rounded-full" />
+                        <Skeleton className="size-9 shrink-0" />
+                      </div>
+                    ))}
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    )
+  }
+
+  if (isError || !data) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title="配置中心"
+          description="统一管理部署级配置：邮件、注销钩子、模型接入与限额。"
+        />
+        <Card>
+          <CardContent className="p-0">
+            <LoadError subject="配置项" retry={refetch} />
+          </CardContent>
+        </Card>
+      </div>
+    )
   }
 
   return (
@@ -487,7 +544,7 @@ export default function AdminConfigPage() {
                       (editMeta.max != null && Number(value) > editMeta.max)))
                 }
               >
-                {busy && <Loader2 className="animate-spin" />} 保存
+                {busy && <Loader2 className="motion-safe:animate-spin" />} 保存
               </Button>
             </div>
           </DialogFooter>
@@ -526,7 +583,7 @@ export default function AdminConfigPage() {
               }}
               disabled={testBusy || !testEmail.trim()}
             >
-              {testBusy && <Loader2 className="animate-spin" />} 发送
+              {testBusy && <Loader2 className="motion-safe:animate-spin" />} 发送
             </Button>
           </DialogFooter>
         </DialogContent>

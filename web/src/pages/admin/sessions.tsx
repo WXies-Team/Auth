@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { AppWindow, Monitor, RefreshCw, Search, ShieldAlert, Users } from 'lucide-react'
@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { SavedViews } from '@/components/ui/saved-views'
-import { TableSkeleton } from '@/components/ui/skeleton'
+import { Skeleton, TableSkeleton } from '@/components/ui/skeleton'
 import { useLoadingSkeleton } from '@/lib/use-loading'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Pagination } from '@/components/ui/pagination'
@@ -50,6 +50,7 @@ export default function AdminSessionsPage() {
   const { data, isLoading, isFetching, refetch, error } = useQuery({
     queryKey: ['admin-sessions', query, ip, app, page],
     queryFn: () => api.get<SessionPage>(`/admin/sessions?${apiParams}`),
+    placeholderData: keepPreviousData,
   })
 
   async function kick() {
@@ -77,19 +78,19 @@ export default function AdminSessionsPage() {
         description="查看全站活跃会话。"
         actions={
           <Button variant="outline" size="sm" onClick={() => void refetch()} disabled={isFetching}>
-            <RefreshCw className={isFetching ? 'animate-spin' : ''} /> 刷新
+            <RefreshCw className={isFetching ? 'motion-safe:animate-spin' : ''} /> 刷新
           </Button>
         }
       />
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <StatCard label="会话" value={data?.total ?? '—'} icon={Monitor} />
-        <StatCard label="用户" value={data?.totalUsers ?? '—'} icon={Users} />
-        <StatCard label="项目" value={data?.apps?.length ?? '—'} icon={AppWindow} />
+        <StatCard label="会话" value={isLoading ? <Skeleton className="h-8 w-12" /> : data?.total ?? '—'} icon={Monitor} />
+        <StatCard label="用户" value={isLoading ? <Skeleton className="h-8 w-12" /> : data?.totalUsers ?? '—'} icon={Users} />
+        <StatCard label="项目" value={isLoading ? <Skeleton className="h-8 w-12" /> : data?.apps?.length ?? '—'} icon={AppWindow} />
         <StatCard
           label="地区"
-          value={data?.regions?.length ?? '—'}
-          hint={data?.regions?.[0] ? `最多：${data.regions[0].name} ${data.regions[0].count}` : undefined}
+          value={isLoading ? <Skeleton className="h-8 w-12" /> : data?.regions?.length ?? '—'}
+          hint={isLoading ? <Skeleton className="h-3 w-20" /> : data?.regions?.[0] ? `最多：${data.regions[0].name} ${data.regions[0].count}` : undefined}
         />
       </div>
 

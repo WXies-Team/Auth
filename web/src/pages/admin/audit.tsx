@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Download, FilterX, RefreshCw, ScrollText } from 'lucide-react'
 import { api } from '@/lib/api'
@@ -13,6 +13,7 @@ import { Select } from '@/components/ui/select'
 import { SavedViews } from '@/components/ui/saved-views'
 import { Badge } from '@/components/ui/badge'
 import { TableSkeleton } from '@/components/ui/skeleton'
+import { LoadError } from '@/components/ui/load-error'
 import { useLoadingSkeleton } from '@/lib/use-loading'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Pagination } from '@/components/ui/pagination'
@@ -68,9 +69,10 @@ export default function AdminAuditPage() {
   if (from) params.set('from', String(new Date(from).getTime()))
   if (to) params.set('to', String(new Date(to).getTime()))
 
-  const { data, isLoading, isFetching, refetch } = useQuery({
+  const { data, isLoading, isFetching, isError, refetch } = useQuery({
     queryKey: ['admin-audit', params.toString()],
     queryFn: () => api.get<Page<AuditRow>>(`/admin/audit?${params}`),
+    placeholderData: keepPreviousData,
   })
 
   const rows = data?.items ?? []
@@ -84,7 +86,7 @@ export default function AdminAuditPage() {
         actions={
           <>
             <Button variant="outline" size="sm" onClick={() => void refetch()} disabled={isFetching}>
-              <RefreshCw className={isFetching ? 'animate-spin' : ''} /> 刷新
+              <RefreshCw className={isFetching ? 'motion-safe:animate-spin' : ''} /> 刷新
             </Button>
             <Button variant="outline" size="sm" asChild>
               <a href={`/admin/audit?${params.toString()}&format=csv`}>
@@ -139,6 +141,8 @@ export default function AdminAuditPage() {
 
           {showSkeleton ? (
             <TableSkeleton rows={4} columns={6} dense />
+          ) : isError ? (
+            <LoadError subject="审计日志" retry={refetch} />
           ) : rows.length === 0 ? (
             <EmptyState icon={ScrollText} title="没有匹配的审计记录" description="调整筛选条件或时间范围后重试。" />
           ) : (

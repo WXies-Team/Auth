@@ -121,7 +121,7 @@ export default function ConsolePage() {
             <CardTitle>最近登录</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            {sessions.isLoading || (sessionsSkeleton && sessions.data) ? (
+            {sessionsSkeleton ? (
               <div className="space-y-2" aria-hidden="true">
                 <div className="flex items-center gap-2">
                   <Skeleton className="size-4 rounded-sm" />
@@ -162,7 +162,7 @@ export default function ConsolePage() {
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Link to="/web/console/passkeys" className="group">
-          <Card className="hover:border-primary/40 h-full transition-colors">
+          <Card className="hover:border-primary/40 h-full transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)]">
             <CardHeader>
               <Fingerprint className="text-muted-foreground size-5" />
               <CardTitle>{passkeyCount > 0 ? '管理 Passkey' : '添加 Passkey'}</CardTitle>
@@ -173,7 +173,7 @@ export default function ConsolePage() {
           </Card>
         </Link>
         <Link to="/web/console/security" className="group">
-          <Card className="hover:border-primary/40 h-full transition-colors">
+          <Card className="hover:border-primary/40 h-full transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)]">
             <CardHeader>
               <ShieldCheck className="text-muted-foreground size-5" />
               <CardTitle>{totpOn ? '管理两步验证' : '开启两步验证'}</CardTitle>
@@ -184,7 +184,7 @@ export default function ConsolePage() {
           </Card>
         </Link>
         <Link to="/web/console/activity" className="group">
-          <Card className="hover:border-primary/40 h-full transition-colors">
+          <Card className="hover:border-primary/40 h-full transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)]">
             <CardHeader>
               <Activity className="text-muted-foreground size-5" />
               <CardTitle>查看安全活动</CardTitle>

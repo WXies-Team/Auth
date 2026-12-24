@@ -144,8 +144,8 @@ function NavList({ items, onSelect }: { items: NavItem[]; onSelect?: (to: string
             }
             aria-current={active ? 'page' : undefined}
             className={cn(
-              'relative z-10 flex items-center gap-2 rounded-md px-2.5 py-2 text-sm font-medium transition-colors max-[900px]:py-3',
-              '[&_svg]:transition-transform [&_svg]:duration-150 [&:active_svg]:scale-90',
+              'relative z-10 flex items-center gap-2 rounded-md px-2.5 py-2 text-sm font-medium transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] max-[900px]:py-3',
+              '[&_svg]:transition-transform [&_svg]:duration-[var(--motion-fast)] [&_svg]:ease-[var(--ease-standard)] [&:active_svg]:scale-90',
               active ? 'text-foreground' : 'text-muted-foreground hover:bg-sidebar-accent hover:text-foreground',
             )}
           >
@@ -208,7 +208,7 @@ function SidebarBody({ onSelect }: { onSelect?: (to: string) => void }) {
                   }
                 : undefined
             }
-            className="text-muted-foreground hover:bg-sidebar-accent hover:text-foreground flex items-center gap-2 rounded-md px-2.5 py-2 text-sm font-medium max-[900px]:py-3"
+            className="text-muted-foreground hover:bg-sidebar-accent hover:text-foreground flex items-center gap-2 rounded-md px-2.5 py-2 text-sm font-medium transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] max-[900px]:py-3"
           >
             <LayoutDashboard className="size-4" /> {t('nav.backConsole')}
           </Link>
@@ -224,7 +224,7 @@ function SidebarBody({ onSelect }: { onSelect?: (to: string) => void }) {
                     }
                   : undefined
               }
-              className="text-muted-foreground hover:bg-sidebar-accent hover:text-foreground flex items-center gap-2 rounded-md px-2.5 py-2 text-sm font-medium max-[900px]:py-3"
+              className="text-muted-foreground hover:bg-sidebar-accent hover:text-foreground flex items-center gap-2 rounded-md px-2.5 py-2 text-sm font-medium transition-colors duration-[var(--motion-fast)] ease-[var(--ease-standard)] max-[900px]:py-3"
             >
               <ShieldCheck className="size-4" /> {t('nav.adminConsole')}
               {!session?.totpEnabled && (session?.passkeyCount ?? 0) === 0 && (
@@ -421,7 +421,7 @@ function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg p-0" aria-describedby={undefined} showClose={false}>
+      <DialogContent className="command-palette max-w-lg p-0" aria-describedby={undefined} showClose={false}>
         <DialogTitle className="sr-only">{t('shell.paletteTitle')}</DialogTitle>
         <div className="flex items-center gap-2 border-b px-3">
           <Search className="text-muted-foreground size-4" />
@@ -534,7 +534,7 @@ export function BootSplash() {
         <span className="text-lg font-semibold tracking-tight">Auth</span>
       </div>
       <span className="bg-muted relative h-0.5 w-24 overflow-hidden rounded-full">
-        <span className="bg-primary absolute inset-y-0 w-1/3 rounded-full motion-safe:animate-[boot-slide_1.2s_ease-in-out_infinite]" />
+        <span className="bg-primary absolute inset-y-0 w-1/3 rounded-full motion-safe:animate-[boot-slide_var(--motion-boot-slide)_ease-in-out_infinite]" />
       </span>
     </div>
   )

@@ -222,7 +222,7 @@ function ReauthDialog({ open, onClose }: { open: boolean; onClose: (ok: boolean)
 
         {hasPasskey && (
           <Button type="button" onClick={byPasskey} disabled={busy} className="w-full">
-            {busy ? <Loader2 className="animate-spin" /> : <Fingerprint />} 使用 Passkey 验证
+            {busy ? <Loader2 className="motion-safe:animate-spin" /> : <Fingerprint />} 使用 Passkey 验证
           </Button>
         )}
 
@@ -254,7 +254,7 @@ function ReauthDialog({ open, onClose }: { open: boolean; onClose: (ok: boolean)
                 {mode === 'code' ? '使用恢复码' : '改用两步验证码'}
               </Button>
               <Button type="submit" disabled={busy || !value.trim()}>
-                {busy && <Loader2 className="animate-spin" />} 验证
+                {busy && <Loader2 className="motion-safe:animate-spin" />} 验证
               </Button>
             </div>
           </form>
@@ -278,7 +278,7 @@ function ReauthDialog({ open, onClose }: { open: boolean; onClose: (ok: boolean)
                 取消
               </Button>
               <Button type="submit" disabled={busy || !password}>
-                {busy && <Loader2 className="animate-spin" />} 验证
+                {busy && <Loader2 className="motion-safe:animate-spin" />} 验证
               </Button>
             </DialogFooter>
           </form>
