@@ -95,15 +95,15 @@ export default function SessionsPage() {
                     <MonitorSmartphone className="size-4" />
                   </div>
                   <div className="min-w-0 flex-1 space-y-1">
-                    <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
+                    <p className="flex flex-wrap items-center gap-2 text-sm font-medium [overflow-wrap:anywhere]">
                       {row.device || '未知设备'}
                       {row.current && <Badge variant="secondary">本机</Badge>}
                     </p>
-                    <p className="text-muted-foreground text-xs">
+                    <p className="text-muted-foreground text-xs [overflow-wrap:anywhere]">
                       {appLabel(row.app)} · {relativeTime(row.lastSeenAt)}
                       {row.ipRegion ? ` · ${row.ipRegion}` : ''} · {row.ip}
                     </p>
-                    <p className="text-muted-foreground text-xs">
+                    <p className="text-muted-foreground text-xs [overflow-wrap:anywhere]">
                       首次登录 {dateTime(row.createdAt)}
                       {row.expiresAt ? ` · 最晚 ${dateTime(row.expiresAt)}` : ''}
                     </p>

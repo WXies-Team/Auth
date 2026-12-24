@@ -276,7 +276,7 @@ export default function AdminUserDetailPage() {
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge variant="secondary">项目管理员</Badge>
                       {data.scopes.length > 0 ? (
-                        <Button variant="link" size="sm" className="h-auto p-0" asChild>
+                        <Button variant="link" size="sm" className="h-auto min-h-10 p-0 sm:min-h-0" asChild>
                           <Link to="/web/admin/access">在「项目访问」页管理</Link>
                         </Button>
                       ) : (
@@ -329,7 +329,7 @@ export default function AdminUserDetailPage() {
                 {data.scopes.length === 0 ? (
                   <span className="text-muted-foreground text-sm">无项目管理员授权</span>
                 ) : (
-                  data.scopes.map((s) => <Badge key={s} variant="secondary">{s}</Badge>)
+                  data.scopes.map((s) => <Badge key={s} variant="secondary" className="max-w-full whitespace-normal [overflow-wrap:anywhere]">{s}</Badge>)
                 )}
               </div>
             </div>
@@ -338,8 +338,8 @@ export default function AdminUserDetailPage() {
                 <Label>封禁</Label>
                 {data.bans.map((b) => (
                   <div key={b.app} className="flex flex-wrap items-center gap-2 rounded-md border p-2 text-sm">
-                    <Badge variant="destructive">{b.app === '*' ? '全站' : b.app}</Badge>
-                    <span className="text-muted-foreground">
+                    <Badge variant="destructive" className="max-w-full whitespace-normal [overflow-wrap:anywhere]">{b.app === '*' ? '全站' : b.app}</Badge>
+                    <span className="min-w-0 text-muted-foreground [overflow-wrap:anywhere]">
                       {b.until ? `至 ${dateTime(b.until)}` : '永久'}
                       {b.reason ? ` · ${b.reason}` : ''}
                     </span>
@@ -406,8 +406,8 @@ export default function AdminUserDetailPage() {
                   <div key={s.id} className="flex flex-wrap items-center gap-3 px-4 py-4 sm:px-6">
                     <MonitorSmartphone className="text-muted-foreground size-4" />
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium">{s.device || '未知设备'}</p>
-                      <p className="text-muted-foreground text-xs">
+                      <p className="text-sm font-medium [overflow-wrap:anywhere]">{s.device || '未知设备'}</p>
+                      <p className="text-muted-foreground text-xs [overflow-wrap:anywhere]">
                         {s.app} · {s.ip}
                         {s.ipRegion ? ` · ${s.ipRegion}` : ''} · {relativeTime(s.lastSeenAt)}
                       </p>
@@ -444,8 +444,8 @@ export default function AdminUserDetailPage() {
                   <div key={p.id} className="flex items-center gap-3 px-4 py-4 sm:px-6">
                     <Fingerprint className="text-muted-foreground size-4" />
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium">{p.name}</p>
-                      <p className="text-muted-foreground text-xs">
+                      <p className="text-sm font-medium [overflow-wrap:anywhere]">{p.name}</p>
+                      <p className="text-muted-foreground text-xs [overflow-wrap:anywhere]">
                         添加于 {dateTime(p.createdAt)} · 最近使用 {relativeTime(p.lastUsedAt)}
                       </p>
                     </div>
@@ -479,11 +479,11 @@ export default function AdminUserDetailPage() {
                   <div key={row.id} className="flex flex-wrap items-start gap-3 px-4 py-4 sm:px-6">
                     <ShieldCheck className="text-muted-foreground mt-1 size-4" />
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm">
+                      <p className="text-sm [overflow-wrap:anywhere]">
                         {actionLabel(row.action)}
                         {row.result !== 'ok' && <Badge variant="destructive" className="ml-2">失败</Badge>}
                       </p>
-                      <p className="text-muted-foreground text-xs">
+                      <p className="text-muted-foreground text-xs [overflow-wrap:anywhere]">
                         {dateTime(row.ts)} · {row.ip}
                       </p>
                     </div>
@@ -600,7 +600,7 @@ export default function AdminUserDetailPage() {
             <DialogDescription>只显示这一次，关闭后无法再次查看。</DialogDescription>
           </DialogHeader>
           <div className="flex items-center gap-2">
-            <code className="bg-muted flex-1 rounded-md px-3 py-2 font-mono text-sm">{tempPassword}</code>
+            <code className="bg-muted min-w-0 flex-1 rounded-md px-3 py-2 font-mono text-sm [overflow-wrap:anywhere]">{tempPassword}</code>
             <CopyButton value={tempPassword} />
           </div>
           <DialogFooter>

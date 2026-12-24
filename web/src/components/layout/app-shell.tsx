@@ -343,7 +343,7 @@ function Topbar({ onSearch }: { onSearch: () => void }) {
   const inAdmin = location.pathname.startsWith('/web/admin')
   const title = inAdmin ? t('nav.adminSection') : t('nav.consoleSection')
   return (
-    <header className="bar-glass sticky top-0 z-30 flex h-14 items-center gap-3 border-b px-4">
+    <header className="bar-glass sticky top-0 z-30 flex min-h-14 items-center gap-3 border-b px-4 pt-[env(safe-area-inset-top)]">
       <Sheet open={navOpen} onOpenChange={setNavOpen}>
         <SheetTrigger asChild>
           <Button variant="ghost" size="icon" className="min-[900px]:hidden" aria-label="打开导航">
@@ -383,8 +383,8 @@ function ImpersonationBanner() {
     }
   }
   return (
-    <div className="page-enter bg-warning text-warning-foreground sticky top-0 z-40 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 px-3 py-2 text-center text-xs font-medium">
-      <span>
+    <div className="page-enter bg-warning text-warning-foreground sticky top-0 z-40 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 text-center text-xs font-medium">
+      <span className="min-w-0 [overflow-wrap:anywhere]">
         模拟查看中：{session.email} · 由 {session.impersonatorEmail || '平台管理员'} 发起 · 只读，15 分钟后自动结束
       </span>
       <button
@@ -461,7 +461,7 @@ function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (
                 aria-selected={index === active}
                 key={item.to}
                 type="button"
-                className="hover:bg-accent aria-selected:bg-accent flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm"
+                className="hover:bg-accent aria-selected:bg-accent flex min-h-10 w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm sm:min-h-0"
                 onClick={() => {
                   onOpenChange(false)
                   navigate(item.to)
@@ -508,7 +508,7 @@ export function AppShell() {
       <div className="min-[900px]:pl-60">
         <Topbar onSearch={() => setPalette(true)} />
         <AdminMfaNotice />
-        <main id="main" ref={mainRef} tabIndex={-1} className="relative mx-auto w-full max-w-7xl p-4 outline-none sm:p-6">
+        <main id="main" ref={mainRef} tabIndex={-1} className="relative mx-auto w-full max-w-7xl p-4 pb-[max(1rem,env(safe-area-inset-bottom))] outline-none sm:p-6 sm:pb-[max(1.5rem,env(safe-area-inset-bottom))]">
           {/* 只让新页面入场，不做新旧交叉淡入：两页内容同时半透明会叠字。 */}
           <div key={pathname} className="page-enter">
             <Outlet />

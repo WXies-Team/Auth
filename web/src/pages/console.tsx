@@ -132,16 +132,16 @@ export default function ConsolePage() {
               <LoadError subject="最近登录" retry={sessions.refetch} />
             ) : recent ? (
               <>
-                <div className="flex items-center gap-2">
-                  <MonitorSmartphone className="text-muted-foreground size-4" />
-                  <p className="text-sm font-medium">{recent.device || '未知设备'}</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <MonitorSmartphone className="text-muted-foreground size-4 shrink-0" />
+                  <p className="min-w-0 text-sm font-medium [overflow-wrap:anywhere]">{recent.device || '未知设备'}</p>
                   {recent.current && <Badge variant="secondary">本机</Badge>}
                 </div>
-                <p className="text-muted-foreground text-xs">
+                <p className="text-muted-foreground text-xs [overflow-wrap:anywhere]">
                   {relativeTime(recent.lastSeenAt)} · {recent.ip}
                   {recent.ipRegion ? ` · ${recent.ipRegion}` : ''}
                 </p>
-                <p className="text-muted-foreground text-xs">
+                <p className="text-muted-foreground text-xs [overflow-wrap:anywhere]">
                   {appLabel(recent.app)} · 首次登录 {dateTime(recent.createdAt)}
                 </p>
               </>

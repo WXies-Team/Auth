@@ -479,6 +479,11 @@
     padding: 0;
     padding-bottom: env(safe-area-inset-bottom);
   }
+  /* 带关闭按钮的弹窗由内层负责滚动与内边距，关闭按钮不随内容滚出视口。 */
+  .dialog-motion.dialog-scroll {
+    padding: 0;
+    padding-bottom: 0;
+  }
   .dialog-motion[data-state="open"] {
     animation: sheet-in-bottom var(--motion-sheet-enter) var(--ease-enter) both;
   }

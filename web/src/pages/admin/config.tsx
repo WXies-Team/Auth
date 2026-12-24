@@ -514,7 +514,7 @@ export default function AdminConfigPage() {
                 允许范围：{editMeta.min ?? '—'} ~ {editMeta.max ?? '—'}
               </p>
             )}
-            <p className="text-muted-foreground font-mono text-xs">{edit?.key}</p>
+            <p className="text-muted-foreground font-mono text-xs [overflow-wrap:anywhere]">{edit?.key}</p>
           </div>
           <DialogFooter className="sm:justify-between">
             {edit?.configured ? (

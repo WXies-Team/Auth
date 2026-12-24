@@ -30,5 +30,5 @@ export function AlertTitle({ className, ...props }: React.ComponentProps<'div'>)
 }
 
 export function AlertDescription({ className, ...props }: React.ComponentProps<'div'>) {
-  return <div className={cn('text-muted-foreground col-start-2 grid justify-items-start gap-1 text-sm', className)} {...props} />
+  return <div className={cn('text-muted-foreground col-start-2 grid min-w-0 justify-items-start gap-1 text-sm [overflow-wrap:anywhere]', className)} {...props} />
 }
