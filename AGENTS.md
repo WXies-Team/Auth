@@ -11,7 +11,7 @@ Rust 1.100.1 + MySQL 统一账号服务（`auth.horatio.cn`）：注册登录、
 
 ## 硬约束
 
-- 发版/部署：`deploy-server.yml` 的 main push 与手动运行只测试打包、不上线；上线/回滚须人工联合审批并三仓整批切换。包去掉 `server/` 首层，以安装目录为 cwd，程序 `bin/server`；`MYSQL_DSN` 用 `mysql://` URL；保留 `127.0.0.1:8868`；`bash ci/check-ready.sh` 只接受 `/readyz` 200/204。
+- 发版/部署：`deploy-server.yml` 的 main push 与手动运行只测试打包、不上线；生产服务器端部署失败时自动回滚上一版。包去掉 `server/` 首层，以安装目录为 cwd，程序 `bin/server`；`MYSQL_DSN` 用 `mysql://` URL；保留 `127.0.0.1:8868`；`bash ci/check-ready.sh` 只接受 `/readyz` 200/204。
 - 登录/注册/发码接口的 `app` 字段就是 JWT `aud`，白名单为 CalorieDiary / ExpenseDiary；新增应用同时改这里与下游服务。
 - 删号逐个调用日记应用钩子并保留 7 天宽限；任一钩子失败返回 503 并中止。
 - `JWT_SECRET` 与 `TOTP_ENC_KEY` 各 ≥32 字节，否则拒绝启动；`TOTP_ENC_KEY` 丢失会让所有 TOTP 失效，只剩恢复码。
