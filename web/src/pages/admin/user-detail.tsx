@@ -557,7 +557,7 @@ export default function AdminUserDetailPage() {
           <DialogHeader>
             <DialogTitle>在只读模式下查看该用户？</DialogTitle>
             <DialogDescription>
-              打开 15 分钟只读会话，不覆盖当前登录；起止都会写入审计。
+              打开 15 分钟只读会话，写操作禁用且不覆盖当前登录；起止都会写入审计。
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">

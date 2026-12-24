@@ -143,7 +143,7 @@ export default function AdminAccessPage() {
                   </Button>
                 </div>
                 {p.members.length === 0 ? (
-                  <p className="text-muted-foreground text-sm">还没有成员</p>
+                  <p className="text-muted-foreground text-sm">还没有成员；切换为仅限受邀前先添加。</p>
                 ) : (
                   <ul className="divide-y rounded-md border">
                     {p.members.slice(0, 6).map((m) => (
@@ -343,7 +343,7 @@ function MemberDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>添加成员到 {project.name}</DialogTitle>
+          <DialogTitle>添加成员到{project.name}</DialogTitle>
           <DialogDescription>未注册账号需先邀请。</DialogDescription>
         </DialogHeader>
         <div className="relative">
@@ -436,7 +436,7 @@ function AdminDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>授予 {project.name} 项目管理员</DialogTitle>
+          <DialogTitle>授予{project.name}项目管理员</DialogTitle>
           <DialogDescription>项目管理员只能管理该项目，不能查看全站目录或配置。</DialogDescription>
         </DialogHeader>
         <div className="relative">
@@ -525,7 +525,7 @@ function PolicyDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{project.name} 访问策略</DialogTitle>
+          <DialogTitle>{project.name}访问策略</DialogTitle>
           <DialogDescription>
             只影响该项目的登录与会话；0 天表示使用默认 90 天。
           </DialogDescription>
