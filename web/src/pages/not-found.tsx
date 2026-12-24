@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { FileQuestion } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { AuthLayout } from '@/components/layout/app-shell'
+import { AuthLayout } from '@/components/layout/auth-layout'
 import { useI18n } from '@/lib/i18n'
 
 export default function NotFoundPage() {
