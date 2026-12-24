@@ -259,7 +259,7 @@ const CONFIG_SKELETON_SECTIONS: {
     descW: 'w-60',
     cards: [
       { titleW: 'w-20', desc: true, rows: ['field', 'field', 'field', 'field'] },
-      { titleW: 'w-20', desc: true, descLines: 2, rows: ['field', 'field'] },
+      { titleW: 'w-20', desc: true, descLines: 2, rows: ['field', 'field', 'field'] },
       { titleW: 'w-12', desc: true, rows: ['field'] },
     ],
   },
