@@ -139,20 +139,27 @@ pub(crate) async fn on_login(app: &App, uid: i64) -> Result<bool> {
 }
 
 async fn hooks(app: &App, _uid: i64) -> Result<Vec<url::Url>> {
-    let unavailable = || Error::unavailable("日记服务未确认删除，已中止注销");
+    let unavailable = || Error::unavailable("注销清理服务未确认删除，已中止注销");
     let mut urls = Vec::new();
-    for key in ["hook_calorie_diary", "hook_expense_diary"] {
+    for (key, allow_public) in [
+        ("hook_calorie_diary", false),
+        ("hook_expense_diary", false),
+        ("hook_shortener", true),
+    ] {
         let raw: String = sqlx::query_scalar("SELECT value FROM app_config WHERE `key`=?")
             .bind(key)
             .fetch_optional(&app.pool)
             .await?
             .ok_or_else(unavailable)?;
         let uri = url::Url::parse(&raw).map_err(|_| unavailable())?;
-        if uri.scheme() != "http"
-            || uri.host_str() != Some("127.0.0.1")
-            || uri.path() != "/internal/delete-user"
-            || urls.contains(&uri)
-        {
+        let loopback = uri.scheme() == "http"
+            && uri.host_str() == Some("127.0.0.1")
+            && uri.path() == "/internal/delete-user";
+        let public = allow_public
+            && uri.scheme() == "https"
+            && uri.host_str() == Some("tio.fyi")
+            && uri.path() == "/internal/delete-user";
+        if (!loopback && !public) || urls.contains(&uri) {
             return Err(unavailable());
         }
         urls.push(uri);
@@ -161,7 +168,7 @@ async fn hooks(app: &App, _uid: i64) -> Result<Vec<url::Url>> {
 }
 
 async fn finish_delete(app: &App, uid: i64, _email: &str) -> Result<()> {
-    let unavailable = || Error::unavailable("日记服务未确认删除，已中止注销");
+    let unavailable = || Error::unavailable("注销清理服务未确认删除，已中止注销");
     let urls = hooks(app, uid).await?;
     for url in urls {
         let res = app

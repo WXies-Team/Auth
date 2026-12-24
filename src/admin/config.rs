@@ -14,6 +14,7 @@ const KEYS: &[&str] = &[
     "push_admin_token",
     "hook_calorie_diary",
     "hook_expense_diary",
+    "hook_shortener",
     "ai_rate_per_minute",
     "ai_concurrency",
     "ai_concurrency_global",
@@ -67,6 +68,19 @@ fn validate(key: &str, value: &str) -> Result<()> {
                 url.scheme() == "http"
                     && url.host_str() == Some("127.0.0.1")
                     && url.path() == "/internal/delete-user"
+            }) =>
+        {
+            return Err(invalid());
+        }
+        "hook_shortener"
+            if !url::Url::parse(value).is_ok_and(|url| {
+                let loopback = url.scheme() == "http"
+                    && url.host_str() == Some("127.0.0.1")
+                    && url.path() == "/internal/delete-user";
+                let public = url.scheme() == "https"
+                    && url.host_str() == Some("tio.fyi")
+                    && url.path() == "/internal/delete-user";
+                loopback || public
             }) =>
         {
             return Err(invalid());

@@ -40,12 +40,13 @@ cargo +1.100.1 test --locked -- --include-ignored
 
 `127.0.0.1:8869` 只供同机服务使用。禁止向外代理 `/internal/*`。除只读头像 `GET /internal/avatar/{uid}` 外，所有内部请求必须携带 `X-Internal-Token`。两个日记服务分别向 `POST /internal/verify` 提交 `{token,app}`，成功返回 `{uid,email,app}`。内部配置、AI 额度、联网搜索和账号并入也只走该监听。
 
-`app_config` 保存 SMTP、注册开关、风险策略、推送管理令牌、模型及搜索配置。SMTP 使用 `mail_smtp_host`、`mail_smtp_port`、`mail_smtp_user`、`mail_smtp_pass`。注册默认关闭。注销地址必须分别配置：
+`app_config` 保存 SMTP、注册开关、风险策略、推送管理令牌、模型及搜索配置。SMTP 使用 `mail_smtp_host`、`mail_smtp_port`、`mail_smtp_user`、`mail_smtp_pass`。注册默认关闭。注销地址必须分别配置；短链服务需在 FPM pool 注入同一 `INTERNAL_HOOK_TOKEN`：
 
 | 键 | 地址 |
 | --- | --- |
 | `hook_calorie_diary` | `http://127.0.0.1:8866/internal/delete-user` |
 | `hook_expense_diary` | `http://127.0.0.1:8867/internal/delete-user` |
+| `hook_shortener` | `https://tio.fyi/internal/delete-user`（同机测试可用 `http://127.0.0.1:<port>/internal/delete-user`） |
 
 ## 登录与会话
 
@@ -62,7 +63,7 @@ Android 客户端为 `ExpenseDiary-android`、`CalorieDiary-android`，回调路
 
 管理后台 `/web/admin/overview` 要求管理员角色、已验证的 MFA 和近期强认证。根管理员由 UID `5939716` 确定，仅根管理员可调整平台管理员。项目管理员按 `admin_scopes` 授权，回收最后一项权限后恢复普通用户。模拟登录为独立只读会话，最长 15 分钟。
 
-注销申请立即撤销会话，保留 7 天宽限。到期后按热量日记、开支日记的顺序调用清理钩子。缺少配置或任一调用失败时停止本次清理，保留账号以便重试。远端删除不随 Auth 事务回滚，两个钩子必须可重复调用。
+注销申请立即撤销会话，保留 7 天宽限。到期后按热量日记、开支日记、短链服务的顺序调用清理钩子。缺少配置或任一调用失败时停止本次清理，保留账号以便重试。远端删除不随 Auth 事务回滚，三个钩子必须可重复调用。
 
 ## 联合切换与恢复
 
