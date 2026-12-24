@@ -85,7 +85,7 @@ export default function ActivityPage() {
                     </p>
                     {(row.userAgent || Object.keys(row.detail ?? {}).some((k) => k !== 'app')) && (
                       <details className="mt-2 text-xs [overflow-wrap:anywhere]">
-                        <summary className="cursor-pointer">活动详情</summary>
+                        <summary className="cursor-pointer py-1">活动详情</summary>
                         {row.userAgent && <p className="mt-1">客户端：{row.userAgent}</p>}
                         {Object.entries(row.detail ?? {}).filter(([k]) => k !== 'app').map(([key, value]) => (
                           <p key={key} className="mt-1">{key}：{String(value)}</p>

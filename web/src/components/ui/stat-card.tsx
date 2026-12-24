@@ -19,13 +19,13 @@ export function StatCard({
   return (
     <Card className={cn(className)}>
       <div className="flex items-start justify-between gap-3 px-4 py-4 sm:px-6">
-        <div className="space-y-1">
-          <p className="text-muted-foreground text-xs">{label}</p>
-          <p className="text-2xl font-semibold tracking-tight tabular-nums">{value}</p>
-          {hint && <p className="text-muted-foreground text-xs">{hint}</p>}
+        <div className="min-w-0 flex-1 space-y-1">
+          <p className="text-muted-foreground text-xs [overflow-wrap:anywhere]">{label}</p>
+          <p className="text-2xl font-semibold tracking-tight tabular-nums [overflow-wrap:anywhere]">{value}</p>
+          {hint && <p className="text-muted-foreground text-xs [overflow-wrap:anywhere]">{hint}</p>}
         </div>
         {Icon && (
-          <div className="bg-muted text-muted-foreground flex size-8 items-center justify-center rounded-md">
+          <div className="bg-muted text-muted-foreground hidden size-8 shrink-0 items-center justify-center rounded-md sm:flex">
             <Icon className="size-4" />
           </div>
         )}

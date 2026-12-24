@@ -13,7 +13,7 @@ import { StatCard } from '@/components/ui/stat-card'
 function Status({ ok, label }: { ok: boolean; label: string }) {
   return (
     <div className="flex items-center justify-between gap-3 py-2">
-      <span className="text-sm">{label}</span>
+      <span className="min-w-0 text-sm [overflow-wrap:anywhere]">{label}</span>
       {ok ? (
         <Badge variant="success"><CircleCheck className="size-3" /> 正常</Badge>
       ) : (
@@ -100,7 +100,7 @@ export default function AdminSystemPage() {
                 {data.mailLastError && (
                   <p className="text-destructive break-all text-xs">最近发信错误：{data.mailLastError}</p>
                 )}
-                <p className="text-muted-foreground text-xs">
+                <p className="text-muted-foreground text-xs [overflow-wrap:anywhere]">
                   {data.runtime} · 数据库 {data.counts.tables} 张表 / {data.counts.indexes} 个索引 · schema {data.schemaVersion}
                 </p>
               </CardContent>

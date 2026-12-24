@@ -399,12 +399,12 @@ export default function AdminUsersPage() {
                         </Link>
                         <Link
                           to={`/web/admin/users/${u.uid}`}
-                          className="text-muted-foreground shrink-0 text-xs underline-offset-4 hover:underline"
+                          className="text-muted-foreground relative shrink-0 text-xs underline-offset-4 after:absolute after:-inset-3 after:content-[''] hover:underline"
                         >
                           详情
                         </Link>
                       </div>
-                      <p className="text-muted-foreground mt-1 text-xs">
+                      <p className="text-muted-foreground mt-1 text-xs [overflow-wrap:anywhere]">
                         uid {u.uid}
                         {u.nickname ? ` · ${u.nickname}` : ''} · 注册 {dateOnly(u.createdAt)}
                       </p>
@@ -539,7 +539,7 @@ export default function AdminUsersPage() {
                             {inviteState(inv.state)}
                           </Badge>
                         </div>
-                        <p className="text-muted-foreground mt-1 text-xs">
+                        <p className="text-muted-foreground mt-1 text-xs [overflow-wrap:anywhere]">
                           {inv.app || '账号级'} · 过期 {dateOnly(inv.expiresAt)}
                         </p>
                         {inv.state === 'pending' && (

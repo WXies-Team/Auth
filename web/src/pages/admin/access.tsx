@@ -116,10 +116,10 @@ export default function AdminAccessPage() {
             <Card key={p.app}>
               <CardHeader>
                 <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <CardTitle className="flex items-center gap-2">
+                  <div className="min-w-0 flex-1">
+                    <CardTitle className="flex flex-wrap items-center gap-2">
                       {p.name}
-                      <Badge variant="secondary">{p.app}</Badge>
+                      <Badge variant="secondary" className="max-w-full whitespace-normal [overflow-wrap:anywhere]">{p.app}</Badge>
                     </CardTitle>
                     <CardDescription>
                       {p.restricted ? '仅限受邀：只有成员和管理员能登录' : '开放登录：所有账号都能登录'}
@@ -181,12 +181,12 @@ export default function AdminAccessPage() {
                   ) : (
                     <div className="flex flex-wrap gap-2">
                       {p.admins.map((a) => (
-                        <span key={a.uid} className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs">
-                          {a.email}
+                        <span key={a.uid} className="inline-flex max-w-full items-center gap-1 rounded-md border px-2 py-1 text-xs">
+                          <span className="min-w-0 [overflow-wrap:anywhere]">{a.email}</span>
                           {session?.role === 'super' && (
                             <button
                               type="button"
-                              className="text-muted-foreground hover:text-destructive"
+                              className="text-muted-foreground hover:bg-muted hover:text-destructive inline-flex size-8 shrink-0 items-center justify-center rounded-md"
                               aria-label={`回收 ${a.email} 的项目管理员`}
                               onClick={() => setRevokingAdmin({ app: p.app, member: a })}
                             >
@@ -205,7 +205,7 @@ export default function AdminAccessPage() {
                     <p className="flex items-center gap-2 text-sm font-medium">
                       <ShieldCheck className="size-4" /> 访问策略
                     </p>
-                    <p className="text-muted-foreground text-xs">
+                    <p className="text-muted-foreground text-xs [overflow-wrap:anywhere]">
                       {p.mfaRequired ? '要求两步验证' : '不强制两步验证'} · {p.sessionDays ? `会话 ${p.sessionDays} 天` : '会话默认 90 天'}
                       {p.legacyUpgrade ? ' · 旧客户端强制升级' : ''}
                       {p.allowedDomains.length ? ` · 域名 ${p.allowedDomains.join('、')}` : ''}

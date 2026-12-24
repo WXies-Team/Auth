@@ -45,8 +45,8 @@ export default function AdminOverviewPage() {
               list?.length ? list.map((p) => (
                 <Link key={p.app} to={`/web/admin/access?app=${encodeURIComponent(p.app)}`}
                   className="hover:bg-muted flex flex-wrap items-center justify-between gap-2 rounded-md border p-3 text-sm">
-                  <span>{p.name || appLabel(p.app)}</span>
-                  <span className="text-muted-foreground text-xs">{p.restricted ? '仅限受邀' : '开放登录'} · {p.members.length} 名成员</span>
+                  <span className="min-w-0 [overflow-wrap:anywhere]">{p.name || appLabel(p.app)}</span>
+                  <span className="text-muted-foreground text-xs [overflow-wrap:anywhere]">{p.restricted ? '仅限受邀' : '开放登录'} · {p.members.length} 名成员</span>
                 </Link>
               )) : <p className="text-sm">暂无可管理项目</p>}
             <Button variant="outline" asChild><Link to="/web/admin/access">管理项目</Link></Button>
