@@ -134,7 +134,7 @@ export default function PasskeysPage() {
                         <Badge variant="outline" title="随 iCloud 或 Google 账户同步，换设备可直接使用">可同步</Badge>
                       ) : null}
                     </p>
-                    <p className="text-muted-foreground text-xs">
+                    <p className="text-muted-foreground text-xs [overflow-wrap:anywhere]">
                       添加于 {dateTime(row.createdAt)} · 最近使用 {relativeTime(row.lastUsedAt)}
                     </p>
                   </div>

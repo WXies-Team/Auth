@@ -192,7 +192,7 @@ export default function AdminSessionsPage() {
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <p className="text-sm font-medium [overflow-wrap:anywhere]">{s.nickname || s.email}</p>
-                        <p className="text-muted-foreground text-xs">uid {s.uid} · {appLabel(s.app)}</p>
+                        <p className="text-muted-foreground text-xs [overflow-wrap:anywhere]">uid {s.uid} · {appLabel(s.app)}</p>
                       </div>
                       <Button
                         variant="ghost"

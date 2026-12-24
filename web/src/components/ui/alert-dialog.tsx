@@ -31,14 +31,14 @@ export function AlertDialogFooter({ className, ...props }: React.ComponentProps<
 }
 
 export function AlertDialogTitle({ className, ...props }: React.ComponentProps<typeof AlertDialogPrimitive.Title>) {
-  return <AlertDialogPrimitive.Title className={cn('text-lg font-semibold', className)} {...props} />
+  return <AlertDialogPrimitive.Title className={cn('text-lg font-semibold [overflow-wrap:anywhere]', className)} {...props} />
 }
 
 export function AlertDialogDescription({
   className,
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Description>) {
-  return <AlertDialogPrimitive.Description className={cn('text-muted-foreground text-sm', className)} {...props} />
+  return <AlertDialogPrimitive.Description className={cn('text-muted-foreground text-sm [overflow-wrap:anywhere]', className)} {...props} />
 }
 
 export function AlertDialogAction({ className, ...props }: React.ComponentProps<typeof AlertDialogPrimitive.Action>) {

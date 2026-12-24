@@ -181,7 +181,7 @@ export default function AdminAuditPage() {
                             {r.detail && Object.keys(r.detail).length > 0 && (
                               <div className="flex flex-wrap gap-2">
                                 {Object.entries(r.detail).map(([k, v]) => (
-                                  <Badge key={k} variant="outline">{k}: {v}</Badge>
+                                  <Badge key={k} variant="outline" className="max-w-full whitespace-normal [overflow-wrap:anywhere]">{k}: {v}</Badge>
                                 ))}
                               </div>
                             )}
@@ -224,7 +224,7 @@ export default function AdminAuditPage() {
                         {r.detail && Object.keys(r.detail).length > 0 && (
                           <div className="flex flex-wrap gap-2">
                             {Object.entries(r.detail).map(([k, v]) => (
-                              <Badge key={k} variant="outline">{k}: {v}</Badge>
+                              <Badge key={k} variant="outline" className="max-w-full whitespace-normal [overflow-wrap:anywhere]">{k}: {v}</Badge>
                             ))}
                           </div>
                         )}

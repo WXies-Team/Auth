@@ -74,16 +74,18 @@ export default function ConnectionsPage() {
                     <p className="text-muted-foreground text-xs">
                       授权于 {dateTime(row.createdAt)} · 最近使用 {relativeTime(row.lastUsedAt)}
                     </p>
-                    <p className="text-muted-foreground mt-1 flex items-center gap-1 text-xs">
-                      <ShieldCheck className="size-3" />
-                      权限：{row.scopes?.length ? row.scopes.map((s) => ({
-                        uid: '账号标识',
-                        openid: '账号标识',
-                        avatar: '查看头像',
-                        nickname: '查看昵称',
-                        'profile.write': '编辑昵称和头像',
-                        offline_access: '未使用应用时保持登录并访问已授权资料',
-                      } as Record<string, string>)[s] ?? s).filter((v, i, a) => a.indexOf(v) === i).join('、') : '账号标识'}
+                    <p className="text-muted-foreground mt-1 flex items-start gap-1 text-xs">
+                      <ShieldCheck className="mt-0.5 size-3 shrink-0" />
+                      <span className="min-w-0 [overflow-wrap:anywhere]">
+                        权限：{row.scopes?.length ? row.scopes.map((s) => ({
+                          uid: '账号标识',
+                          openid: '账号标识',
+                          avatar: '查看头像',
+                          nickname: '查看昵称',
+                          'profile.write': '编辑昵称和头像',
+                          offline_access: '未使用应用时保持登录并访问已授权资料',
+                        } as Record<string, string>)[s] ?? s).filter((v, i, a) => a.indexOf(v) === i).join('、') : '账号标识'}
+                      </span>
                     </p>
                   </div>
                   <Button variant="outline" size="sm" className="text-destructive" onClick={() => setTarget(row)}>

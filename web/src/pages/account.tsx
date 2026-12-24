@@ -180,7 +180,7 @@ export default function AccountPage() {
                           aria-pressed={color === i}
                           onClick={() => setDraft({ ...draft, avatarColor: i })}
                           className={cn(
-                            'size-8 rounded-full ring-2 ring-offset-2 ring-offset-background transition-[box-shadow] duration-[var(--motion-fast)] ease-[var(--ease-standard)]',
+                            'relative size-8 rounded-full ring-2 ring-offset-2 ring-offset-background transition-[box-shadow] duration-[var(--motion-fast)] ease-[var(--ease-standard)] after:absolute after:-inset-1 after:content-[""]',
                             color === i ? 'ring-foreground' : 'ring-transparent',
                           )}
                           style={{ background: hex }}

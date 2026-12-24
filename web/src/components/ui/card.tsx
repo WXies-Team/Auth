@@ -12,11 +12,11 @@ export function CardHeader({ className, ...props }: React.ComponentProps<'div'>)
 
 export function CardTitle({ className, asChild, ...props }: React.ComponentProps<'div'> & { asChild?: boolean }) {
   const Comp = asChild ? Slot : 'div'
-  return <Comp className={cn('text-base font-semibold leading-none', className)} {...props} />
+  return <Comp className={cn('text-base font-semibold leading-none [overflow-wrap:anywhere]', className)} {...props} />
 }
 
 export function CardDescription({ className, ...props }: React.ComponentProps<'div'>) {
-  return <div className={cn('text-muted-foreground text-sm', className)} {...props} />
+  return <div className={cn('text-muted-foreground text-sm [overflow-wrap:anywhere]', className)} {...props} />
 }
 
 export function CardContent({ className, ...props }: React.ComponentProps<'div'>) {
