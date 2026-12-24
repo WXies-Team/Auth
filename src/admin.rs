@@ -28,8 +28,8 @@ const PROJECTS: [(&str, &str); 4] = [
     ("Shortener", "屑涵短链"),
 ];
 const DAY: i64 = 86_400_000;
-const UNKNOWN: &str = "该用户不存在，请刷新用户列表后重试";
-const DENIED: &str = "没有该项目的管理权限，请联系平台管理员开通";
+const UNKNOWN: &str = "该用户不存在";
+const DENIED: &str = "没有该项目的管理权限，请联系平台管理员";
 static START: OnceLock<i64> = OnceLock::new();
 type Output = Result<Json<Value>>;
 
@@ -135,7 +135,7 @@ impl FromRequestParts<App> for Admin {
             );
         }
         if !user.mfa {
-            return Err((StatusCode::FORBIDDEN,Json(json!({"message":"管理后台要求先绑定两步验证或 Passkey，请到「两步验证」页绑定后再试","reason":"mfa_required"}))).into_response());
+            return Err((StatusCode::FORBIDDEN,Json(json!({"message":"管理后台需先绑定两步验证或 Passkey","reason":"mfa_required"}))).into_response());
         }
         if !user.verified_mfa {
             return Err(Error::new(
@@ -195,7 +195,7 @@ impl Admin {
             Ok(())
         } else {
             Err(Error::forbidden(
-                "此功能仅平台管理员可用，请联系平台管理员操作",
+                "仅平台管理员可用",
             ))
         }
     }
@@ -204,7 +204,7 @@ impl Admin {
     }
     fn project(&self, app: &str) -> Result<()> {
         if !PROJECTS.iter().any(|p| p.0 == app) {
-            return Err(Error::bad("未知项目，请重新选择后重试"));
+            return Err(Error::bad("未知项目"));
         }
         if !self.can(app) {
             return Err(Error::forbidden(DENIED));
@@ -215,7 +215,7 @@ impl Admin {
     fn effective(&self, want: &str) -> Result<Vec<String>> {
         if !self.platform() && self.apps.is_empty() {
             return Err(Error::forbidden(
-                "尚未授予任何项目的管理权限，请联系平台管理员开通",
+                "尚未授予任何项目的管理权限，请联系平台管理员",
             ));
         }
         if want.is_empty() {
@@ -339,7 +339,7 @@ fn email(raw: &str) -> Result<String> {
                     .is_some_and(|(a, b)| !a.is_empty() && !b.is_empty())
         })
     {
-        return Err(Error::bad("邮箱格式不正确，例如 123@example.com"));
+        return Err(Error::bad("邮箱格式不正确"));
     }
     Ok(addr)
 }

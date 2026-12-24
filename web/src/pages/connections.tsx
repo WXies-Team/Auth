@@ -45,7 +45,7 @@ export default function ConnectionsPage() {
     <div className="space-y-6">
       <PageHeader
         title="已授权应用"
-        description="撤销后，其登录会话会在下次校验时失效。"
+        description="撤销后，登录会话会在下次校验时失效。"
       />
 
       <Card>
@@ -55,11 +55,7 @@ export default function ConnectionsPage() {
           ) : error ? (
             <LoadError subject="已授权应用" retry={refetch} />
           ) : rows.length === 0 ? (
-            <EmptyState
-              icon={AppWindow}
-              title="还没有授权过应用"
-              description="在应用中选择用 Auth 登录后，授权记录会出现在这里。"
-            />
+            <EmptyState icon={AppWindow} title="还没有授权过应用" />
           ) : (
             <ul className="divide-y">
               {rows.map((row) => (

@@ -6,7 +6,7 @@ import { Loader2, Link2Off } from 'lucide-react'
 import { api } from '@/lib/api'
 import type { SetupInfo } from '@/lib/types'
 import { AuthLayout } from '@/components/layout/auth-layout'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -54,18 +54,6 @@ export default function SetupPasswordPage() {
       <Card>
         <CardHeader>
           <CardTitle className="text-xl">设置新密码</CardTitle>
-          <CardDescription>
-            {infoSkeleton ? (
-              <span className="block space-y-2">
-                <Skeleton className="h-4 w-3/4" />
-                <Skeleton className="h-4 w-1/2" />
-              </span>
-            ) : info.data ? (
-              `为 ${info.data.email} 设置新密码。`
-            ) : (
-              '设置新密码。'
-            )}
-          </CardDescription>
         </CardHeader>
         <CardContent>
           {!token ? (

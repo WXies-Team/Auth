@@ -531,8 +531,7 @@ function AdminMfaNotice() {
       <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2 text-sm sm:px-6">
         <ShieldAlert className="size-4 shrink-0 text-warning" />
         <p className="min-w-0 flex-1">
-          当前账号为{session.role === 'super' ? '平台管理员' : '项目管理员'}，尚未绑定两步验证。
-          <span className="font-medium">管理后台暂不可用</span>，绑定后恢复。
+          管理后台暂不可用：需先绑定两步验证或 Passkey。
         </p>
         <Button size="sm" asChild>
           <Link to="/web/console/security">绑定两步验证</Link>
@@ -551,9 +550,7 @@ function AdminMFARequired() {
       <Card>
         <CardHeader>
           <CardTitle>管理后台需要两步验证</CardTitle>
-          <CardDescription>
-            管理后台涉及全站用户数据，需先绑定两步验证或 Passkey 才能访问。
-          </CardDescription>
+          <CardDescription>需先绑定两步验证或 Passkey。</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="flex flex-wrap gap-2">

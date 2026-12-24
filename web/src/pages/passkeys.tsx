@@ -173,7 +173,6 @@ export default function PasskeysPage() {
           <div className="space-y-2">
             <Label htmlFor="pk-name">名称</Label>
             <Input id="pk-name" autoFocus value={name} maxLength={64} onChange={(e) => setName(e.target.value)} />
-            <p className="text-muted-foreground text-xs">例如 MacBook 指纹、iPhone。</p>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setRenaming(null)}>

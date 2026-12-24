@@ -1,6 +1,6 @@
 # Horatio 统一账号服务
 
-`https://auth.horatio.cn` 使用 Rust 1.100.1、Axum、SQLx 和 MySQL 8。热量日记、开支日记、奇奇岛护照和屑涵短链通过系统浏览器登录。此分支用于联合切换前的验证，构建包包含 Rust 服务、网页、静态资源和迁移脚本。
+`https://auth.horatio.cn` 使用 Rust 1.100.1、Axum、SQLx 和 MySQL 8。热量日记、开支日记、奇奇岛护照和屑涵短链通过系统浏览器登录。构建包包含 Rust 服务、网页、静态资源和迁移脚本。
 
 ## 本地构建与测试
 

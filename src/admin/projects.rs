@@ -107,7 +107,7 @@ pub(super) async fn access(
         .await?;
     let Some(uid) = uid else {
         if method == Method::POST {
-            return Err(Error::missing("该用户不存在，请刷新用户列表后重试"));
+            return Err(Error::missing("该用户不存在"));
         }
         return a.ok().await;
     };

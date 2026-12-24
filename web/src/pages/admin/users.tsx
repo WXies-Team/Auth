@@ -187,7 +187,7 @@ export default function AdminUsersPage() {
               <Input
                 aria-label="按邮箱片段或 uid 搜索"
                 className="pl-9"
-                placeholder="按邮箱片段或 uid 搜索"
+                placeholder="邮箱片段或 uid"
                 value={query}
                 onChange={(e) => {
                   setQuery(e.target.value)
@@ -291,11 +291,7 @@ export default function AdminUsersPage() {
           ) : isError ? (
             <LoadError subject="用户列表" retry={refetch} />
           ) : rows.length === 0 ? (
-            <EmptyState
-              icon={Users}
-              title="暂无匹配的用户"
-              description="调整关键词，或邀请用户。"
-            />
+            <EmptyState icon={Users} title="暂无匹配的用户" />
           ) : (
             <>
               <div className="hidden lg:block">
@@ -583,7 +579,7 @@ export default function AdminUsersPage() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>邀请用户</DialogTitle>
-            <DialogDescription>发送 24 小时内有效的邀请邮件，设置密码后即可登录。</DialogDescription>
+            <DialogDescription>发送 24 小时内有效的邀请链接。</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <div className="space-y-2">
@@ -600,7 +596,7 @@ export default function AdminUsersPage() {
                   </option>
                 ))}
               </Select>
-              <p className="text-muted-foreground text-xs">选择项目后，接受邀请时会加入该项目的登录名单。</p>
+              <p className="text-muted-foreground text-xs">接受邀请后会加入该项目的登录名单。</p>
             </div>
           </div>
           <DialogFooter>
@@ -640,7 +636,7 @@ export default function AdminUsersPage() {
           {bulkKind !== 'unban' && (
             <div className="space-y-2">
               <Label htmlFor="bulk-reason">原因（可选）</Label>
-              <Input id="bulk-reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="例如：异常登录" />
+              <Input id="bulk-reason" value={reason} onChange={(e) => setReason(e.target.value)}  />
             </div>
           )}
           <DialogFooter>

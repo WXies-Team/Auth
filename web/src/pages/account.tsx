@@ -204,7 +204,7 @@ export default function AccountPage() {
       <Card>
         <CardHeader>
           <CardTitle>登录邮箱</CardTitle>
-          <CardDescription>当前：{session?.email}。修改邮箱后新旧邮箱都会收到通知。</CardDescription>
+          <CardDescription>当前：{session?.email}。修改后新旧邮箱都会收到通知。</CardDescription>
         </CardHeader>
         <CardContent>
           <ChangeEmailForm />

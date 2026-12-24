@@ -83,7 +83,7 @@ export default function AdminAuditPage() {
     <div className="space-y-6">
       <PageHeader
         title="审计日志"
-        description="记录登录、授权、修改密码与管理操作，默认保留 90 天。"
+        description="默认保留 90 天。"
         actions={
           <>
             <Button variant="outline" size="sm" onClick={() => void refetch()} disabled={isFetching}>
@@ -145,7 +145,7 @@ export default function AdminAuditPage() {
           ) : isError ? (
             <LoadError subject="审计日志" retry={refetch} />
           ) : rows.length === 0 ? (
-            <EmptyState icon={ScrollText} title="没有匹配的审计记录" description="调整筛选条件或时间范围。" />
+            <EmptyState icon={ScrollText} title="没有匹配的审计记录" />
           ) : (
             <>
               <div className="hidden lg:block">

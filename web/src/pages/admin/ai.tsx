@@ -6,7 +6,7 @@ import { Area, AreaChart, ResponsiveContainer, Tooltip as ReTooltip, XAxis } fro
 import { api } from '@/lib/api'
 import type { AIUsage } from '@/lib/types'
 import { PageHeader } from '@/components/ui/page-header'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Select } from '@/components/ui/select'
 import { Badge } from '@/components/ui/badge'
@@ -102,7 +102,6 @@ export default function AdminAIPage() {
                 调用趋势
                 {delta >= 0 ? <Badge variant="warning"><TrendingUp /> 上升</Badge> : <Badge variant="success"><TrendingDown /> 下降</Badge>}
               </CardTitle>
-              <CardDescription>按天合计，无调用的日期补 0。</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="h-56 w-full">
@@ -129,18 +128,12 @@ export default function AdminAIPage() {
           <Card>
             <CardHeader>
               <CardTitle>用户明细</CardTitle>
-              <CardDescription>按区间调用量倒序。</CardDescription>
             </CardHeader>
             <CardContent className="p-0">
               {(data?.users ?? []).length === 0 ? (
                 <EmptyState
                   icon={Activity}
                   title="所选区间内还没有调用"
-                  description={
-                    days === '90'
-                      ? '应用接入 AI 后，调用会按用户显示在这里。'
-                      : '把时间范围放宽，或确认应用已接入 AI。'
-                  }
                   action={
                     days !== '90' ? (
                       <Button variant="outline" size="sm" onClick={() => setDays('90')}>
@@ -250,7 +243,7 @@ function QuotaDialog({ open, onOpenChange, onDone }: { open: boolean; onOpenChan
       <DialogContent>
         <DialogHeader>
           <DialogTitle>编辑 AI 限额</DialogTitle>
-          <DialogDescription>留空表示不修改。正整数，保存后约 10 秒生效。</DialogDescription>
+          <DialogDescription>正整数；留空不修改，保存后约 10 秒生效。</DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
           {keys.map(([k, , label]) => (
@@ -260,7 +253,7 @@ function QuotaDialog({ open, onOpenChange, onDone }: { open: boolean; onOpenChan
                 inputMode="numeric"
                 value={values[k]}
                 onChange={(e) => setValues((prev) => ({ ...prev, [k]: e.target.value.replace(/\D/g, '') }))}
-                placeholder="留空不改"
+
               />
             </div>
           ))}

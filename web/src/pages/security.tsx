@@ -202,7 +202,7 @@ export default function SecurityPage() {
         <Card>
           <CardHeader>
             <CardTitle>绑定验证器</CardTitle>
-            <CardDescription>用 Google Authenticator、1Password 等扫码，或手动输入密钥。</CardDescription>
+            <CardDescription>扫描二维码，或手动输入密钥。</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
@@ -213,13 +213,12 @@ export default function SecurityPage() {
                   <code className="bg-muted min-w-0 flex-1 truncate rounded-md px-2 py-2 font-mono text-xs">{setup.secret}</code>
                   <CopyButton value={setup.secret} />
                 </div>
-                <p className="text-muted-foreground text-xs">或复制 otpauth:// 链接到验证器。</p>
-                <CopyButton value={setup.otpauthUri} label="复制链接" size="sm" />
+                <CopyButton value={setup.otpauthUri} label="复制 otpauth 链接" size="sm" />
               </div>
             </div>
             <Separator />
             <div className="space-y-2">
-              <Label htmlFor="setup-code">输入验证器上的 6 位验证码</Label>
+              <Label htmlFor="setup-code">6 位验证码</Label>
               <OtpInput id="setup-code" value={code} onChange={setCode} maxLength={6} className="max-w-56" />
             </div>
             <div className="flex gap-2">
@@ -275,7 +274,7 @@ export default function SecurityPage() {
           </CardHeader>
           <CardContent className="space-y-4">
             <p className="text-muted-foreground text-sm">
-              支持 Google Authenticator、1Password、Bitwarden 等验证器；开启时发放 10 枚一次性恢复码，关闭或重新生成需验证动态码或恢复码。
+              开启时发放 10 枚一次性恢复码；关闭或重新生成需验证动态码或恢复码。
             </p>
             <Button onClick={startSetup} disabled={busy}>
               {busy ? <Loader2 className="motion-safe:animate-spin" /> : <ShieldCheck />} 开始绑定
@@ -288,7 +287,7 @@ export default function SecurityPage() {
         <CardHeader>
           <CardTitle>可信设备</CardTitle>
           <CardDescription>
-            在这些设备上登录时跳过两步验证，30 天后失效；换浏览器或清除 cookie 后失效。
+            这些设备登录时跳过两步验证，30 天后或清除 cookie 后失效。
           </CardDescription>
         </CardHeader>
         <CardContent className="p-0">
@@ -297,7 +296,7 @@ export default function SecurityPage() {
           ) : trusted.isError ? (
             <LoadError subject="可信设备" retry={trusted.refetch} />
           ) : (trusted.data ?? []).length === 0 ? (
-            <p className="text-muted-foreground p-6 text-sm">还没有信任的设备。登录时勾选「在此设备上信任 30 天」即可。</p>
+            <p className="text-muted-foreground p-6 text-sm">还没有可信设备。登录时可勾选信任 30 天。</p>
           ) : (
             <ul className="divide-y">
               {(trusted.data ?? []).map((d) => (
@@ -365,7 +364,6 @@ export default function SecurityPage() {
               autoFocus
               value={code}
               onChange={(e) => setCode(e.target.value)}
-              placeholder="6 位验证器码或恢复码"
             />
           </div>
           <DialogFooter>

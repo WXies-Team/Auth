@@ -285,11 +285,11 @@ export default function AdminUserDetailPage() {
                         </Button>
                       )}
                     </div>
-                    <p className="text-muted-foreground text-xs">
-                      {data.scopes.length > 0
-                        ? '项目管理员按项目授权；回收全部项目后自动降为普通用户。'
-                        : '该账号没有任何项目授权，可直接降为普通用户。'}
-                    </p>
+                    {data.scopes.length > 0 && (
+                      <p className="text-muted-foreground text-xs">
+                        项目管理员按项目授权；回收全部项目后自动降为普通用户。
+                      </p>
+                    )}
                   </>
                 ) : (
                   <>
@@ -305,7 +305,7 @@ export default function AdminUserDetailPage() {
                       </Select>
                     </div>
                     <p className="text-muted-foreground text-xs">
-                      不能修改自己的角色；平台管理员仅根管理员可任命。项目管理员请在「项目访问」页按项目授权。
+                      不能修改自己的角色；平台管理员仅根管理员可任命；项目管理员在「项目访问」页按项目授权。
                     </p>
                   </>
                 )}
@@ -393,7 +393,6 @@ export default function AdminUserDetailPage() {
                 <EmptyState
                   icon={MonitorSmartphone}
                   title="没有活跃会话"
-                  description="该账号当前没有登录中的设备；异常登录可在会话总览里逐个吊销。"
                   action={
                     <Button variant="outline" size="sm" asChild>
                       <Link to="/web/admin/sessions">查看会话总览</Link>
@@ -436,7 +435,7 @@ export default function AdminUserDetailPage() {
                 <EmptyState
                   icon={Fingerprint}
                   title="没有 Passkey"
-                  description="Passkey 只能由本人登录后在 Passkey 页添加，管理员不能代办。"
+                  description="需本人登录后添加。"
                   className="py-8"
                 />
               ) : (
@@ -558,16 +557,16 @@ export default function AdminUserDetailPage() {
           <DialogHeader>
             <DialogTitle>在只读模式下查看该用户？</DialogTitle>
             <DialogDescription>
-              会以独立 cookie 打开仅 15 分钟的只读会话（不覆盖你当前的登录），所有写操作被禁用；起止都会写入审计。
+              打开 15 分钟只读会话，不覆盖当前登录；起止都会写入审计。
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
-            <Label htmlFor="imp-reason">模拟原因（写入审计，至少 4 个字）</Label>
+            <Label htmlFor="imp-reason">模拟原因（至少 4 个字，写入审计）</Label>
             <Input
               id="imp-reason"
               value={impReason}
               onChange={(e) => setImpReason(e.target.value)}
-              placeholder="例如：核对用户反馈的会话异常"
+
             />
           </div>
           <DialogFooter>
@@ -856,7 +855,7 @@ function ProfileResetDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>重置资料</DialogTitle>
-          <DialogDescription>清除头像或昵称，恢复为默认值。</DialogDescription>
+          <DialogDescription>恢复为默认值。</DialogDescription>
         </DialogHeader>
         <div className="space-y-2">
           <label className="flex items-center gap-2 text-sm">

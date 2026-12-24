@@ -60,7 +60,6 @@ export default function SessionsPage() {
     <div className="space-y-6">
       <PageHeader
         title="登录会话"
-        description="发现陌生设备时立即退出。"
         actions={
           <>
             <Button variant="outline" size="sm" onClick={() => void refetch()} disabled={isFetching}>
@@ -82,11 +81,7 @@ export default function SessionsPage() {
           ) : !data ? (
             isLoading ? null : <LoadError subject="登录设备" retry={refetch} />
           ) : rows.length === 0 ? (
-            <EmptyState
-              icon={MonitorSmartphone}
-              title="只有当前这台设备有登录会话"
-              description="在新设备上登录后，会话会出现在这里。"
-            />
+            <EmptyState icon={MonitorSmartphone} title="只有当前这台设备有登录会话" />
           ) : (
             <ul className="divide-y">
               {rows.map((row) => (

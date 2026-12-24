@@ -86,7 +86,7 @@ export default function RegisterPage() {
       await refresh()
       window.location.assign('/web/console')
     } catch (err) {
-      setError(err instanceof Error ? err.message : '注册失败，请检查邮箱是否已被占用')
+      setError(err instanceof Error ? err.message : '注册失败，请重试')
     } finally {
       setBusy(false)
     }
@@ -99,9 +99,7 @@ export default function RegisterPage() {
           <CardTitle asChild className="text-xl">
             <h1>{t('register.title')}</h1>
           </CardTitle>
-          <CardDescription>
-            {enabled === false ? t('register.closed') : t('register.subtitle')}
-          </CardDescription>
+          {enabled === false && <CardDescription>{t('register.closed')}</CardDescription>}
         </CardHeader>
         <CardContent className="space-y-4">
           {error && (

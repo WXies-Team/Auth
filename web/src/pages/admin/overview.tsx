@@ -2,7 +2,6 @@ import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { RefreshCw } from 'lucide-react'
 import { api } from '@/lib/api'
-import { useAuth } from '@/lib/auth'
 import type { AdminProject, SessionPage } from '@/lib/types'
 import { appLabel, dateTime } from '@/lib/format'
 import { PageHeader } from '@/components/ui/page-header'
@@ -13,7 +12,6 @@ import { ListSkeleton, Skeleton } from '@/components/ui/skeleton'
 import { LoadError } from '@/components/ui/load-error'
 
 export default function AdminOverviewPage() {
-  const { session } = useAuth()
   const sessions = useQuery({
     queryKey: ['admin-sessions', 'overview'],
     queryFn: () => api.get<SessionPage>('/admin/sessions?limit=5&offset=0'),
@@ -28,7 +26,7 @@ export default function AdminOverviewPage() {
   const list = projects.data?.projects
   return (
     <div className="space-y-6">
-      <PageHeader title="管理概览" description={session?.role === 'super' ? '全站项目与活跃会话' : '仅显示有管理权限的项目与会话'}
+      <PageHeader title="管理概览"
         actions={<Button variant="outline" disabled={busy} onClick={() => {
           void projects.refetch()
           void sessions.refetch()

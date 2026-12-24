@@ -71,7 +71,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!(err instanceof ApiError && err.status === 401 && err.reason === 'session_expired')) {
         leaving.current = false
         setLoggingOut(false)
-        toast.error('退出登录失败，请检查网络后重试')
+        toast.error('退出登录失败，请重试')
         return
       }
     }
@@ -211,7 +211,7 @@ function ReauthDialog({ open, onClose }: { open: boolean; onClose: (ok: boolean)
       <DialogContent>
         <DialogHeader>
           <DialogTitle>重新验证身份</DialogTitle>
-          <DialogDescription>敏感操作需要重新验证身份，通过后 2 小时内不再询问。</DialogDescription>
+          <DialogDescription>通过后 2 小时内不再询问。</DialogDescription>
         </DialogHeader>
 
         {error && (
@@ -238,7 +238,6 @@ function ReauthDialog({ open, onClose }: { open: boolean; onClose: (ok: boolean)
                 maxLength={mode === 'code' ? 6 : 32}
                 value={value}
                 onChange={(e) => setValue(e.target.value)}
-                placeholder={mode === 'code' ? '输入验证器上的 6 位验证码' : '输入一枚未使用的恢复码'}
               />
             </div>
             <div className="flex items-center justify-between">

@@ -66,13 +66,13 @@ struct Services {
 }
 
 const BUSY: &str = "服务暂时不可用，请稍后重试";
-const BAD_CALLER: &str = "参数不正确，请检查 app 与 uid 字段后重试";
+const BAD_CALLER: &str = "参数不正确";
 const FREQUENT: &str = "操作过于频繁，请稍后再试";
 const QUERY: Duration = Duration::from_secs(5);
 const TRANSACTION: Duration = Duration::from_secs(30);
 
 fn decode<T: DeserializeOwned>(body: &[u8]) -> Result<T> {
-    serde_json::from_slice(body).map_err(|_| Error::bad("请求格式不正确，请检查后重试"))
+    serde_json::from_slice(body).map_err(|_| Error::bad("请求格式不正确"))
 }
 
 fn diary(app: &str) -> bool {
@@ -157,7 +157,7 @@ async fn config(
     }
     let req: Request = decode(&body)?;
     if !diary(&req.app) {
-        return Err(Error::bad("参数不正确，请检查 app 字段后重试"));
+        return Err(Error::bad("参数不正确"));
     }
     let cfg = s.config.load(&app.pool,
         "SELECT `key`,`value` FROM app_config WHERE `key` IN ('llm_api_key','llm_base_url','llm_model','push_admin_token')").await?;

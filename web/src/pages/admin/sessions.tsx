@@ -101,7 +101,7 @@ export default function AdminSessionsPage() {
               <Input
                 aria-label="按邮箱片段或 uid 搜索"
                 className="pl-9"
-                placeholder="按邮箱片段或 uid 搜索"
+                placeholder="邮箱片段或 uid"
                 value={query}
                 onChange={(e) => { setQuery(e.target.value); setPage(1) }}
               />
@@ -109,7 +109,7 @@ export default function AdminSessionsPage() {
             <Input
               aria-label="按 IP 前缀过滤"
               className="w-48"
-              placeholder="按 IP 前缀过滤"
+              placeholder="IP 前缀"
               value={ip}
               onChange={(e) => { setIp(e.target.value); setPage(1) }}
             />
@@ -146,7 +146,7 @@ export default function AdminSessionsPage() {
               }
             />
           ) : rows.length === 0 ? (
-            <EmptyState icon={Monitor} title="没有匹配的会话" description="调整筛选条件后重试。" />
+            <EmptyState icon={Monitor} title="没有匹配的会话" />
           ) : (
             <>
               <div className="hidden lg:block">
