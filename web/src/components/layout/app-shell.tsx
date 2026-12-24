@@ -31,7 +31,6 @@ import { useTheme, type Theme } from '@/lib/theme'
 import { AVATAR_PALETTE, avatarDataUrl, roleLabel, initials } from '@/lib/format'
 import { useProfile } from '@/lib/queries'
 import { Button } from '@/components/ui/button'
-import { LoadError } from '@/components/ui/load-error'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import {
   DropdownMenu,
@@ -521,38 +520,6 @@ export function AppShell() {
   )
 }
 
-// 首次进入控制台时的骨架：**按真实外壳排版**（侧栏 + 顶栏 + 内容区），
-// 不再用一个居中的小卡片冒充整页——否则加载完成会看到布局整体跳一次。
-// 启动/会话探测期的品牌屏：**不是骨架**。整页只有一个视觉状态（Logo），
-// 会话一到就直接进真实外壳 + 页面自己的唯一骨架；不再出现「外壳骨架 → 页面骨架」
-// 的第二次切换。公开页（登录/邀请…）的 chunk 兜底也复用它。
-export function BootSplash() {
-  return (
-    <div className="boot-splash bg-background flex min-h-dvh flex-col items-center justify-center gap-3">
-      <div className="flex items-center gap-2">
-        <img src={`/icons/icon.svg?v=${__ICON_V__}`} alt="" className="mark-shadow-sm size-8" />
-        <span className="text-lg font-semibold tracking-tight">Auth</span>
-      </div>
-      <span className="bg-muted relative h-0.5 w-24 overflow-hidden rounded-full">
-        <span className="bg-primary absolute inset-y-0 w-1/3 rounded-full motion-safe:animate-[boot-slide_var(--motion-boot-slide)_ease-in-out_infinite]" />
-      </span>
-    </div>
-  )
-}
-
-export function RequireAuth() {
-  const { session, loading, sessionError, refresh, loggingOut } = useAuth()
-  const location = useLocation()
-  if (loading) return <BootSplash />
-  if (loggingOut) return <AuthLayout><p role="status" className="text-center text-sm">正在退出登录…</p></AuthLayout>
-  if (!session && sessionError) return <AuthLayout><LoadError subject="登录状态" retry={refresh} /></AuthLayout>
-  if (!session) {
-    const next = encodeURIComponent(location.pathname + location.search)
-    return <Navigate to={`/web/login?next=${next}`} replace />
-  }
-  return <Outlet />
-}
-
 // 管理员未绑 MFA 的常驻提醒：参考 Google Workspace 的做法——在管理员登录后的
 // 控制台顶部持续提醒，而不是等他点进后台才发现被拦。绑定后立即消失。
 function AdminMfaNotice() {
@@ -622,24 +589,4 @@ export function RequireSuper() {
   if (!session) return null
   if (session.role !== 'super') return <Navigate to="/web/admin/sessions" replace />
   return <Outlet />
-}
-
-export function AuthLayout({ children, wide = false }: { children: React.ReactNode; wide?: boolean }) {
-  // 登录/注册/邀请/同意屏/错误页统一版式：品牌在卡片正上方、间距 24，整组视觉居中。
-  // 没有内容时不挂载（同意屏加载态）：品牌+卡片一起出现、一起播上浮，
-  // 不会先出现品牌、再被卡片挤上去。
-  return (
-    <div className="auth-bg flex min-h-dvh flex-col items-center justify-center p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
-      {children ? (
-        <div className="page-enter flex w-full flex-col items-center">
-          <div className="mb-6 flex items-center gap-2">
-            <img src={`/icons/icon.svg?v=${__ICON_V__}`} alt="" className="mark-shadow-sm size-8" />
-            <span className="text-lg font-semibold tracking-tight">Auth</span>
-          </div>
-          {/* 同意屏内容更多，桌面放宽到 28rem；登录/注册仍用 24rem。 */}
-          <div className={cn('w-full', wide ? 'max-w-md' : 'max-w-sm')}>{children}</div>
-        </div>
-      ) : null}
-    </div>
-  )
 }

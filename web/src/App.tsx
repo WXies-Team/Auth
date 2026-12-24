@@ -1,8 +1,8 @@
-import { Component, lazy, Suspense } from 'react'
+import { Component, lazy, Suspense, type ReactNode } from 'react'
 import { Outlet, Route, Routes } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { ListSkeleton } from '@/components/ui/skeleton'
-import { AppShell, RequireAdmin, RequireAuth, RequireSuper } from '@/components/layout/app-shell'
+import { BootSplash, RequireAuth } from '@/components/layout/auth-layout'
 
 import LoginPage from '@/pages/login'
 import RegisterPage from '@/pages/register'
@@ -12,6 +12,11 @@ import DeleteCancelPage from '@/pages/delete-cancel'
 import AuthorizePage from '@/pages/authorize'
 import NativeCallback from '@/pages/native-callback'
 import NotFoundPage from '@/pages/not-found'
+
+const loadAppShell = () => import('@/components/layout/app-shell')
+const AppShell = lazy(() => loadAppShell().then(({ AppShell }) => ({ default: AppShell })))
+const RequireAdmin = lazy(() => loadAppShell().then(({ RequireAdmin }) => ({ default: RequireAdmin })))
+const RequireSuper = lazy(() => loadAppShell().then(({ RequireSuper }) => ({ default: RequireSuper })))
 
 const ConsolePage = lazy(() => import('@/pages/console'))
 const SessionsPage = lazy(() => import('@/pages/sessions'))
@@ -31,7 +36,7 @@ const AdminConfigPage = lazy(() => import('@/pages/admin/config'))
 const AdminAIPage = lazy(() => import('@/pages/admin/ai'))
 const AdminSystemPage = lazy(() => import('@/pages/admin/system'))
 
-class ConsoleContent extends Component {
+class ConsoleContent extends Component<{ children?: ReactNode }> {
   state = { failed: false }
 
   static getDerivedStateFromError() {
@@ -48,8 +53,8 @@ class ConsoleContent extends Component {
       )
     }
     return (
-      <Suspense fallback={<div aria-busy="true"><ListSkeleton rows={3} /></div>}>
-        <Outlet />
+      <Suspense fallback={this.props.children ? <BootSplash /> : <div aria-busy="true"><ListSkeleton rows={3} /></div>}>
+        {this.props.children ?? <Outlet />}
       </Suspense>
     )
   }
@@ -68,7 +73,7 @@ export default function App() {
         <Route path="/native/:app/:platform/callback" element={<NativeCallback />} />
 
         <Route element={<RequireAuth />}>
-          <Route element={<AppShell />}>
+          <Route element={<ConsoleContent><AppShell /></ConsoleContent>}>
             <Route element={<ConsoleContent />}>
               <Route path="/web/console" element={<ConsolePage />} />
               <Route path="/web/console/sessions" element={<SessionsPage />} />
