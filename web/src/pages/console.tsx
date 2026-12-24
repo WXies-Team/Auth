@@ -37,7 +37,7 @@ export default function ConsolePage() {
   const items = [
     {
       title: '密码',
-      desc: session.passwordSet ? '已设置，可用于登录' : '未设置，只能用验证码或 Passkey',
+      desc: session.passwordSet ? '已设置' : '未设置',
       on: session.passwordSet,
       href: '/web/console/account',
       icon: KeyRound,
@@ -47,15 +47,15 @@ export default function ConsolePage() {
       desc: totpOn
         ? `已开启${totp.data?.recoveryLeft != null ? ` · 恢复码剩 ${totp.data.recoveryLeft} 枚` : ''}`
         : !passkeyCount && (session.role === 'admin' || session.role === 'super')
-          ? '未开启，管理后台因此不可用'
-          : '未开启，建议绑定验证器',
+          ? '未开启，管理后台不可用'
+          : '未开启',
       on: totpOn,
       href: '/web/console/security',
       icon: ShieldCheck,
     },
     {
       title: 'Passkey',
-      desc: passkeyCount > 0 ? `${passkeyCount} 把，可用于免密登录` : '未添加',
+      desc: passkeyCount > 0 ? `${passkeyCount} 把` : '未添加',
       on: passkeyCount > 0,
       href: '/web/console/passkeys',
       icon: Fingerprint,
@@ -77,11 +77,9 @@ export default function ConsolePage() {
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle>账号安全</CardTitle>
-            <CardDescription>
-              {totpOn && totp.data?.recoveryLeft === 0
-                ? '恢复码已用完，请在两步验证中重新生成。'
-                : '检查登录方式和两步验证设置。'}
-            </CardDescription>
+            {totpOn && totp.data?.recoveryLeft === 0 && (
+              <CardDescription>恢复码已用完，请在两步验证中重新生成。</CardDescription>
+            )}
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-1">
@@ -89,7 +87,7 @@ export default function ConsolePage() {
                 <Link
                   key={it.title}
                   to={it.href}
-                  className="hover:bg-muted -mx-2 flex items-center gap-3 rounded-lg px-2 py-2.5"
+                  className="hover:bg-muted -mx-2 flex items-center gap-3 rounded-lg px-2 py-3"
                 >
                   <div className="bg-muted flex size-9 items-center justify-center rounded-md">
                     <it.icon className="size-4" />
@@ -167,7 +165,7 @@ export default function ConsolePage() {
               <Fingerprint className="text-muted-foreground size-5" />
               <CardTitle>{passkeyCount > 0 ? '管理 Passkey' : '添加 Passkey'}</CardTitle>
               <CardDescription>
-                {passkeyCount > 0 ? `已添加 ${passkeyCount} 把，可查看或再添加。` : '用指纹、面容或安全密钥免密登录。'}
+                {passkeyCount > 0 ? `已添加 ${passkeyCount} 把` : '用指纹、面容或安全密钥免密登录。'}
               </CardDescription>
             </CardHeader>
           </Card>
@@ -178,7 +176,7 @@ export default function ConsolePage() {
               <ShieldCheck className="text-muted-foreground size-5" />
               <CardTitle>{totpOn ? '管理两步验证' : '开启两步验证'}</CardTitle>
               <CardDescription>
-                {totpOn && totp.data ? `恢复码剩 ${totp.data.recoveryLeft} 枚，可重新生成或关闭。` : '验证器 App + 一次性恢复码。'}
+                {totpOn && totp.data ? `恢复码剩 ${totp.data.recoveryLeft} 枚` : '验证器动态码与一次性恢复码。'}
               </CardDescription>
             </CardHeader>
           </Card>
@@ -188,7 +186,7 @@ export default function ConsolePage() {
             <CardHeader>
               <Activity className="text-muted-foreground size-5" />
               <CardTitle>查看安全活动</CardTitle>
-              <CardDescription>登录、修改密码、凭证变更的时间线。</CardDescription>
+              <CardDescription>登录、修改密码与凭证变更记录。</CardDescription>
             </CardHeader>
           </Card>
         </Link>

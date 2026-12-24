@@ -38,7 +38,6 @@ export default function AdminAIPage() {
     <div className="space-y-6">
       <PageHeader
         title="AI 用量"
-        description="查看各用户的 AI 调用次数与限额。"
         actions={
           <>
             <Select aria-label="时间范围" className="w-32" value={days} onChange={(e) => setDays(e.target.value)}>
@@ -103,7 +102,7 @@ export default function AdminAIPage() {
                 调用趋势
                 {delta >= 0 ? <Badge variant="warning"><TrendingUp /> 上升</Badge> : <Badge variant="success"><TrendingDown /> 下降</Badge>}
               </CardTitle>
-              <CardDescription>按天合计，未用量的日期补 0。</CardDescription>
+              <CardDescription>按天合计，无调用的日期补 0。</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="h-56 w-full">
@@ -115,7 +114,7 @@ export default function AdminAIPage() {
                         <stop offset="100%" stopColor="var(--chart-1)" stopOpacity={0.02} />
                       </linearGradient>
                     </defs>
-                    <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={11} stroke="var(--muted-foreground)" />
+                    <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={12} stroke="var(--muted-foreground)" />
                     <ReTooltip
                       contentStyle={{ background: 'var(--popover)', border: '1px solid var(--border)', borderRadius: 8, fontSize: 12 }}
                       labelStyle={{ color: 'var(--muted-foreground)' }}
@@ -130,7 +129,7 @@ export default function AdminAIPage() {
           <Card>
             <CardHeader>
               <CardTitle>用户明细</CardTitle>
-              <CardDescription>按区间用量倒序。</CardDescription>
+              <CardDescription>按区间调用量倒序。</CardDescription>
             </CardHeader>
             <CardContent className="p-0">
               {(data?.users ?? []).length === 0 ? (
@@ -139,8 +138,8 @@ export default function AdminAIPage() {
                   title="所选区间内还没有调用"
                   description={
                     days === '90'
-                      ? '应用接好 AI 接口后，用量会按用户出现在这里。'
-                      : '把时间范围放宽，或确认应用已接入 AI 接口。'
+                      ? '应用接入 AI 后，调用会按用户显示在这里。'
+                      : '把时间范围放宽，或确认应用已接入 AI。'
                   }
                   action={
                     days !== '90' ? (
@@ -190,10 +189,10 @@ export default function AdminAIPage() {
                     {data!.users.map((u) => (
                       <li key={u.uid} className="px-4 py-3">
                         <p className="text-sm font-medium [overflow-wrap:anywhere]">{u.email}</p>
-                        <p className="text-muted-foreground mt-0.5 text-xs">
+                        <p className="text-muted-foreground mt-1 text-xs">
                           uid {u.uid} · 今日 {u.today} 次 · 区间 {u.range} 次 · 占比 {(u.share * 100).toFixed(1)}%
                         </p>
-                        <div className="mt-1.5 space-y-1">
+                        <div className="mt-2 space-y-1">
                           <Progress
                             value={u.limitToday ? Math.min(100, (u.today / u.limitToday) * 100) : 0}
                             aria-label={`${u.email} 今日限额`}
@@ -240,7 +239,7 @@ function QuotaDialog({ open, onOpenChange, onDone }: { open: boolean; onOpenChan
       onOpenChange(false)
       onDone()
     } catch (err) {
-      toast.error(`${saved.length ? `已保存 ${saved.length} 项；` : ''}${err instanceof Error ? err.message : '保存失败'}`)
+      toast.error(`${saved.length ? `已保存 ${saved.length} 项；` : ''}${err instanceof Error ? err.message : '保存失败，请重试'}`)
     } finally {
       setBusy(false)
     }

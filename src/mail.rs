@@ -14,29 +14,29 @@ pub(crate) fn name(app: &str) -> &'static str {
 pub(crate) fn deletion(link: &str) -> Message {
     Body::new("Auth", "已申请注销账号", "7 天内可撤销注销申请。")
         .subject("账号注销申请确认")
-        .paragraph("7 天后将永久删除账号和关联日记数据。期间重新登录或通过以下链接可撤销申请。")
+        .paragraph("7 天后将永久删除账号与关联应用数据。宽限期内可重新登录，或打开以下链接撤销申请。")
         .action("撤销注销申请", link)
         .finish()
 }
 pub(crate) fn deletion_cancelled() -> Message {
     Body::new("Auth", "注销申请已撤销", "账号与数据均已保留。")
         .subject("账号注销已撤销")
-        .paragraph("你的注销申请已撤销，账号与已接入应用中的数据均已保留。")
-        .note("如果不是你本人操作，请立即修改密码并检查登录会话。")
+        .paragraph("注销申请已撤销，账号与已接入应用中的数据均已保留。")
+        .note("如非本人操作，请立即修改密码并检查登录会话。")
         .finish()
 }
 pub(crate) fn deletion_done() -> Message {
     Body::new("Auth", "账号已注销", "账号与关联数据已删除。")
         .subject("账号已注销")
-        .paragraph("你的账号与关联应用数据已完成删除。此邮箱不再关联 Auth 账号。")
+        .paragraph("账号与关联应用数据已删除，此邮箱不再关联 Auth 账号。")
         .finish()
 }
 pub(crate) fn password_changed(when: &str) -> Message {
-    Body::new("Auth", "密码已修改", "你的账号密码刚刚被修改。")
+    Body::new("Auth", "密码已修改", "账号密码刚刚被修改。")
         .subject("密码已修改")
-        .paragraph("你的账号密码刚刚被修改，其他设备的登录会话已失效。")
+        .paragraph("账号密码已修改，其他设备的登录会话已失效。")
         .details(&[("时间", when)])
-        .note("如果不是你本人操作，请立即通过找回密码重置密码并检查登录会话。")
+        .note("如非本人操作，请立即通过找回密码重置密码并检查登录会话。")
         .finish()
 }
 pub(crate) fn email_changed(app: &str, old: &str, new: &str, to_new: bool, admin: bool) -> Message {
@@ -44,7 +44,7 @@ pub(crate) fn email_changed(app: &str, old: &str, new: &str, to_new: bool, admin
         if to_new {
             "管理员已将账号邮箱更换为此地址"
         } else {
-            "管理员已更换你的账号邮箱"
+            "管理员已更换账号邮箱"
         }
     } else if to_new {
         "账号邮箱已更换为此地址"
@@ -53,9 +53,9 @@ pub(crate) fn email_changed(app: &str, old: &str, new: &str, to_new: bool, admin
     };
     Body::new(app, title, "账号邮箱刚刚发生变化。")
         .subject(title)
-        .paragraph("你的账号登录邮箱刚刚发生变化。")
+        .paragraph("账号登录邮箱已变更。")
         .details(&[("原邮箱", old), ("新邮箱", new)])
-        .note("如果不是你本人或管理员操作，请立即联系管理员并检查登录会话。")
+        .note("如非本人或管理员操作，请立即联系管理员并检查登录会话。")
         .finish()
 }
 pub(crate) async fn best_effort(pool: &sqlx::MySqlPool, to: &str, msg: Message) {
@@ -125,8 +125,8 @@ pub fn verification(app: &str, purpose: Purpose, code: &str) -> Option<Message> 
         Body::new(app, &title, &format!("{title} 5 分钟内有效，不要转发。"))
             .code(code)
             .paragraph(&format!("输入这 6 位验证码，完成{action}。"))
-            .note("同一个邮箱 60 秒内只能发送一次验证码。")
-            .note("不是你操作？忽略这封邮件——我们不会向你索要验证码。")
+            .note("同一邮箱 60 秒内只能发送一次验证码。")
+            .note("非本人操作请忽略此邮件；验证码不会通过其他方式索要。")
             .finish(),
     )
 }

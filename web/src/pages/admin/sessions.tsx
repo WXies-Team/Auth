@@ -62,7 +62,7 @@ export default function AdminSessionsPage() {
       setTarget(null)
       await qc.invalidateQueries({ queryKey: ['admin-sessions'] })
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '操作失败')
+      toast.error(err instanceof Error ? err.message : '吊销失败，请重试')
     } finally {
       setBusy(false)
     }
@@ -75,7 +75,6 @@ export default function AdminSessionsPage() {
     <div className="space-y-6">
       <PageHeader
         title="会话总览"
-        description="查看全站活跃会话。"
         actions={
           <Button variant="outline" size="sm" onClick={() => void refetch()} disabled={isFetching}>
             <RefreshCw className={isFetching ? 'motion-safe:animate-spin' : ''} /> 刷新
@@ -139,7 +138,7 @@ export default function AdminSessionsPage() {
             <EmptyState
               icon={ShieldAlert}
               title="无法读取会话数据"
-              description={error instanceof Error ? error.message : '请稍后重试，或联系平台管理员。'}
+              description={error instanceof Error ? error.message : '请稍后重试，或联系平台管理员'}
               action={
                 <Button variant="outline" size="sm" asChild>
                   <Link to="/web/console">返回控制台</Link>
@@ -205,7 +204,7 @@ export default function AdminSessionsPage() {
                       </Button>
                     </div>
                     <p className="mt-1 text-sm [overflow-wrap:anywhere]">{s.device || '未知'}</p>
-                    <p className="text-muted-foreground mt-0.5 font-mono text-xs [overflow-wrap:anywhere]">
+                    <p className="text-muted-foreground mt-1 font-mono text-xs [overflow-wrap:anywhere]">
                       {s.ip} · {s.ipRegion || '—'}
                     </p>
                     <p className="text-muted-foreground text-xs">最近活跃 {relativeTime(s.lastSeenAt)}</p>
@@ -227,11 +226,10 @@ export default function AdminSessionsPage() {
         title="吊销这条会话？"
         description={
           <>
-            <span className="font-medium">{target?.email}</span> 的 {target?.device || '未知设备'} 会立即退出。
-            时间：{dateTime(target?.lastSeenAt)}
+            <span className="font-medium">{target?.email}</span> 的 {target?.device || '未知设备'} 会立即退出；最近活跃：{dateTime(target?.lastSeenAt)}
           </>
         }
-        confirmLabel="吊销"
+        confirmLabel="吊销会话"
         destructive
         busy={busy}
         onConfirm={kick}

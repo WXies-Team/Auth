@@ -32,7 +32,7 @@ export default function DeleteCancelPage() {
       await api.post('/web/delete-cancel', { token }, { reauth: false })
       setDone(true)
     } catch (err) {
-      setError(err instanceof Error ? err.message : '撤销失败')
+      setError(err instanceof Error ? err.message : '撤销失败，请重试')
     } finally {
       setBusy(false)
     }
@@ -45,7 +45,7 @@ export default function DeleteCancelPage() {
           <CardTitle className="text-xl">撤销注销申请</CardTitle>
           {!done && (
             <CardDescription>
-              {info.data ? `确认保留 ${info.data.email} 这个账号？` : '确认撤销这次注销申请。'}
+              {info.data ? `确认保留账号 ${info.data.email}？` : '确认撤销这次注销申请。'}
             </CardDescription>
           )}
         </CardHeader>
@@ -61,7 +61,7 @@ export default function DeleteCancelPage() {
                 <AlertDescription>注销申请已撤销，账号可正常登录。</AlertDescription>
               </Alert>
               <Button className="w-full" asChild>
-                <Link to="/web/login">去登录</Link>
+                <Link to="/web/login">登录</Link>
               </Button>
             </div>
           ) : infoSkeleton ? (
@@ -93,7 +93,7 @@ export default function DeleteCancelPage() {
                 </AlertDescription>
               </Alert>
               <Button className="w-full" onClick={cancel} disabled={busy}>
-                {busy && <Loader2 className="motion-safe:animate-spin" />} 保留我的账号
+                {busy && <Loader2 className="motion-safe:animate-spin" />} 撤销注销申请
               </Button>
             </>
           )}

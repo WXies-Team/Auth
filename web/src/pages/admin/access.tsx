@@ -52,7 +52,7 @@ export default function AdminAccessPage() {
       toast.success(restricted ? '已切换为仅限受邀' : '已切换为开放登录')
       await refresh()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '操作失败')
+      toast.error(err instanceof Error ? err.message : '切换失败，请重试')
     } finally {
       setBusy(false)
     }
@@ -67,7 +67,7 @@ export default function AdminAccessPage() {
       setRemoving(null)
       await refresh()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '操作失败')
+      toast.error(err instanceof Error ? err.message : '切换失败，请重试')
     } finally {
       setBusy(false)
     }
@@ -82,7 +82,7 @@ export default function AdminAccessPage() {
       setRevokingAdmin(null)
       await refresh()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '操作失败')
+      toast.error(err instanceof Error ? err.message : '切换失败，请重试')
     } finally {
       setBusy(false)
     }
@@ -92,7 +92,7 @@ export default function AdminAccessPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="项目访问" description="控制每个项目谁能登录、谁是项目管理员，以及 OAuth 回跳地址。" />
+      <PageHeader title="项目访问" description="控制项目的登录范围、管理员与 OAuth 回跳地址。" />
 
       {isLoading ? (
         <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
@@ -224,7 +224,7 @@ export default function AdminAccessPage() {
                     <p className="text-sm font-medium">OAuth 客户端</p>
                     {p.app === 'CalorieDiary' || p.app === 'ExpenseDiary' ? (
                       <p className="text-muted-foreground text-xs">
-                        原生客户端固定使用公共客户端（Android / JVM），无需配置回调与密钥。
+                        原生客户端固定为公共客户端（Android / JVM），无需配置回调与密钥。
                       </p>
                     ) : (
                       <p className="text-muted-foreground truncate text-xs">
@@ -281,8 +281,8 @@ export default function AdminAccessPage() {
         open={!!revokingAdmin}
         onOpenChange={(v) => !v && setRevokingAdmin(null)}
         title={`回收 ${revokingAdmin?.member.email ?? ''} 的项目管理员？`}
-        description="会收回该项目管理员授权；对方的项目管理员角色在没有其他项目授权时会降回普通用户。"
-        confirmLabel="回收"
+        description="会回收该项目管理员授权；没有其他项目授权时降回普通用户。"
+        confirmLabel="回收项目管理员"
         destructive
         busy={busy}
         onConfirm={revokeAdmin}
@@ -291,8 +291,8 @@ export default function AdminAccessPage() {
         open={!!removing}
         onOpenChange={(v) => !v && setRemoving(null)}
         title={`把 ${removing?.member.email ?? ''} 移出项目？`}
-        description="会同时回收该项目的管理员授权与登录名单；该用户在这个项目的会话会被吊销。"
-        confirmLabel="移出"
+        description="会同时回收该项目的管理员授权与登录名单，并吊销该用户在此项目的会话。"
+        confirmLabel="移出项目"
         destructive
         busy={busy}
         onConfirm={removeMember}
@@ -332,7 +332,7 @@ function MemberDialog({
       toast.success('已加入项目')
       onDone()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '添加失败')
+      toast.error(err instanceof Error ? err.message : '添加失败，请重试')
     } finally {
       setBusy(false)
     }
@@ -346,7 +346,7 @@ function MemberDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>添加成员到「{project.name}」</DialogTitle>
-          <DialogDescription>输入邮箱搜索已注册用户；未注册的人请先发邀请。</DialogDescription>
+          <DialogDescription>搜索已注册用户；未注册账号需先邀请。</DialogDescription>
         </DialogHeader>
         <div className="relative">
           <Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
@@ -361,7 +361,7 @@ function MemberDialog({
             <EmptyState
               icon={UserPlus}
               title="没有可添加的用户"
-              description="还没注册的人要先在「用户」页发出邀请。"
+              description="未注册账号需先在用户页邀请。"
               action={
                 <Button variant="outline" size="sm" asChild>
                   <Link to="/web/admin/users">去邀请用户</Link>
@@ -426,7 +426,7 @@ function AdminDialog({
       toast.success('已授予项目管理员')
       onDone()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '授权失败')
+      toast.error(err instanceof Error ? err.message : '授权失败，请重试')
     } finally {
       setBusy(false)
     }
@@ -455,7 +455,7 @@ function AdminDialog({
             <EmptyState
               icon={Users}
               title="没有可授权的用户"
-              description="项目管理员只能从已注册账号里选；新成员要先在「用户」页邀请注册。"
+              description="项目管理员只能从已注册账号中选择；新成员需先在用户页邀请。"
               action={
                 <Button variant="outline" size="sm" asChild>
                   <Link to="/web/admin/users">去邀请用户</Link>
@@ -518,7 +518,7 @@ function PolicyDialog({
       toast.success('策略已保存')
       onDone()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '保存失败')
+      toast.error(err instanceof Error ? err.message : '保存失败，请重试')
     } finally {
       setBusy(false)
     }
@@ -558,7 +558,7 @@ function PolicyDialog({
               placeholder="example.com, company.cn"
               className="min-h-20 font-mono text-xs"
             />
-            <p className="text-muted-foreground text-xs">子域自动放行（a.example.com 命中 example.com）。</p>
+            <p className="text-muted-foreground text-xs">子域自动放行，例如 a.example.com 命中 example.com。</p>
           </div>
           <div className="space-y-2">
             <Label>会话绝对天数（0 = 默认 90，最多 90）</Label>
@@ -612,7 +612,7 @@ function OAuthDialog({
       setRotate(false)
       if (!res.secret) onDone()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '保存失败')
+      toast.error(err instanceof Error ? err.message : '保存失败，请重试')
     } finally {
       setBusy(false)
     }

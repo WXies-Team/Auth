@@ -21,7 +21,7 @@ export default function NotFoundPage() {
               <Link to="/web/console">{t('notfound.back')}</Link>
             </Button>
             <Button variant="outline" asChild>
-              <Link to="/web/login">去登录</Link>
+              <Link to="/web/login">登录</Link>
             </Button>
           </div>
         </CardContent>

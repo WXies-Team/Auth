@@ -72,7 +72,7 @@ function AccountRow({
   switching?: boolean
 }) {
   return (
-    <div className="flex items-center gap-3 rounded-lg border px-3 py-2.5">
+    <div className="flex items-center gap-3 rounded-lg border px-3 py-2">
       <Avatar className="size-8">
         <AvatarImage src={avatarImage} alt="" />
         <AvatarFallback style={{ background: color, color: '#fff' }}>{initials(name)}</AvatarFallback>
@@ -128,8 +128,13 @@ export function ConsentCard({
   const errHost = errInfo?.redirectHost || ''
   const errNative = errInfo?.native === true
   const errOrigin = errHost && !errNative ? `https://${errHost}` : null
-  // 返回按钮一律用应用名；没有应用名（无效客户端等）才退到域名，再没有就回控制台。
-  const backLabel = errName || errHost
+  // 返回按钮写应用名；没有应用名退到域名，再没有就回 Auth 控制台。
+  // 名称与域名需要并列展示时单独写「名称（域名）」，不混在返回按钮里。
+  const backLabel = errName
+    ? `返回 ${errName}`
+    : errHost
+      ? `返回 ${errHost}`
+      : '返回 Auth 控制台'
   // 账号头像沿用控制台那一套：有图用图，没图用昵称首字 + 主题色。
   const email = data?.email || session?.email || ''
   const avatarName = profile?.nickname?.trim() || email.split('@')[0] || ''
@@ -163,7 +168,7 @@ export function ConsentCard({
               <AppBadge icon={data?.icon} name={appName} />
               <div className="min-w-0">
                 <CardTitle className="text-xl">{appName}</CardTitle>
-                <CardDescription>请求访问你的账号</CardDescription>
+                <CardDescription>请求访问账号</CardDescription>
               </div>
             </div>
           ) : denied ? (
@@ -179,7 +184,7 @@ export function ConsentCard({
           ) : (
             <>
               <CardTitle className="text-xl">授权登录</CardTitle>
-              <CardDescription>确认是否允许该应用使用你的账号。</CardDescription>
+              <CardDescription>确认是否允许使用当前账号授权。</CardDescription>
             </>
           )}
         </CardHeader>
@@ -214,12 +219,12 @@ export function ConsentCard({
               </div>
             ) : denied ? (
               <div className="space-y-4">
-                <p className="bg-muted/50 rounded-md border px-3 py-2.5 text-sm">{error.message}</p>
+                <p className="bg-muted/50 rounded-md border px-3 py-3 text-sm">{error.message}</p>
                 <AccountRow email={email} name={avatarName} avatarImage={avatarImage} color={avatarColor} />
                 <div className="flex flex-col-reverse gap-2 sm:grid sm:grid-cols-2">
                   {errOrigin ? (
                     <Button variant="outline" className="w-full" asChild>
-                      <a href={errOrigin}>返回 {backLabel}</a>
+                      <a href={errOrigin}>{backLabel}</a>
                     </Button>
                   ) : (
                     <Button variant="outline" className="w-full" asChild>
@@ -228,11 +233,11 @@ export function ConsentCard({
                   )}
                   <Button className="w-full" onClick={() => void switchAccount()} disabled={switching}>
                     {switching ? <Loader2 className="motion-safe:animate-spin" /> : <ArrowLeftRight />}
-                    换个账号登录
+                    切换账号
                   </Button>
                 </div>
                 <p className="text-muted-foreground text-center text-xs">
-                  权限由管理员分配；换一个已获授权的账号，或联系 service@horatio.cn。
+                  权限由管理员分配，可切换已获授权的账号或联系 service@horatio.cn。
                 </p>
               </div>
             ) : (
@@ -243,7 +248,7 @@ export function ConsentCard({
                 </Alert>
                 {errOrigin ? (
                   <Button asChild className="w-full">
-                    <a href={errOrigin}>返回 {backLabel} 重新发起</a>
+                    <a href={errOrigin}>{backLabel} 重新发起</a>
                   </Button>
                 ) : (
                   <Button variant="outline" className="w-full" asChild>
@@ -264,11 +269,11 @@ export function ConsentCard({
               />
 
               <div className="space-y-2">
-                <p className="text-sm font-medium">该应用将获得</p>
+                <p className="text-sm font-medium">将授予的权限</p>
                 <ul className="space-y-2">
-                  {(data.scopes?.length ? data.scopes : ['你的账号标识（uid）', '你的邮箱地址']).map((s) => (
+                  {(data.scopes?.length ? data.scopes : ['账号标识（uid）', '邮箱地址']).map((s) => (
                     <li key={s} className="flex items-start gap-2 text-sm">
-                      <CircleCheck className="text-success mt-0.5 size-4 shrink-0" />
+                      <CircleCheck className="text-success mt-1 size-4 shrink-0" />
                       <span>{s}</span>
                     </li>
                   ))}
@@ -277,7 +282,7 @@ export function ConsentCard({
 
               <div className="flex flex-col-reverse gap-2 sm:grid sm:grid-cols-2">
                 <Button disabled={switching || submitting} variant="outline" className="w-full" onClick={() => decide('deny')}>
-                  拒绝
+                  拒绝授权
                 </Button>
                 <Button disabled={switching || submitting} className="w-full" onClick={() => decide('allow')}>允许授权</Button>
               </div>

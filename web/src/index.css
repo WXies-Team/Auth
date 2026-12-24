@@ -212,6 +212,33 @@
     linear-gradient(to bottom, transparent, color-mix(in oklch, var(--background) 92%, var(--foreground) 2%));
 }
 
+/* 玻璃只用于顶栏等浮层控件：默认实体表面，支持 backdrop-filter 时半透明，
+   系统要求降低透明度或高对比度时回退为实体背景。 */
+.bar-glass {
+  background-color: var(--background);
+}
+@supports ((backdrop-filter: blur(12px)) or (-webkit-backdrop-filter: blur(12px))) {
+  .bar-glass {
+    background-color: color-mix(in oklch, var(--background) 80%, transparent);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .bar-glass {
+    background-color: var(--background);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (forced-colors: active) {
+  .bar-glass {
+    background-color: Canvas;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
 /* Apple 图标投影（模仿 macOS 图标模板：offset≈1%、blur≈2–4.5%、纯黑 30%），按显示尺寸分三档 */
 @utility mark-shadow-sm {
   filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.30));
@@ -409,7 +436,8 @@
 .tooltip-motion {
   transform-origin: var(--radix-tooltip-content-transform-origin);
 }
-.tooltip-motion[data-state="open"] {
+.tooltip-motion[data-state="delayed-open"],
+.tooltip-motion[data-state="instant-open"] {
   animation: pop-in var(--motion-tooltip) var(--ease-enter) both;
 }
 .tooltip-motion[data-state="closed"] {
@@ -548,9 +576,4 @@
 }
 .boot-splash {
   animation: boot-in var(--motion-boot) ease-out var(--motion-boot-delay) both;
-}
-@media (prefers-reduced-motion: reduce) {
-  .boot-splash {
-    animation: none;
-  }
 }

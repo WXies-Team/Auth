@@ -46,7 +46,7 @@ export default function RegisterPage() {
 
   async function sendCode() {
     if (!email.trim()) {
-      setError('先填写邮箱')
+      setError('请先填写邮箱')
       return
     }
     setError('')
@@ -61,7 +61,7 @@ export default function RegisterPage() {
         setNotice('')
       }, 6000)
     } catch (err) {
-      const message = err instanceof Error ? err.message : '验证码没发出去，稍后重试'
+      const message = err instanceof Error ? err.message : '验证码发送失败，请重试'
       cooldown.startFromMessage(message)
       setError(message)
     } finally {
@@ -73,7 +73,7 @@ export default function RegisterPage() {
     e.preventDefault()
     setError('')
     if (Array.from(password).length < 8) {
-      setError('密码至少 8 个字符')
+      setError('密码至少 8 位')
       return
     }
     if (password !== confirm) {
@@ -86,7 +86,7 @@ export default function RegisterPage() {
       await refresh()
       window.location.assign('/web/console')
     } catch (err) {
-      setError(err instanceof Error ? err.message : '注册没有完成，检查邮箱是否已被占用')
+      setError(err instanceof Error ? err.message : '注册失败，请检查邮箱是否已被占用')
     } finally {
       setBusy(false)
     }
@@ -173,8 +173,9 @@ export default function RegisterPage() {
           )}
 
           <Separator />
-          <p className="text-muted-foreground text-center text-xs">
-            {t('register.hasAccount')}<Link to="/web/login" className="text-foreground underline-offset-4 hover:underline">{t('register.login')}</Link>
+          <p className="text-muted-foreground flex items-center justify-center gap-2 text-center text-xs">
+            {t('register.hasAccount')}
+            <Link to="/web/login" className="text-foreground underline-offset-4 hover:underline">{t('register.login')}</Link>
           </p>
         </CardContent>
       </Card>

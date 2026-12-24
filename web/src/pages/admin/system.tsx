@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { CircleCheck, CircleX, Database, Fingerprint, Mail, Monitor, ShieldCheck, Users } from 'lucide-react'
+import { CircleCheck, CircleX, Fingerprint, Monitor, ShieldCheck, Users } from 'lucide-react'
 import { api } from '@/lib/api'
 import type { SystemStatus } from '@/lib/types'
 import { relativeTime } from '@/lib/format'
@@ -94,27 +94,15 @@ export default function AdminSystemPage() {
 
             <Card>
               <CardHeader>
-                <CardTitle>最近检查</CardTitle>
+                <CardTitle>运行信息</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3 text-sm">
-                <div className="flex items-center gap-2">
-                  <Database className="text-muted-foreground size-4" />
-                  <span>数据库延迟 {data.dbLatencyMs} ms</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Mail className="text-muted-foreground size-4" />
-                  <span>{data.mailConfigured ? 'SMTP 四键齐全' : 'SMTP 未配置，验证码邮件发不出去'}</span>
-                </div>
                 {data.mailLastError && (
                   <p className="text-destructive break-all text-xs">最近发信错误：{data.mailLastError}</p>
                 )}
                 <p className="text-muted-foreground text-xs">
                   {data.runtime} · 数据库 {data.counts.tables} 张表 / {data.counts.indexes} 个索引 · schema {data.schemaVersion}
                 </p>
-                <div className="flex items-center gap-2">
-                  <Fingerprint className="text-muted-foreground size-4" />
-                  <span>{data.passkeysConfigured ? 'WebAuthn RP 已就绪' : 'WebAuthn 未配置'}</span>
-                </div>
               </CardContent>
             </Card>
           </div>

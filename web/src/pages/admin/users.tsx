@@ -134,7 +134,7 @@ export default function AdminUsersPage() {
       await qc.invalidateQueries({ queryKey: ['admin-users'] })
       await qc.invalidateQueries({ queryKey: ['admin-invites'] })
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '发送失败')
+      toast.error(err instanceof Error ? err.message : '邀请发送失败，请重试')
     } finally {
       setBusy(false)
     }
@@ -150,13 +150,13 @@ export default function AdminUsersPage() {
         until: 0,
         reason: reason.trim(),
       })
-      toast.success(`${res.succeeded ?? selected.size} 个已处理，${res.failed ?? 0} 个失败`)
+      toast.success(`成功 ${res.succeeded ?? selected.size} 个，失败 ${res.failed ?? 0} 个`)
       setBulkOpen(false)
       setSelected(new Set())
       setReason('')
       await qc.invalidateQueries({ queryKey: ['admin-users'] })
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '操作失败')
+      toast.error(err instanceof Error ? err.message : '批量操作失败，请重试')
     } finally {
       setBusy(false)
     }
@@ -294,7 +294,7 @@ export default function AdminUsersPage() {
             <EmptyState
               icon={Users}
               title="暂无匹配的用户"
-              description="调整关键词，或邀请第一个用户。"
+              description="调整关键词，或邀请用户。"
             />
           ) : (
             <>
@@ -399,7 +399,7 @@ export default function AdminUsersPage() {
                           className="min-w-0 font-medium [overflow-wrap:anywhere] hover:underline"
                         >
                           {u.email}
-                          {u.isRoot && <Badge variant="secondary" className="ml-1.5">根</Badge>}
+                          {u.isRoot && <Badge variant="secondary" className="ml-2">根</Badge>}
                         </Link>
                         <Link
                           to={`/web/admin/users/${u.uid}`}
@@ -408,11 +408,11 @@ export default function AdminUsersPage() {
                           详情
                         </Link>
                       </div>
-                      <p className="text-muted-foreground mt-0.5 text-xs">
+                      <p className="text-muted-foreground mt-1 text-xs">
                         uid {u.uid}
                         {u.nickname ? ` · ${u.nickname}` : ''} · 注册 {dateOnly(u.createdAt)}
                       </p>
-                      <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
                         <Badge variant={u.role === 'super' ? 'default' : u.role === 'admin' ? 'secondary' : 'outline'}>
                           {roleLabel(u.role)}
                         </Badge>
@@ -455,7 +455,6 @@ export default function AdminUsersPage() {
                 <EmptyState
                   icon={MailPlus}
                   title="还没有邀请记录"
-
                   action={
                     <Button variant="outline" size="sm" onClick={() => setInviteOpen(true)}>
                       <MailPlus /> 邀请用户
@@ -544,7 +543,7 @@ export default function AdminUsersPage() {
                             {inviteState(inv.state)}
                           </Badge>
                         </div>
-                        <p className="text-muted-foreground mt-0.5 text-xs">
+                        <p className="text-muted-foreground mt-1 text-xs">
                           {inv.app || '账号级'} · 过期 {dateOnly(inv.expiresAt)}
                         </p>
                         {inv.state === 'pending' && (
@@ -584,7 +583,7 @@ export default function AdminUsersPage() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>邀请用户</DialogTitle>
-            <DialogDescription>发送一封 24 小时内有效的邀请邮件，对方设置密码后即可登录。</DialogDescription>
+            <DialogDescription>发送 24 小时内有效的邀请邮件，设置密码后即可登录。</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <div className="space-y-2">
@@ -601,7 +600,7 @@ export default function AdminUsersPage() {
                   </option>
                 ))}
               </Select>
-              <p className="text-muted-foreground text-xs">选择项目时，接受后会自动加入该项目的登录名单。</p>
+              <p className="text-muted-foreground text-xs">选择项目后，接受邀请时会加入该项目的登录名单。</p>
             </div>
           </div>
           <DialogFooter>
@@ -651,11 +650,11 @@ export default function AdminUsersPage() {
             <Button variant={bulkKind === 'ban' ? 'destructive' : 'default'} onClick={bulk} disabled={busy}>
               {busy && <Loader2 className="motion-safe:animate-spin" />}
               {bulkKind === 'ban'
-                ? '封禁'
+                ? '封禁账号'
                 : bulkKind === 'unban'
-                  ? '解除'
+                  ? '解除封禁'
                   : bulkKind === 'session_revoke'
-                    ? '退出会话'
+                    ? '吊销所有会话'
                     : '重置密码'}
             </Button>
           </DialogFooter>

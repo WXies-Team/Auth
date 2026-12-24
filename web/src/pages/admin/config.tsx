@@ -32,7 +32,7 @@ const GROUPS: { section: Section; title: string; desc: string; keys: string[] }[
   {
     section: 'common',
     title: 'LLM 大模型',
-    desc: '统一配置各接入应用的模型地址、模型与密钥；保存后 ≤10 秒生效。',
+    desc: '各接入应用的模型地址、模型与密钥；保存后 ≤10 秒生效。',
     keys: ['llm_base_url', 'llm_model', 'llm_api_key'],
   },
   {
@@ -44,7 +44,7 @@ const GROUPS: { section: Section; title: string; desc: string; keys: string[] }[
   {
     section: 'common',
     title: '联网搜索',
-    desc: '食物营养核对走 Parallel free；总开关关闭时客户端保留模型估值，不发搜索请求。',
+    desc: '食物营养核对走 Parallel free；关闭后客户端保留模型估值，不发搜索请求。',
     keys: [
       'search_enabled',
       'search_provider',
@@ -61,19 +61,19 @@ const GROUPS: { section: Section; title: string; desc: string; keys: string[] }[
   {
     section: 'common',
     title: '注册与风险控制',
-    desc: '自助注册默认关闭；「新 IP 强制两步验证」默认开启。',
+    desc: '自助注册默认关闭，新 IP 强制两步验证默认开启。',
     keys: ['allow_self_register', 'risk_new_ip_mfa'],
   },
   {
     section: 'integration',
     title: '邮件发信',
-    desc: '四键齐全后才会真正发信，保存后 ≤10 秒生效。',
+    desc: '四键齐全后才会发信；保存后 ≤10 秒生效。',
     keys: ['mail_smtp_host', 'mail_smtp_port', 'mail_smtp_user', 'mail_smtp_pass'],
   },
   {
     section: 'integration',
     title: '注销钩子',
-    desc: '两个日记服务各自的回环注销地址。共享令牌由服务端环境配置。',
+    desc: '两个日记服务各自的回环注销地址；共享令牌由服务端环境配置。',
     keys: ['hook_calorie_diary', 'hook_expense_diary'],
   },
   {
@@ -85,7 +85,7 @@ const GROUPS: { section: Section; title: string; desc: string; keys: string[] }[
   {
     section: 'advanced',
     title: 'Android Passkey',
-    desc: '原生 App 的签名指纹；只有更换签名时才需要更新。',
+    desc: '原生 App 的签名指纹；更换签名时才需要更新。',
     keys: ['webauthn_opaque_origins'],
   },
   {
@@ -114,7 +114,7 @@ const FIELDS: Record<string, FieldMeta> = {
   allow_self_register: {
     kind: 'bool',
     defaultOn: false,
-    help: '关闭时仅邀请可建号；开启后登录页出现「创建账号」。',
+    help: '关闭时仅邀请可创建账号；开启后登录页显示创建账号入口。',
   },
   risk_new_ip_mfa: {
     kind: 'bool',
@@ -248,7 +248,7 @@ export default function AdminConfigPage() {
     if (!edit) return
     const payload = value.trim()
     if (edit.key === 'llm_base_url' && !validLLMBaseURL(payload)) {
-      toast.error('接口地址必须是 http(s) 链接，例如 https://opencode.ai/inference/go/openai/v1/chat/completions')
+      toast.error('接口地址必须是 http(s) 链接，例如 https://example.com/v1/chat/completions')
       return
     }
     setBusy(true)
@@ -259,7 +259,7 @@ export default function AdminConfigPage() {
       setValue('')
       await qc.invalidateQueries({ queryKey: ['admin-config'] })
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '保存失败')
+      toast.error(err instanceof Error ? err.message : '配置保存失败，请重试')
     } finally {
       setBusy(false)
     }
@@ -272,7 +272,7 @@ export default function AdminConfigPage() {
       await api.put(`/admin/config/${item.key}`, { value: on ? '1' : '0' })
       await qc.invalidateQueries({ queryKey: ['admin-config'] })
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '保存失败')
+      toast.error(err instanceof Error ? err.message : '配置保存失败，请重试')
     } finally {
       setSavingKey(null)
     }
@@ -286,7 +286,7 @@ export default function AdminConfigPage() {
       toast.success(`${label}已恢复默认${meta.defaultOn ? '开启' : '关闭'}，≤10 秒生效`)
       await qc.invalidateQueries({ queryKey: ['admin-config'] })
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '恢复默认失败')
+      toast.error(err instanceof Error ? err.message : '恢复默认失败，请重试')
     } finally {
       setSavingKey(null)
     }
@@ -369,7 +369,7 @@ export default function AdminConfigPage() {
     <div className="space-y-6">
       <PageHeader
         title="配置中心"
-        description="统一管理部署级配置：邮件、注销钩子、模型接入与限额。"
+        description="部署级配置：邮件、注销钩子、模型与限额。"
         actions={
           <Button variant="outline" size="sm" onClick={() => setTestOpen(true)}>
             <Mail /> 发送测试邮件
@@ -428,7 +428,7 @@ export default function AdminConfigPage() {
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                className="text-muted-foreground h-7 px-2 text-xs"
+                                className="text-muted-foreground h-8 px-2 text-xs"
                                 disabled={savingKey === key}
                                 onClick={() => void restoreDefault(item, meta)}
                               >
@@ -465,7 +465,7 @@ export default function AdminConfigPage() {
       <Dialog open={!!edit} onOpenChange={(v) => !v && setEdit(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>编辑「{edit ? LABELS[edit.key] ?? edit.key : ''}」</DialogTitle>
+            <DialogTitle>编辑 {edit ? LABELS[edit.key] ?? edit.key : ''}</DialogTitle>
             <DialogDescription>
               {edit?.secret
                 ? '凭据不回显原值；留空表示不修改，填写新值会整体替换。'
@@ -554,7 +554,7 @@ export default function AdminConfigPage() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>发送测试邮件</DialogTitle>
-            <DialogDescription>用当前 SMTP 配置发一封最小邮件，验证发信链路。</DialogDescription>
+            <DialogDescription>用当前 SMTP 配置发送一封测试邮件。</DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
             <Label htmlFor="test-email">收件邮箱</Label>
@@ -576,7 +576,7 @@ export default function AdminConfigPage() {
                   toast.success('测试邮件已发送，请查收')
                   setTestOpen(false)
                 } catch (err) {
-                  toast.error(err instanceof Error ? err.message : '发送失败')
+                  toast.error(err instanceof Error ? err.message : '发送失败，请检查 SMTP 配置')
                 } finally {
                   setTestBusy(false)
                 }
@@ -591,9 +591,9 @@ export default function AdminConfigPage() {
       <ConfirmDialog
         open={!!clearItem}
         onOpenChange={(v) => !v && setClearItem(null)}
-        title={`清除「${clearItem ? LABELS[clearItem.key] ?? clearItem.key : ''}」？`}
+        title={`清除配置 ${clearItem ? LABELS[clearItem.key] ?? clearItem.key : ''}？`}
         description="会删除这项配置；依赖它的功能立即失效。"
-        confirmLabel="清除"
+        confirmLabel="清除配置"
         destructive
         busy={busy}
         onConfirm={async () => {
@@ -606,7 +606,7 @@ export default function AdminConfigPage() {
             setEdit(null)
             await qc.invalidateQueries({ queryKey: ['admin-config'] })
           } catch (err) {
-            toast.error(err instanceof Error ? err.message : '操作失败')
+            toast.error(err instanceof Error ? err.message : '清除失败，请重试')
           } finally {
             setBusy(false)
           }

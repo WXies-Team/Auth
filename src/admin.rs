@@ -131,7 +131,7 @@ impl FromRequestParts<App> for Admin {
         }
         if !matches!(user.role.as_str(), "admin" | "super") {
             return Err(
-                Error::forbidden("你不是管理后台成员，请联系平台管理员开通").into_response()
+                Error::forbidden("当前账号没有管理后台权限，请联系平台管理员开通").into_response()
             );
         }
         if !user.mfa {
@@ -141,7 +141,7 @@ impl FromRequestParts<App> for Admin {
             return Err(Error::new(
                 StatusCode::UNAUTHORIZED,
                 "reauth_required",
-                "请使用两步验证或通行密钥重新验证身份",
+                "请使用两步验证或 Passkey 重新验证身份",
             )
             .into_response());
         }
@@ -247,7 +247,7 @@ impl Admin {
             return Err(Error::forbidden("只有根管理员可以操作该账号"));
         }
         if scoped && !self.visible(uid, true).await? {
-            return Err(Error::forbidden("你没有该用户的管理权限"));
+            return Err(Error::forbidden("当前账号没有该用户的管理权限"));
         }
         sqlx::query_scalar("SELECT email FROM users WHERE id=?")
             .bind(uid)

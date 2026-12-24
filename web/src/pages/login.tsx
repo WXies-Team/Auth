@@ -119,7 +119,7 @@ export default function LoginPage() {
     void refresh().finally(() => window.location.assign(next))
   }
 
-  function fail(err: unknown, fallback = '登录没有完成，稍后重试') {
+  function fail(err: unknown, fallback = '登录失败，请重试') {
     setError(err instanceof Error ? err.message : fallback)
   }
 
@@ -222,7 +222,7 @@ export default function LoginPage() {
     e.preventDefault()
     setError('')
     if (Array.from(newPassword).length < 8) {
-      setError('新密码至少 8 个字符')
+      setError('新密码至少 8 位')
       return
     }
     if (newPassword !== confirmPassword) {
@@ -245,7 +245,7 @@ export default function LoginPage() {
 
   async function sendCode(purpose: 'login' | 'login_2fa' | 'reset') {
     if (!email.trim()) {
-      setError('先填写邮箱')
+      setError('请先填写邮箱')
       return
     }
     setError('')
@@ -255,7 +255,7 @@ export default function LoginPage() {
       cooldown.start(60)
       showNotice('验证码已发送，5 分钟内有效')
     } catch (err) {
-      const message = err instanceof Error ? err.message : '发送失败'
+      const message = err instanceof Error ? err.message : '验证码发送失败，请重试'
       cooldown.startFromMessage(message)
       fail(err)
     } finally {
@@ -349,7 +349,7 @@ export default function LoginPage() {
                 <Checkbox
                   checked={trustDevice}
                   onCheckedChange={(v) => setTrustDevice(v === true)}
-                  className="mt-0.5"
+                  className="mt-1"
                 />
                 <span>
                   在此设备上信任 30 天
@@ -505,13 +505,13 @@ export default function LoginPage() {
                 <Mail className="size-3.5" />
                 {selfRegister ? (
                   <>
-                    没有账号？
+                    {t('login.noAccount')}
                     <Link to="/web/register" className="text-foreground underline-offset-4 hover:underline">
                       {t('login.create')}
                     </Link>
                   </>
                 ) : (
-                  '没有账号？联系管理员获取邀请链接。'
+                  t('login.inviteHint')
                 )}
               </p>
             </>

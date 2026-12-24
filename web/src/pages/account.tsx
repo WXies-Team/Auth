@@ -30,7 +30,7 @@ import { cn } from '@/lib/utils'
 import { useCodeCooldown } from '@/lib/use-code-cooldown'
 
 async function fileToAvatar(file: File): Promise<string> {
-  if (!file.type.startsWith('image/')) throw new Error('选一张图片')
+  if (!file.type.startsWith('image/')) throw new Error('请选择图片文件')
   const bitmap = await createImageBitmap(file)
   const max = 512
   const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height))
@@ -70,7 +70,7 @@ export default function AccountPage() {
       toast.success('资料已保存')
       await qc.invalidateQueries({ queryKey: ['session'] })
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '没有保存成功，重试')
+      toast.error(err instanceof Error ? err.message : '资料保存失败，请重试')
     } finally {
       setSavingProfile(false)
     }
@@ -89,7 +89,7 @@ export default function AccountPage() {
       })
       qc.setQueryData(['profile'], updated)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '没有保存成功，重试')
+      toast.error(err instanceof Error ? err.message : '资料保存失败，请重试')
     } finally {
       setSavingNotify(false)
     }
@@ -140,7 +140,7 @@ export default function AccountPage() {
                               const avatarImage = await fileToAvatar(file)
                               setDraft((prev) => ({ ...prev, avatarImage }))
                             } catch (err) {
-                              toast.error(err instanceof Error ? err.message : '图片处理失败')
+                              toast.error(err instanceof Error ? err.message : '图片处理失败，请更换图片')
                             } finally {
                               setProcessingImage(false)
                           }
@@ -257,15 +257,15 @@ export default function AccountPage() {
                 a.download = `auth-export-${new Date().toISOString().slice(0, 10)}.json`
                 a.click()
                 URL.revokeObjectURL(url)
-                toast.success('导出已开始下载')
+                toast.success('已开始下载')
               } catch (err) {
-                toast.error(err instanceof Error ? err.message : '导出失败')
+                toast.error(err instanceof Error ? err.message : '导出失败，请重试')
               } finally {
                 setExporting(false)
               }
             }}
           >
-            {exporting ? <Loader2 className="motion-safe:animate-spin" /> : <Download />} {exporting ? '正在导出…' : '导出我的数据'}
+            {exporting ? <Loader2 className="motion-safe:animate-spin" /> : <Download />} {exporting ? '正在导出…' : '导出数据'}
           </Button>
         </CardContent>
       </Card>
@@ -318,7 +318,7 @@ function ChangePasswordForm() {
       setConfirm('')
       setCode('')
     } catch (err) {
-      setError(err instanceof Error ? err.message : '密码没有改成功，重试')
+      setError(err instanceof Error ? err.message : '密码修改失败，请重试')
     } finally {
       setBusy(false)
     }
@@ -360,7 +360,7 @@ function ChangePasswordForm() {
                     cooldown.start(60)
                     toast.success('验证码已发送，5 分钟内有效')
                   } catch (e) {
-                    const message = e instanceof Error ? e.message : '发送失败'
+                    const message = e instanceof Error ? e.message : '验证码发送失败，请重试'
                     cooldown.startFromMessage(message)
                     toast.error(message)
                   } finally {
@@ -421,7 +421,7 @@ function ChangeEmailForm() {
       setPassword('')
       await qc.invalidateQueries({ queryKey: ['session'] })
     } catch (err) {
-      setError(err instanceof Error ? err.message : '邮箱没有改成功，重试')
+      setError(err instanceof Error ? err.message : '邮箱修改失败，请重试')
     } finally {
       setBusy(false)
     }
@@ -454,7 +454,7 @@ function ChangeEmailForm() {
                   cooldown.start(60)
                   toast.success('验证码已发送，5 分钟内有效')
                 } catch (err) {
-                  const message = err instanceof Error ? err.message : '发送失败'
+                  const message = err instanceof Error ? err.message : '验证码发送失败，请重试'
                   cooldown.startFromMessage(message)
                   toast.error(message)
                 } finally {
@@ -468,17 +468,14 @@ function ChangeEmailForm() {
           </div>
         </div>
       </div>
-      <div className="space-y-2">
-        <Label htmlFor="email-pw">当前密码</Label>
-        <PasswordField
-          id="email-pw"
-          label="当前密码"
-          autoComplete="current-password"
-          value={password}
-          onValueChange={setPassword}
-          required
-        />
-      </div>
+      <PasswordField
+        id="email-pw"
+        label="当前密码"
+        autoComplete="current-password"
+        value={password}
+        onValueChange={setPassword}
+        required
+      />
       <Button type="submit" variant="outline" disabled={busy || !email || !code || !password}>
         {busy && <Loader2 className="motion-safe:animate-spin" />} 修改邮箱
       </Button>
@@ -504,7 +501,7 @@ function DeleteAccount({ email, onDone }: { email: string; onDone: () => void })
       toast.success('注销申请已提交，7 天内可撤销')
       onDone()
     } catch (err) {
-      setError(err instanceof Error ? err.message : '提交失败')
+      setError(err instanceof Error ? err.message : '注销申请提交失败，请重试')
     } finally {
       setBusy(false)
     }
@@ -518,7 +515,7 @@ function DeleteAccount({ email, onDone }: { email: string; onDone: () => void })
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>永久注销账号？</DialogTitle>
+            <DialogTitle>注销账号？</DialogTitle>
             <DialogDescription>
               提交后 7 天内可撤销，期间所有设备退出登录；到期后账号与各应用中的业务数据一并删除。
             </DialogDescription>
@@ -544,7 +541,7 @@ function DeleteAccount({ email, onDone }: { email: string; onDone: () => void })
                       cooldown.start(60)
                       toast.success('验证码已发送，5 分钟内有效')
                     } catch (err) {
-                      const message = err instanceof Error ? err.message : '发送失败'
+                      const message = err instanceof Error ? err.message : '验证码发送失败，请重试'
                       cooldown.startFromMessage(message)
                       toast.error(message)
                     } finally {
@@ -558,7 +555,7 @@ function DeleteAccount({ email, onDone }: { email: string; onDone: () => void })
               </div>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="del-phrase">输入「注销」确认</Label>
+              <Label htmlFor="del-phrase">输入注销以确认</Label>
               <Input id="del-phrase" value={phrase} onChange={(e) => setPhrase(e.target.value)} placeholder="注销" />
             </div>
           </div>

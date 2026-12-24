@@ -45,7 +45,7 @@ export default function PasskeysPage() {
     } catch (err) {
       const n = (err as DOMException)?.name
       if (n !== 'NotAllowedError' && n !== 'AbortError') {
-        setError(err instanceof Error ? err.message : '没有添加成功，再试一次；仍失败换浏览器')
+        setError(err instanceof Error ? err.message : 'Passkey 添加失败，请重试；仍失败请更换浏览器')
       }
     } finally {
       setAdding(false)
@@ -57,11 +57,11 @@ export default function PasskeysPage() {
     setBusy(true)
     try {
       await api.patch(`/api/passkeys/${renaming.id}`, { name: name.trim() })
-      toast.success('已改名')
+      toast.success('名称已保存')
       setRenaming(null)
       await qc.invalidateQueries({ queryKey: ['passkeys'] })
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '改名失败')
+      toast.error(err instanceof Error ? err.message : '重命名失败，请重试')
     } finally {
       setBusy(false)
     }
@@ -77,7 +77,7 @@ export default function PasskeysPage() {
       await qc.invalidateQueries({ queryKey: ['passkeys'] })
       await qc.invalidateQueries({ queryKey: ['session'] })
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '删除失败')
+      toast.error(err instanceof Error ? err.message : '删除失败，请重试')
     } finally {
       setBusy(false)
     }
@@ -105,7 +105,7 @@ export default function PasskeysPage() {
           {showSkeleton ? (
             <ListSkeleton rows={2} action />
           ) : !data ? (
-            isLoading ? null : <LoadError subject="通行密钥" retry={refetch} />
+            isLoading ? null : <LoadError subject="Passkey" retry={refetch} />
           ) : rows.length === 0 ? (
             <EmptyState
               icon={Fingerprint}
@@ -168,12 +168,12 @@ export default function PasskeysPage() {
       <Dialog open={!!renaming} onOpenChange={(v) => !v && setRenaming(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>给 Passkey 改名</DialogTitle>
+            <DialogTitle>重命名 Passkey</DialogTitle>
           </DialogHeader>
           <div className="space-y-2">
             <Label htmlFor="pk-name">名称</Label>
             <Input id="pk-name" autoFocus value={name} maxLength={64} onChange={(e) => setName(e.target.value)} />
-            <p className="text-muted-foreground text-xs">例如「MacBook 指纹」「iPhone」。</p>
+            <p className="text-muted-foreground text-xs">例如 MacBook 指纹、iPhone。</p>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setRenaming(null)}>
@@ -189,9 +189,9 @@ export default function PasskeysPage() {
       <ConfirmDialog
         open={!!deleting}
         onOpenChange={(v) => !v && setDeleting(null)}
-        title={`删除「${deleting?.name ?? ''}」？`}
-        description="删除后这把 Passkey 立即不能用于登录。如果你只剩这一种登录方式，将无法再登录。"
-        confirmLabel="删除"
+        title={`删除 ${deleting?.name ?? ''}？`}
+        description="删除后这把 Passkey 立即不能用于登录；若这是唯一登录方式，将无法再登录。"
+        confirmLabel="删除 Passkey"
         destructive
         busy={busy}
         onConfirm={remove}

@@ -32,7 +32,7 @@ export default function ConnectionsPage() {
       setTarget(null)
       await qc.invalidateQueries({ queryKey: ['connected-apps'] })
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '撤销失败')
+      toast.error(err instanceof Error ? err.message : '撤销失败，请重试')
     } finally {
       setBusy(false)
     }
@@ -58,7 +58,7 @@ export default function ConnectionsPage() {
             <EmptyState
               icon={AppWindow}
               title="还没有授权过应用"
-              description="在第三方应用里选择「用 Auth 登录」后，授权记录会出现在这里。"
+              description="在应用中选择用 Auth 登录后，授权记录会出现在这里。"
             />
           ) : (
             <ul className="divide-y">
@@ -81,8 +81,8 @@ export default function ConnectionsPage() {
                         openid: '账号标识',
                         avatar: '查看头像',
                         nickname: '查看昵称',
-                        'profile.write': '编辑昵称、头像',
-                        offline_access: '离线时保持登录并访问资料',
+                        'profile.write': '编辑昵称和头像',
+                        offline_access: '未使用应用时保持登录并访问已授权资料',
                       } as Record<string, string>)[s] ?? s).filter((v, i, a) => a.indexOf(v) === i).join('、') : '账号标识'}
                     </p>
                   </div>
@@ -100,8 +100,8 @@ export default function ConnectionsPage() {
         open={!!target}
         onOpenChange={(v) => !v && setTarget(null)}
         title={`撤销 ${target ? target.name || appLabel(target.app) : ''} 的授权？`}
-        description="该应用将无法再用你的账号登录，直到你重新授权。"
-        confirmLabel="撤销"
+        description="该应用将无法再用当前账号登录，直到重新授权。"
+        confirmLabel="撤销授权"
         destructive
         busy={busy}
         onConfirm={revoke}

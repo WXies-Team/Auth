@@ -28,7 +28,7 @@ export default function AdminOverviewPage() {
   const list = projects.data?.projects
   return (
     <div className="space-y-6">
-      <PageHeader title="管理概览" description={session?.role === 'super' ? '全站项目与活跃会话。' : '仅显示你有权管理的项目与会话。'}
+      <PageHeader title="管理概览" description={session?.role === 'super' ? '全站项目与活跃会话' : '仅显示有管理权限的项目与会话'}
         actions={<Button variant="outline" disabled={busy} onClick={() => {
           void projects.refetch()
           void sessions.refetch()

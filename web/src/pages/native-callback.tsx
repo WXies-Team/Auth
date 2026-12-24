@@ -23,7 +23,7 @@ export default function NativeCallback() {
   async function copy() {
     try {
       await navigator.clipboard.writeText(window.location.href)
-      setNotice('已复制，请立即切回应用粘贴。')
+      setNotice('已复制，切回应用粘贴。')
     } catch {
       setNotice('请手动复制浏览器地址栏中的完整地址。')
     }
@@ -37,7 +37,7 @@ export default function NativeCallback() {
             {!valid ? '请回到应用重新发起登录。' : desktop
               ? '复制回跳地址，60 秒内粘贴到应用的账号页。地址包含一次性授权码，请勿分享。'
               : android
-                ? '授权已完成。请点击下方按钮返回应用；若系统尚未完成链接校验，更新或重新安装应用后即可自动返回。'
+                ? '点击下方按钮返回应用。若系统仍未打开应用，更新或重新安装后重试。'
                 : '如果应用没有自动打开，请从应用重新发起登录。'}
           </CardDescription>
         </CardHeader>
@@ -52,9 +52,7 @@ export default function NativeCallback() {
             <Button className="w-full" asChild>
               <a href={openApp}>打开{name}</a>
             </Button>
-            <p className="text-muted-foreground text-xs">
-              一次性授权码 60 秒内有效，请直接点击按钮。若仍停留在浏览器，请更新或重新安装应用后重试。
-            </p>
+            <p className="text-muted-foreground text-xs">一次性授权码 60 秒内有效。</p>
           </CardContent>
         )}
       </Card>

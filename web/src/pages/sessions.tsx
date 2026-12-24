@@ -36,7 +36,7 @@ export default function SessionsPage() {
       setTarget(null)
       await qc.invalidateQueries({ queryKey: ['sessions'] })
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '没有退出成功，重试')
+      toast.error(err instanceof Error ? err.message : '退出失败，请重试')
     } finally {
       setBusy(false)
     }
@@ -50,7 +50,7 @@ export default function SessionsPage() {
       setRevokeOthers(false)
       await qc.invalidateQueries({ queryKey: ['sessions'] })
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '没有退出成功，重试')
+      toast.error(err instanceof Error ? err.message : '退出失败，请重试')
     } finally {
       setBusy(false)
     }
@@ -129,7 +129,7 @@ export default function SessionsPage() {
             <span className="font-medium">{target?.device || '未知设备'}</span> 将立即失去访问权限，需要重新登录。
           </>
         }
-        confirmLabel="退出"
+        confirmLabel="退出这台设备"
         destructive
         busy={busy}
         onConfirm={kick}
@@ -139,7 +139,7 @@ export default function SessionsPage() {
         onOpenChange={setRevokeOthers}
         title={`退出其他 ${others.length} 台设备？`}
         description="这些设备会立即失去访问权限，本机保持登录。"
-        confirmLabel="全部退出"
+        confirmLabel="退出其他设备"
         destructive
         busy={busy}
         onConfirm={kickOthers}

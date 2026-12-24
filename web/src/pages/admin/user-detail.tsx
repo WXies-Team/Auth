@@ -21,6 +21,7 @@ import { useAuth } from '@/lib/auth'
 import { APPS } from '@/lib/apps'
 import type { AdminUserDetail, AuditRow, BanInfo, Page, Passkey } from '@/lib/types'
 import { dateOnly, dateTime, relativeTime } from '@/lib/format'
+import { actionLabel } from '@/lib/security-log'
 import { PageHeader } from '@/components/ui/page-header'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -81,7 +82,7 @@ export default function AdminUserDetailPage() {
       await refresh()
       return true
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '修改失败')
+      toast.error(err instanceof Error ? err.message : '角色修改失败，请重试')
       return false
     } finally {
       setBusy(false)
@@ -95,7 +96,7 @@ export default function AdminUserDetailPage() {
       toast.success('已吊销该用户全部会话')
       await refresh()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '操作失败')
+      toast.error(err instanceof Error ? err.message : '吊销会话失败，请重试')
     } finally {
       setBusy(false)
     }
@@ -108,7 +109,7 @@ export default function AdminUserDetailPage() {
       toast.success('会话已吊销')
       await refresh()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '操作失败')
+      toast.error(err instanceof Error ? err.message : '吊销会话失败，请重试')
     } finally {
       setKickingSession(null)
     }
@@ -121,7 +122,7 @@ export default function AdminUserDetailPage() {
       toast.success('已解除封禁')
       await refresh()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '操作失败')
+      toast.error(err instanceof Error ? err.message : '解除封禁失败，请重试')
     } finally {
       setUnbanning(null)
     }
@@ -135,7 +136,7 @@ export default function AdminUserDetailPage() {
       setDialog(null)
       await refresh()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '操作失败')
+      toast.error(err instanceof Error ? err.message : '重置两步验证失败，请重试')
     } finally {
       setBusy(false)
     }
@@ -149,7 +150,7 @@ export default function AdminUserDetailPage() {
       setDialog(null)
       await refresh()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '操作失败')
+      toast.error(err instanceof Error ? err.message : '重置资料失败，请重试')
     } finally {
       setBusy(false)
     }
@@ -361,7 +362,7 @@ export default function AdminUserDetailPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>危险操作</CardTitle>
+            <CardTitle>账号操作</CardTitle>
 
           </CardHeader>
           <CardContent className="space-y-2">
@@ -392,7 +393,7 @@ export default function AdminUserDetailPage() {
                 <EmptyState
                   icon={MonitorSmartphone}
                   title="没有活跃会话"
-                  description="该账号当前没有登录中的设备；异常登录可在「会话总览」里逐个吊销。"
+                  description="该账号当前没有登录中的设备；异常登录可在会话总览里逐个吊销。"
                   action={
                     <Button variant="outline" size="sm" asChild>
                       <Link to="/web/admin/sessions">查看会话总览</Link>
@@ -466,7 +467,6 @@ export default function AdminUserDetailPage() {
                 <EmptyState
                   icon={ShieldCheck}
                   title="没有相关安全事件"
-
                   action={
                     <Button variant="outline" size="sm" asChild>
                       <Link to="/web/admin/audit">查看审计日志</Link>
@@ -477,10 +477,10 @@ export default function AdminUserDetailPage() {
               ) : (
                 audit.data!.items.map((row) => (
                   <div key={row.id} className="flex flex-wrap items-start gap-3 px-4 py-4 sm:px-6">
-                    <ShieldCheck className="text-muted-foreground mt-0.5 size-4" />
+                    <ShieldCheck className="text-muted-foreground mt-1 size-4" />
                     <div className="min-w-0 flex-1">
                       <p className="text-sm">
-                        {row.action}
+                        {actionLabel(row.action)}
                         {row.result !== 'ok' && <Badge variant="destructive" className="ml-2">失败</Badge>}
                       </p>
                       <p className="text-muted-foreground text-xs">
@@ -501,7 +501,7 @@ export default function AdminUserDetailPage() {
           if (!v && busy) return
           if (!v) setPendingRole(null)
         }}
-        title={`变更为「${roleName(pendingRole)}」？`}
+        title={`变更为${roleName(pendingRole)}？`}
         description={`当前角色：${roleName(data.role)}。变更立即生效，并写入审计。`}
         confirmLabel="变更角色"
         busy={busy}
@@ -539,7 +539,7 @@ export default function AdminUserDetailPage() {
         onOpenChange={(v) => !v && setDialog(null)}
         title="重置两步验证与 Passkey？"
         description="会清空该用户的两步验证因子与全部 Passkey，并吊销全部会话。对方需要用密码重新登录并重新绑定。"
-        confirmLabel="重置并吊销会话"
+        confirmLabel="重置两步验证与 Passkey"
         destructive
         busy={busy}
         onConfirm={resetMfa}
@@ -582,7 +582,7 @@ export default function AdminUserDetailPage() {
                   await api.post(`/admin/users/${uid}/impersonate`, { reason: impReason.trim() })
                   window.location.assign('/web/console')
                 } catch (err) {
-                  toast.error(err instanceof Error ? err.message : '模拟失败')
+                  toast.error(err instanceof Error ? err.message : '模拟失败，请重试')
                   setBusy(false)
                 }
               }}
@@ -659,7 +659,7 @@ function ResetPasswordDialog({
       onDone(res.temporaryPassword || '')
       setPassword('')
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '重置失败')
+      toast.error(err instanceof Error ? err.message : '重置失败，请重试')
     } finally {
       setBusy(false)
     }
@@ -734,7 +734,7 @@ function ChangeEmailDialog({
       setEmail('')
       onDone()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '修改失败')
+      toast.error(err instanceof Error ? err.message : '邮箱修改失败，请重试')
     } finally {
       setBusy(false)
     }
@@ -795,7 +795,7 @@ function BanDialog({
       toast.success('已封禁')
       onDone()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '封禁失败')
+      toast.error(err instanceof Error ? err.message : '封禁失败，请重试')
     } finally {
       setBusy(false)
     }
@@ -856,7 +856,7 @@ function ProfileResetDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>重置资料</DialogTitle>
-          <DialogDescription>清除用户自设的头像或昵称，回到邮箱前缀回退。</DialogDescription>
+          <DialogDescription>清除头像或昵称，恢复为默认值。</DialogDescription>
         </DialogHeader>
         <div className="space-y-2">
           <label className="flex items-center gap-2 text-sm">
