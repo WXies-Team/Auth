@@ -1299,9 +1299,11 @@ async fn account_security_admin_and_internal_mysql() {
     // --- deletion grace, cancellation, expired hook failure and retry ---
     let (cal_url, cal, cal_task) = start_hook().await;
     let (exp_url, exp, exp_task) = start_hook().await;
+    let (short_url, short, short_task) = start_hook().await;
     for (key, value) in [
         ("hook_calorie_diary", &cal_url),
         ("hook_expense_diary", &exp_url),
+        ("hook_shortener", &short_url),
     ] {
         sqlx::query("INSERT INTO app_config(`key`,`value`) VALUES(?,?) ON DUPLICATE KEY UPDATE `value`=VALUES(`value`)")
             .bind(key)
@@ -1470,6 +1472,10 @@ async fn account_security_admin_and_internal_mysql() {
         exp.calls.lock().unwrap().last().cloned(),
         Some((hook.clone(), del_uid))
     );
+    assert_eq!(
+        short.calls.lock().unwrap().last().cloned(),
+        Some((hook.clone(), del_uid))
+    );
     let anonymized: String = sqlx::query_scalar(
         "SELECT actor_email FROM audit_logs WHERE actor_uid=? AND action='test.delete' LIMIT 1",
     )
@@ -1480,6 +1486,7 @@ async fn account_security_admin_and_internal_mysql() {
     assert_eq!(anonymized, "");
     cal_task.abort();
     exp_task.abort();
+    short_task.abort();
 
     // --- internal endpoints ---
     let (_, config_out) = call(
@@ -1663,6 +1670,7 @@ async fn account_security_admin_and_internal_mysql() {
         "ai_daily_global",
         "hook_calorie_diary",
         "hook_expense_diary",
+        "hook_shortener",
     ] {
         let _ = sqlx::query("DELETE FROM app_config WHERE `key`=?")
             .bind(key)
