@@ -4,9 +4,9 @@ Rust 1.100.1 + MySQL 统一账号服务（`auth.horatio.cn`）：注册登录、
 
 ## 命令
 
-- `cargo +1.100.1 test --locked`
-- `cargo +1.100.1 build --locked --release --bin auth-server`
-- `ci/build-server.sh`：在 `web/` 执行 `npm ci && npm run build`，测试并打包 `dist/server.tar`（含 `internal/ui/dist` 与 `internal/ui/static`）；部署时 `AUTH_UI_DIR` 指向安装目录下 `internal/ui` 的绝对路径。
+- 本地最小编译认证（编写代码时只跑这些）：服务端 `cargo +1.100.1 check --locked --all-targets`；改前端/图标后 `cd web && npm run build`（缺依赖先 `npm ci --prefer-offline --no-audit --no-fund --no-update-notifier`）
+- 完整构建必须交给 GitHub Actions：`.github/workflows/deploy-server.yml` 调 `ci/build-server.sh`，执行 `npm ci` + 前端构建 + `cargo test --locked` + release 构建并打包 `dist/server.tar`（含 `internal/ui/dist` 与 `internal/ui/static`）；部署时 `AUTH_UI_DIR` 指向安装目录下 `internal/ui` 的绝对路径。
+- 本地不运行 `ci/build-server.sh`、`cargo test` 全量流程或 `cargo build --release` 打包。
 - 本地运行需要 MySQL 与 `MYSQL_DSN`、`JWT_SECRET`、`TOTP_ENC_KEY`、`OIDC_SIGNING_KEY_FILE`、`INTERNAL_HOOK_TOKEN`。
 
 ## 硬约束
@@ -25,5 +25,6 @@ Rust 1.100.1 + MySQL 统一账号服务（`auth.horatio.cn`）：注册登录、
 
 ## 验证
 
-- `ci/build-server.sh` 本地通过；端点 JSON 变更与两个日记客户端同批；diff 中无 `.env` 或真实密钥。
+- 编写代码时本地只跑最小 build 验证并汇报：`cargo +1.100.1 check --locked --all-targets`；改前端/图标后 `cd web && npm run build`；端点 JSON 变更与两个日记客户端同批；diff 中无 `.env` 或真实密钥。
+- 完整 build、测试与 `dist/server.tar` 打包必须交给 GitHub Actions（`.github/workflows/deploy-server.yml`）；本地不运行 `ci/build-server.sh` 或 release 打包，需要完整产物时手动触发 workflow。
 - 未运行的检查注明；同一失败检查连续两次不过，停下报告假设与下一步。
