@@ -45,11 +45,11 @@ fn scopes_are_normalized_and_described() {
     assert_eq!(
         scope_descriptions("openid avatar nickname profile.write offline_access"),
         [
-            "你的账号标识（uid）",
-            "查看你的头像",
-            "查看你的昵称",
-            "编辑你的昵称和头像",
-            "在你未使用应用时继续访问已授权资料并保持登录"
+            "账号标识（uid）",
+            "查看头像",
+            "查看昵称",
+            "编辑昵称和头像",
+            "未使用应用时保持登录并访问已授权资料"
         ]
     );
     for invalid in [
@@ -295,11 +295,11 @@ async fn oidc_mysql() {
     assert_eq!(
         info["scopes"],
         json!([
-            "你的账号标识（uid）",
-            "查看你的头像",
-            "查看你的昵称",
-            "编辑你的昵称和头像",
-            "在你未使用应用时继续访问已授权资料并保持登录"
+            "账号标识（uid）",
+            "查看头像",
+            "查看昵称",
+            "编辑昵称和头像",
+            "未使用应用时保持登录并访问已授权资料"
         ])
     );
     let decision = || {

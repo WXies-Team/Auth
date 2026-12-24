@@ -10,7 +10,7 @@ const ACTION_LABEL: Record<string, string> = {
   'email.change': '修改邮箱',
   'user.email_change': '修改邮箱',
   'passkey.create': '添加 Passkey',
-  'passkey.rename': 'Passkey 改名',
+  'passkey.rename': '重命名 Passkey',
   'passkey.delete': '删除 Passkey',
   'totp.setup': '开始绑定两步验证',
   'totp.enable': '开启两步验证',

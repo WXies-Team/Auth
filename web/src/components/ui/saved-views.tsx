@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 
 // 管理台筛选器的「保存视图」（W12）：命名后存 localStorage（每页一个 key），
-// 刷新/换页后仍能一键恢复。纯前端便利功能——不存服务端，不参与权限判定。
+// 刷新/换页后仍可恢复。纯前端便利功能——不存服务端，不参与权限判定。
 //
 // state 由调用页给（当前筛选值），onApply 由调用页恢复。视图里不存 page：
 // 恢复筛选后回到第 1 页，避免「保存时在第 5 页、恢复时该页已不存在」。
@@ -41,7 +41,7 @@ export function SavedViews<T extends Record<string, string>>({
   const save = () => {
     const key = name.trim()
     if (!key) {
-      toast.error('请先给视图起个名字')
+      toast.error('请填写视图名称')
       return
     }
     persist({ ...views, [key]: state })

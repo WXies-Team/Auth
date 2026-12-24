@@ -39,7 +39,7 @@ pub(super) async fn policy(
         return Err(Error::forbidden("当前账号没有此项目的访问权限"));
     }
     if row.mfa_required && (!verified || !row.has_factor) {
-        return Err(Error::forbidden("请使用两步验证或通行密钥重新登录"));
+        return Err(Error::forbidden("请使用两步验证或 Passkey 重新登录"));
     }
     let days = if row.days > 0 { row.days.min(90) } else { 90 };
     Ok((row.email, row.token_version, i64::from(days) * DAY))

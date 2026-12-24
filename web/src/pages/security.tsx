@@ -64,7 +64,7 @@ export default function SecurityPage() {
       setSaved(false)
       setCode('')
     } catch (err) {
-      setError(err instanceof Error ? err.message : '无法开始绑定')
+      setError(err instanceof Error ? err.message : '无法开始绑定，请重试')
     } finally {
       setBusy(false)
     }
@@ -108,7 +108,7 @@ export default function SecurityPage() {
       setCode('')
       await refresh()
     } catch (err) {
-      setError(err instanceof Error ? err.message : '操作失败')
+      setError(err instanceof Error ? err.message : action === 'disable' ? '关闭两步验证失败，请重试' : '重新生成恢复码失败，请重试')
     } finally {
       setBusy(false)
     }
@@ -153,9 +153,7 @@ export default function SecurityPage() {
             <CardTitle className="flex items-center gap-2">
               恢复码 <Badge variant="warning">只显示这一次</Badge>
             </CardTitle>
-            <CardDescription>
-              每枚只能使用一次。请现在保存到密码管理器或打印出来；关闭页面后无法再次查看。
-            </CardDescription>
+            <CardDescription>每枚只能使用一次，关闭页面后无法再次查看。</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="bg-muted grid grid-cols-2 gap-2 rounded-lg p-4 font-mono text-sm">
@@ -165,7 +163,7 @@ export default function SecurityPage() {
             </div>
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" onClick={download}>
-                <Download /> 下载
+                <Download /> 下载恢复码
               </Button>
               <Button variant="outline" onClick={() => window.print()}>
                 <Printer /> 打印
@@ -175,7 +173,7 @@ export default function SecurityPage() {
               </Button>
             </div>
             <label className="flex items-start gap-2 text-sm">
-              <Checkbox checked={saved} onCheckedChange={(v) => setSaved(v === true)} className="mt-0.5" />
+              <Checkbox checked={saved} onCheckedChange={(v) => setSaved(v === true)} className="mt-1" />
               <span>我已保存恢复码，之后无法再次查看</span>
             </label>
             <Button disabled={!saved} onClick={() => { setCodes(null); setSaved(false) }}>
@@ -195,10 +193,10 @@ export default function SecurityPage() {
               <div className="min-w-0 flex-1 space-y-2">
                 <p className="text-sm font-medium">手动输入密钥</p>
                 <div className="flex items-center gap-1">
-                  <code className="bg-muted min-w-0 flex-1 truncate rounded-md px-2 py-1.5 font-mono text-xs">{setup.secret}</code>
+                  <code className="bg-muted min-w-0 flex-1 truncate rounded-md px-2 py-2 font-mono text-xs">{setup.secret}</code>
                   <CopyButton value={setup.secret} />
                 </div>
-                <p className="text-muted-foreground text-xs">也可以复制 otpauth:// 链接到验证器。</p>
+                <p className="text-muted-foreground text-xs">或复制 otpauth:// 链接到验证器。</p>
                 <CopyButton value={setup.otpauthUri} label="复制链接" size="sm" />
               </div>
             </div>
@@ -236,7 +234,7 @@ export default function SecurityPage() {
               <Progress value={total ? (left / total) * 100 : 0} aria-label="恢复码剩余" />
               {left === 0 && (
                 <p className="flex items-center gap-2 text-xs text-warning">
-                  <TriangleAlert className="size-3.5" /> 恢复码已用尽，建议立即重新生成。
+                  <TriangleAlert className="size-3.5" /> 恢复码已用尽，请重新生成。
                 </p>
               )}
             </div>
@@ -256,14 +254,12 @@ export default function SecurityPage() {
             <CardTitle className="flex items-center gap-2">
               未开启 <Badge variant="warning">建议开启</Badge>
             </CardTitle>
-            <CardDescription>绑定后，即使密码泄露，攻击者也需要你的验证器才能登录。</CardDescription>
+            <CardDescription>登录时除密码外还需验证器动态码。</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <ul className="text-muted-foreground space-y-1 text-sm">
-              <li>支持 Google Authenticator、1Password、Bitwarden 等两步验证应用。</li>
-              <li>开启时一次性发放 10 枚恢复码，忘记带手机时使用。</li>
-              <li>关闭或重生成恢复码需要验证当前动态码或一枚恢复码。</li>
-            </ul>
+            <p className="text-muted-foreground text-sm">
+              支持 Google Authenticator、1Password、Bitwarden 等验证器；开启时发放 10 枚一次性恢复码，关闭或重新生成需验证动态码或恢复码。
+            </p>
             <Button onClick={startSetup} disabled={busy}>
               {busy ? <Loader2 className="animate-spin" /> : <ShieldCheck />} 开始绑定
             </Button>
@@ -275,7 +271,7 @@ export default function SecurityPage() {
         <CardHeader>
           <CardTitle>可信设备</CardTitle>
           <CardDescription>
-            在这些设备上登录时跳过两步验证，30 天后失效。换浏览器或清除 cookie 后也会失效。
+            在这些设备上登录时跳过两步验证，30 天后失效；换浏览器或清除 cookie 后失效。
           </CardDescription>
         </CardHeader>
         <CardContent className="p-0">
@@ -326,7 +322,7 @@ export default function SecurityPage() {
             setRevokeTrusted(null)
             await trusted.refetch()
           } catch (err) {
-            toast.error(err instanceof Error ? err.message : '撤销失败')
+            toast.error(err instanceof Error ? err.message : '撤销失败，请重试')
           } finally {
             setBusy(false)
           }
@@ -339,8 +335,8 @@ export default function SecurityPage() {
             <DialogTitle>{action === 'disable' ? '关闭两步验证？' : '重新生成恢复码？'}</DialogTitle>
             <DialogDescription>
               {action === 'disable'
-                ? '关闭后账号只剩密码一道防线。需要验证当前动态码或一枚恢复码。'
-                : '旧恢复码会立即全部作废，新的一组只在关闭弹窗后显示一次。'}
+                ? '关闭后登录不再要求动态验证码，恢复码同时失效。需要验证当前动态码或一枚恢复码。'
+                : '旧恢复码立即作废，新恢复码只显示一次。'}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">

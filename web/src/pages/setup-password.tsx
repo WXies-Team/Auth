@@ -40,10 +40,10 @@ export default function SetupPasswordPage() {
     setBusy(true)
     try {
       await api.post('/web/setup-password', { token, password })
-      toast.success('密码已设置，请用新密码登录')
+      toast.success('密码已设置')
       navigate('/web/login', { replace: true })
     } catch (err) {
-      setError(err instanceof Error ? err.message : '设置失败')
+      setError(err instanceof Error ? err.message : '密码设置失败，请重试')
     } finally {
       setBusy(false)
     }

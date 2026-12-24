@@ -37,13 +37,13 @@ pub(crate) async fn notify_login(
         name(app)
     };
     let (title, preheader) = if device_new {
-        ("新设备登录", "你的账号刚刚在新设备上登录。")
+        ("新设备登录", "账号刚刚在新设备上登录。")
     } else {
-        ("新地点登录", "你的账号刚刚在新地点登录。")
+        ("新地点登录", "账号刚刚在新地点登录。")
     };
     let msg = Body::new(app, title, preheader)
         .details(&[("设备", &fingerprint), ("项目", project), ("IP", ip)])
-        .paragraph("如果不是你本人登录，请立即检查会话并修改密码。")
+        .paragraph("如非本人登录，请立即检查会话并修改密码。")
         .action("检查会话", "https://auth.horatio.cn/web/console/sessions")
         .finish();
     send(pool, &email, msg).await

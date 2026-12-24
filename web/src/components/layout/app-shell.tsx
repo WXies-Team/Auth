@@ -115,7 +115,7 @@ function NavList({ items, onSelect }: { items: NavItem[]; onSelect?: (to: string
   }, [])
 
   return (
-    <nav ref={navRef} className="relative space-y-0.5">
+    <nav ref={navRef} className="relative space-y-1">
       {bar && (
         <span
           aria-hidden="true"
@@ -144,7 +144,7 @@ function NavList({ items, onSelect }: { items: NavItem[]; onSelect?: (to: string
             }
             aria-current={active ? 'page' : undefined}
             className={cn(
-              'relative z-10 flex items-center gap-2 rounded-md px-2.5 py-2 text-sm font-medium transition-colors max-[900px]:py-3',
+              'relative z-10 flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors max-[900px]:py-3',
               '[&_svg]:transition-transform [&_svg]:duration-150 [&:active_svg]:scale-90',
               active ? 'text-foreground' : 'text-muted-foreground hover:bg-sidebar-accent hover:text-foreground',
             )}
@@ -208,7 +208,7 @@ function SidebarBody({ onSelect }: { onSelect?: (to: string) => void }) {
                   }
                 : undefined
             }
-            className="text-muted-foreground hover:bg-sidebar-accent hover:text-foreground flex items-center gap-2 rounded-md px-2.5 py-2 text-sm font-medium max-[900px]:py-3"
+            className="text-muted-foreground hover:bg-sidebar-accent hover:text-foreground flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium max-[900px]:py-3"
           >
             <LayoutDashboard className="size-4" /> {t('nav.backConsole')}
           </Link>
@@ -224,11 +224,11 @@ function SidebarBody({ onSelect }: { onSelect?: (to: string) => void }) {
                     }
                   : undefined
               }
-              className="text-muted-foreground hover:bg-sidebar-accent hover:text-foreground flex items-center gap-2 rounded-md px-2.5 py-2 text-sm font-medium max-[900px]:py-3"
+              className="text-muted-foreground hover:bg-sidebar-accent hover:text-foreground flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium max-[900px]:py-3"
             >
               <ShieldCheck className="size-4" /> {t('nav.adminConsole')}
               {!session?.totpEnabled && (session?.passkeyCount ?? 0) === 0 && (
-                <span className="rounded bg-warning/15 px-1.5 py-0.5 text-xs font-medium text-warning">
+                <span className="rounded bg-warning/15 px-2 py-1 text-xs font-medium text-warning">
                   待绑定两步验证
                 </span>
               )}
@@ -285,7 +285,7 @@ function AccountMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="gap-2 px-1.5" aria-label={`账号菜单：${session.email}`}>
+        <Button variant="ghost" className="gap-2 px-2" aria-label={`账号菜单：${session.email}`}>
           <Avatar className="size-7">
             <AvatarImage src={avatarDataUrl(profile?.avatarImage)} alt="" />
             <AvatarFallback style={{ background: color, color: '#fff' }}>{initials(name)}</AvatarFallback>
@@ -302,12 +302,12 @@ function AccountMenu() {
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <Link to="/web/console/account">
-            <CircleUserRound /> 账号设置
+            <CircleUserRound /> 账号
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link to="/web/console/security">
-            <ShieldCheck /> 安全设置
+            <ShieldCheck /> 两步验证
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
@@ -344,7 +344,7 @@ function Topbar({ onSearch }: { onSearch: () => void }) {
   const inAdmin = location.pathname.startsWith('/web/admin')
   const title = inAdmin ? t('nav.adminSection') : t('nav.consoleSection')
   return (
-    <header className="bg-background/80 sticky top-0 z-30 flex h-14 items-center gap-3 border-b px-4 backdrop-blur-md">
+    <header className="bar-glass sticky top-0 z-30 flex h-14 items-center gap-3 border-b px-4">
       <Sheet open={navOpen} onOpenChange={setNavOpen}>
         <SheetTrigger asChild>
           <Button variant="ghost" size="icon" className="min-[900px]:hidden" aria-label="打开导航">
@@ -384,7 +384,7 @@ function ImpersonationBanner() {
     }
   }
   return (
-    <div className="page-enter bg-warning text-warning-foreground sticky top-0 z-40 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 px-3 py-1.5 text-center text-xs font-medium">
+    <div className="page-enter bg-warning text-warning-foreground sticky top-0 z-40 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 px-3 py-2 text-center text-xs font-medium">
       <span>
         模拟查看中：{session.email} · 由 {session.impersonatorEmail || '平台管理员'} 发起 · 只读，15 分钟后自动结束
       </span>
@@ -392,7 +392,7 @@ function ImpersonationBanner() {
         type="button"
         onClick={() => void stop()}
         disabled={busy}
-        className="border-warning-foreground/40 hover:bg-warning-foreground/15 rounded border px-2 py-0.5 font-semibold disabled:opacity-60"
+        className="border-warning-foreground/40 hover:bg-warning-foreground/15 rounded border px-2 py-1 font-semibold disabled:opacity-60"
       >
         {busy ? '正在退出' : '退出模拟'}
       </button>
@@ -448,7 +448,7 @@ function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (
               }
             }}
           />
-          <kbd className="text-muted-foreground rounded border px-1.5 py-0.5 text-xs">Esc</kbd>
+          <kbd className="text-muted-foreground rounded border px-2 py-1 text-xs">Esc</kbd>
         </div>
         <div role="listbox" id={listId} aria-label={t('shell.paletteTitle')} className="max-h-72 overflow-y-auto p-1">
           {items.length === 0 ? (
@@ -564,11 +564,11 @@ function AdminMfaNotice() {
       <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2 text-sm sm:px-6">
         <ShieldAlert className="size-4 shrink-0 text-warning" />
         <p className="min-w-0 flex-1">
-          你是{session.role === 'super' ? '平台管理员' : '项目管理员'}，但尚未绑定两步验证：
-          <span className="font-medium">管理后台暂不可用</span>，绑定后立即恢复。
+          当前账号为{session.role === 'super' ? '平台管理员' : '项目管理员'}，尚未绑定两步验证。
+          <span className="font-medium">管理后台暂不可用</span>，绑定后恢复。
         </p>
         <Button size="sm" asChild>
-          <Link to="/web/console/security">去绑定</Link>
+          <Link to="/web/console/security">绑定两步验证</Link>
         </Button>
       </div>
     </div>
@@ -585,17 +585,14 @@ function AdminMFARequired() {
         <CardHeader>
           <CardTitle>管理后台需要两步验证</CardTitle>
           <CardDescription>
-            你已拥有管理权限，但管理后台涉及全站用户数据，必须先绑定两步验证或 Passkey 才能访问。
+            管理后台涉及全站用户数据，需先绑定两步验证或 Passkey 才能访问。
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
-          <p className="text-muted-foreground text-sm">
-            绑定后回到这里即可查看用户、会话与审计数据。两步验证同时保护你的账号：即使密码泄露，攻击者也无法直接进入后台。
-          </p>
           <div className="flex flex-wrap gap-2">
             <Button asChild>
               <Link to="/web/console/security">
-                <ShieldCheck /> 去绑定两步验证
+                <ShieldCheck /> 绑定两步验证
               </Link>
             </Button>
             <Button variant="outline" asChild>

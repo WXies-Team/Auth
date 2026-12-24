@@ -21,7 +21,7 @@ export function ListSkeleton({
       {Array.from({ length: rows }).map((_, i) => (
         <div key={i} className="flex items-start gap-3 px-4 py-4 sm:px-6">
           <Skeleton className="size-9 shrink-0 rounded-md" />
-          <div className="min-w-0 flex-1 space-y-2 py-0.5">
+          <div className="min-w-0 flex-1 space-y-2 py-1">
             <Skeleton className={i % 2 === 0 ? 'h-4 w-2/5' : 'h-4 w-1/3'} />
             <Skeleton className={i % 2 === 0 ? 'h-3 w-3/5' : 'h-3 w-2/3'} />
             <Skeleton className="h-3 w-1/4" />
