@@ -72,8 +72,8 @@ const GROUPS: { section: Section; title: string; desc?: string; keys: string[] }
   {
     section: 'integration',
     title: '注销钩子',
-    desc: '两个日记服务各自的回环注销地址；共享令牌由服务端环境配置。',
-    keys: ['hook_calorie_diary', 'hook_expense_diary'],
+    desc: '两个日记服务与短链服务的注销地址；共享令牌由服务端环境配置。',
+    keys: ['hook_calorie_diary', 'hook_expense_diary', 'hook_shortener'],
   },
   {
     section: 'integration',
@@ -190,6 +190,7 @@ const LABELS: Record<string, string> = {
   mail_smtp_pass: 'SMTP 密码',
   hook_calorie_diary: '热量日记注销地址',
   hook_expense_diary: '开支日记注销地址',
+  hook_shortener: '短链注销地址',
   webauthn_opaque_origins: 'Android origin',
   llm_base_url: '接口地址',
   llm_model: '模型名',

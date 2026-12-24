@@ -40,12 +40,13 @@ cargo +1.100.1 test --locked -- --include-ignored
 
 `127.0.0.1:8869` 只供同机服务使用。禁止向外代理 `/internal/*`。除只读头像 `GET /internal/avatar/{uid}` 外，所有内部请求必须携带 `X-Internal-Token`。两个日记服务分别向 `POST /internal/verify` 提交 `{token,app}`，成功返回 `{uid,email,app}`。内部配置、AI 额度、联网搜索和账号并入也只走该监听。
 
-`app_config` 保存 SMTP、注册开关、风险策略、推送管理令牌、模型及搜索配置。SMTP 使用 `mail_smtp_host`、`mail_smtp_port`、`mail_smtp_user`、`mail_smtp_pass`。注册默认关闭。注销地址必须分别配置：
+`app_config` 保存 SMTP、注册开关、风险策略、推送管理令牌、模型及搜索配置。SMTP 使用 `mail_smtp_host`、`mail_smtp_port`、`mail_smtp_user`、`mail_smtp_pass`。注册默认关闭。注销地址必须分别配置；短链服务需在 FPM pool 注入同一 `INTERNAL_HOOK_TOKEN`：
 
 | 键 | 地址 |
 | --- | --- |
 | `hook_calorie_diary` | `http://127.0.0.1:8866/internal/delete-user` |
 | `hook_expense_diary` | `http://127.0.0.1:8867/internal/delete-user` |
+| `hook_shortener` | `https://tio.fyi/internal/delete-user`（同机测试可用 `http://127.0.0.1:<port>/internal/delete-user`） |
 
 ## 登录与会话
 
@@ -62,13 +63,10 @@ Android 客户端为 `ExpenseDiary-android`、`CalorieDiary-android`，回调路
 
 管理后台 `/web/admin/overview` 要求管理员角色、已验证的 MFA 和近期强认证。根管理员由 UID `5939716` 确定，仅根管理员可调整平台管理员。项目管理员按 `admin_scopes` 授权，回收最后一项权限后恢复普通用户。模拟登录为独立只读会话，最长 15 分钟。
 
-注销申请立即撤销会话，保留 7 天宽限。到期后按热量日记、开支日记的顺序调用清理钩子。缺少配置或任一调用失败时停止本次清理，保留账号以便重试。远端删除不随 Auth 事务回滚，两个钩子必须可重复调用。
+注销申请立即撤销会话，保留 7 天宽限。到期后按热量日记、开支日记、短链服务的顺序调用清理钩子。缺少配置或任一调用失败时停止本次清理，保留账号以便重试。远端删除不随 Auth 事务回滚，三个钩子必须可重复调用。
 
-## 联合切换与恢复
+## 服务端部署与回滚
 
-CI 只测试和打包。上线、回滚均须单独人工联合审批。
+CI 只测试和打包。生产服务器端部署失败时自动回滚上一版（`previous`）；部署后运行 `bash ci/check-ready.sh` 确认 `/readyz`。
 
-1. 记录三仓版本、包摘要、两个 PHP 接入版本、客户端版本、配置和备份恢复方案。在隔离副本上核对三库表结构、账号、凭证、日记数据、删除事件和离线修改。
-2. `000_base.sql` 只用于空库。存量 Auth 库先与基线比对，差异未处理前停止。`001_oauth.sql` 增加会话证明、授权事务、授权与轮换表，以及授权请求的 `ip`、`user_agent` 列。该脚本可重复执行，会检测并补齐旧版预发布 `001` 已建表缺失的设备来源列。不要对存量库执行空库建表脚本。
-3. 获批后暂停流量，停齐旧进程，完成备份并核实可恢复性，再按批准方案整批切换。旧会话失效，用户重新登录。禁止跨代并行、单仓切换、清空客户端本地数据。
-4. 三个服务全部就绪后，验证登录、授权、刷新、跨项目拒绝、离线重传、退出及两个 PHP 站点，再恢复流量。任一环节失败保持停流，按审批方案整批恢复数据库、程序和配置。
+数据库初始化：`000_base.sql` 只用于空库。存量 Auth 库先与基线比对，差异未处理前停止。`001_oauth.sql` 增加会话证明、授权事务、授权与轮换表，以及授权请求的 `ip`、`user_agent` 列。该脚本可重复执行，会检测并补齐旧版预发布 `001` 已建表缺失的设备来源列。不要对存量库执行空库建表脚本。
