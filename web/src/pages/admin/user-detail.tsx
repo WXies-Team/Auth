@@ -21,6 +21,7 @@ import { useAuth } from '@/lib/auth'
 import { APPS } from '@/lib/apps'
 import type { AdminUserDetail, AuditRow, BanInfo, Page, Passkey } from '@/lib/types'
 import { dateOnly, dateTime, relativeTime } from '@/lib/format'
+import { actionLabel } from '@/lib/security-log'
 import { PageHeader } from '@/components/ui/page-header'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -416,7 +417,7 @@ export default function AdminUserDetailPage() {
                     <ShieldCheck className="text-muted-foreground mt-1 size-4" />
                     <div className="min-w-0 flex-1">
                       <p className="text-sm">
-                        {row.action}
+                        {actionLabel(row.action)}
                         {row.result !== 'ok' && <Badge variant="destructive" className="ml-2">失败</Badge>}
                       </p>
                       <p className="text-muted-foreground text-xs">
@@ -570,7 +571,7 @@ function ResetPasswordDialog({
       onDone(res.temporaryPassword || '')
       setPassword('')
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '重置失败')
+      toast.error(err instanceof Error ? err.message : '重置失败，请重试')
     } finally {
       setBusy(false)
     }
@@ -642,7 +643,7 @@ function ChangeEmailDialog({
       setEmail('')
       onDone()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '角色修改失败，请重试')
+      toast.error(err instanceof Error ? err.message : '邮箱修改失败，请重试')
     } finally {
       setBusy(false)
     }
@@ -703,7 +704,7 @@ function BanDialog({
       toast.success('已封禁')
       onDone()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '封禁失败')
+      toast.error(err instanceof Error ? err.message : '封禁失败，请重试')
     } finally {
       setBusy(false)
     }

@@ -118,7 +118,7 @@ pub(crate) async fn on_login(app: &App, uid: i64) -> Result<bool> {
         .await?
         .rows_affected();
         if updated == 0 {
-            return Err(Error::bad("账号状态已更改，请重试"));
+            return Err(Error::bad("账号状态已变化，请刷新后重试"));
         }
         sqlx::query(
             "UPDATE otp_codes SET used=1 WHERE uid=? AND purpose='delete_cancel' AND used=0",

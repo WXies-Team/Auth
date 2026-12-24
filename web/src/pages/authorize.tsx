@@ -128,13 +128,13 @@ export function ConsentCard({
   const errHost = errInfo?.redirectHost || ''
   const errNative = errInfo?.native === true
   const errOrigin = errHost && !errNative ? `https://${errHost}` : null
-  // 返回按钮写「名称（域名）」；没有应用名退到域名，再没有就回 Auth 控制台。
-  const backMeta = errOrigin
-    ? errName && errHost
-      ? `${errName}（${errHost}）`
-      : errName || errHost
-    : ''
-  const backLabel = backMeta ? `返回 ${backMeta}` : '返回 Auth 控制台'
+  // 返回按钮写应用名；没有应用名退到域名，再没有就回 Auth 控制台。
+  // 名称与域名需要并列展示时单独写「名称（域名）」，不混在返回按钮里。
+  const backLabel = errName
+    ? `返回 ${errName}`
+    : errHost
+      ? `返回 ${errHost}`
+      : '返回 Auth 控制台'
   // 账号头像沿用控制台那一套：有图用图，没图用昵称首字 + 主题色。
   const email = data?.email || session?.email || ''
   const avatarName = profile?.nickname?.trim() || email.split('@')[0] || ''

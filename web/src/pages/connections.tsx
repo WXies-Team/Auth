@@ -80,7 +80,7 @@ export default function ConnectionsPage() {
                         openid: '账号标识',
                         avatar: '查看头像',
                         nickname: '查看昵称',
-                        'profile.write': '编辑昵称、头像',
+                        'profile.write': '编辑昵称和头像',
                         offline_access: '未使用应用时保持登录并访问已授权资料',
                       } as Record<string, string>)[s] ?? s).filter((v, i, a) => a.indexOf(v) === i).join('、') : '账号标识'}
                     </p>

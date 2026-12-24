@@ -141,7 +141,7 @@ impl FromRequestParts<App> for Admin {
             return Err(Error::new(
                 StatusCode::UNAUTHORIZED,
                 "reauth_required",
-                "请使用两步验证或通行密钥重新验证身份",
+                "请使用两步验证或 Passkey 重新验证身份",
             )
             .into_response());
         }
