@@ -29,11 +29,11 @@ function PasskeysSkeleton({ rows = 2 }: { rows?: number }) {
           <Skeleton className="size-9 shrink-0 rounded-md" />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <Skeleton className={i === 0 ? 'h-5 w-24' : 'h-5 w-28'} />
+              <Skeleton className={i === 0 ? 'h-5 w-16' : 'h-5 w-28'} />
               {i === 0 && (
                 <>
+                  <BadgeSkeleton className="w-8" />
                   <BadgeSkeleton className="w-12" />
-                  <BadgeSkeleton className="w-14" />
                 </>
               )}
             </div>

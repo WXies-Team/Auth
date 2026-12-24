@@ -51,7 +51,10 @@ function UserDetailSessionsSkeleton({ rows = 3 }: { rows?: number }) {
           <Skeleton className="size-4 shrink-0 rounded-sm" />
           <div className="min-w-0 flex-1">
             <Skeleton className={i % 2 === 0 ? 'h-5 w-2/5' : 'h-5 w-1/3'} />
-            <Skeleton className="h-4 w-3/4 max-w-full" />
+            <div>
+              <Skeleton className="h-4 w-3/4 max-w-full" />
+              {i > 0 && <Skeleton className="h-4 w-2/3 max-w-full sm:hidden" />}
+            </div>
           </div>
           <ButtonSkeleton size="sm" className="w-12" />
         </div>
@@ -106,6 +109,7 @@ function UserDetailSkeleton() {
                 <Skeleton className="h-5 w-36 max-w-full" />
               </div>
               <div className="flex-1" />
+              <BadgeSkeleton className="w-16" />
               <BadgeSkeleton className="w-12" />
             </div>
             <Separator />
@@ -130,7 +134,7 @@ function UserDetailSkeleton() {
             <div className="space-y-2">
               <LabelSkeleton className="w-16" />
               <div className="flex flex-wrap gap-2">
-                <Skeleton className="h-5 w-32" />
+                <BadgeSkeleton className="w-24" />
               </div>
             </div>
           </CardContent>

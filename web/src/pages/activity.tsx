@@ -27,11 +27,9 @@ function ActivitySkeleton({ rows = 4 }: { rows?: number }) {
               <BadgeSkeleton className={i % 2 === 0 ? 'w-12' : 'w-14'} />
             </div>
             <Skeleton className="h-4 w-2/3" />
-            {i % 2 === 0 && (
-              <div className="mt-2 py-1">
-                <Skeleton className="h-4 w-20" />
-              </div>
-            )}
+            <div className="mt-2 py-1">
+              <Skeleton className="h-4 w-20" />
+            </div>
           </div>
         </div>
       ))}

@@ -29,8 +29,14 @@ function SessionsSkeleton({ rows = 3 }: { rows?: number }) {
                 <Skeleton className={i % 2 === 0 ? 'h-5 w-36' : 'h-5 w-44'} />
                 {current && <BadgeSkeleton className="w-12" />}
               </div>
-              <Skeleton className="h-4 w-3/4" />
-              <Skeleton className="h-4 w-1/2" />
+              <div>
+                <Skeleton className="h-4 w-3/4" />
+                {i === 1 && <Skeleton className="h-4 w-1/2 sm:hidden" />}
+              </div>
+              <div>
+                <Skeleton className="h-4 w-1/2" />
+                <Skeleton className="h-4 w-1/3 sm:hidden" />
+              </div>
             </div>
             {!current && <ButtonSkeleton size="sm" className="w-12" />}
           </div>
@@ -143,7 +149,6 @@ export default function SessionsPage() {
         open={!!target}
         onOpenChange={(v) => !v && setTarget(null)}
         title="退出这台设备？"
-
         description={
           <>
             <span className="font-medium">{target?.device || '未知设备'}</span> 将立即失去访问权限，需要重新登录。

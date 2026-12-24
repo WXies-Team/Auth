@@ -22,10 +22,21 @@ function ConnectionsSkeleton({ rows = 2 }: { rows?: number }) {
           <Skeleton className="size-9 shrink-0 rounded-md" />
           <div className="min-w-0 flex-1">
             <Skeleton className={i % 2 === 0 ? 'h-5 w-32' : 'h-5 w-24'} />
-            <Skeleton className="h-4 w-3/4" />
+            <div>
+              <Skeleton className="h-4 w-3/4" />
+              <Skeleton className="h-4 w-1/2 sm:hidden" />
+            </div>
             <div className="mt-1 flex items-start gap-1">
               <Skeleton className="mt-0.5 size-3 shrink-0 rounded-sm" />
-              <Skeleton className="h-4 w-2/3" />
+              <div className="min-w-0 flex-1">
+                <Skeleton className={i % 2 === 0 ? 'h-4 w-full' : 'h-4 w-2/3'} />
+                {i % 2 === 0 && (
+                  <>
+                    <Skeleton className="h-4 w-full sm:hidden" />
+                    <Skeleton className="h-4 w-2/3 sm:hidden" />
+                  </>
+                )}
+              </div>
             </div>
           </div>
           <ButtonSkeleton size="sm" className="w-[72px]" />
