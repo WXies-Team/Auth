@@ -26,7 +26,7 @@ export default function ActivityPage() {
     <div className="space-y-6">
       <PageHeader
         title="安全活动"
-        description="发现不认识的活动时立即修改密码并退出其他设备。"
+        description="发现不认识的活动时，立即修改密码并退出其他设备。"
         actions={
           <>
             <Button variant="outline" size="sm" disabled={isFetching} onClick={() => void refetch()}>
@@ -64,7 +64,7 @@ export default function ActivityPage() {
                 <li key={row.id} className="flex flex-wrap items-start gap-3 px-4 py-4 sm:px-6">
                   <div
                     className={
-                      'mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full ' +
+                      'mt-1 flex size-8 shrink-0 items-center justify-center rounded-full ' +
                       (row.result === 'ok' ? 'bg-success/10 text-success' : 'bg-destructive/10 text-destructive')
                     }
                   >

@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Fingerprint, Loader2, ShieldCheck } from 'lucide-react'
+import { Fingerprint, Loader2 } from 'lucide-react'
 import { reauthWithPasskey } from './webauthn'
 
 type AuthState = {
@@ -71,7 +71,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!(err instanceof ApiError && err.status === 401 && err.reason === 'session_expired')) {
         leaving.current = false
         setLoggingOut(false)
-        toast.error('未能确认退出登录，请检查网络后重试')
+        toast.error('退出登录失败，请检查网络后重试')
         return
       }
     }
@@ -211,7 +211,7 @@ function ReauthDialog({ open, onClose }: { open: boolean; onClose: (ok: boolean)
       <DialogContent>
         <DialogHeader>
           <DialogTitle>重新验证身份</DialogTitle>
-          <DialogDescription>敏感操作需要确认是你本人。验证通过后 2 小时内不再重复询问。</DialogDescription>
+          <DialogDescription>敏感操作需要重新验证身份，通过后 2 小时内不再询问。</DialogDescription>
         </DialogHeader>
 
         {error && (
@@ -228,7 +228,7 @@ function ReauthDialog({ open, onClose }: { open: boolean; onClose: (ok: boolean)
 
         {hasTotp && (
           <form onSubmit={submitCode} className="space-y-3">
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="reauth-code">{mode === 'code' ? '两步验证码' : '恢复码'}</Label>
               <Input
                 id="reauth-code"
@@ -262,7 +262,7 @@ function ReauthDialog({ open, onClose }: { open: boolean; onClose: (ok: boolean)
 
         {onlyPassword && (
           <form onSubmit={submitPassword} className="space-y-3">
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="reauth-pw">当前密码</Label>
               <Input
                 id="reauth-pw"
@@ -284,12 +284,6 @@ function ReauthDialog({ open, onClose }: { open: boolean; onClose: (ok: boolean)
           </form>
         )}
 
-        {(hasPasskey || hasTotp) && (
-          <div className="text-muted-foreground flex items-center gap-1.5 text-xs">
-            <ShieldCheck className="size-3.5" />
-            验证方式来自你已绑定的登录凭据
-          </div>
-        )}
       </DialogContent>
     </Dialog>
   )

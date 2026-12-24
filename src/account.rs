@@ -139,7 +139,7 @@ async fn update_profile(
     }
     let name = input.nickname.trim();
     if name.chars().count() > 64 {
-        return Err(Error::bad("昵称最多64个字，请精简后重试"));
+        return Err(Error::bad("昵称最多 64 个字符，请精简后重试"));
     }
     let color = i32::try_from(input.avatar_color)
         .map_err(|_| Error::bad("头像颜色取值超出范围，请重新选择颜色"))?;
@@ -151,7 +151,7 @@ async fn update_profile(
         if data.len() > 700 * 1024 {
             return Ok((
                 StatusCode::PAYLOAD_TOO_LARGE,
-                Json(json!({"message":"头像图片过大（上限700KB），请压缩后重新上传"})),
+                Json(json!({"message":"头像图片过大（上限 700 KB），请压缩后重新上传"})),
             )
                 .into_response());
         }

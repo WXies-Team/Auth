@@ -160,7 +160,7 @@ pub(super) async fn consume(
     if code.is_empty() {
         return Err(Error::bad("请先获取验证码"));
     }
-    let expired = || Error::bad("验证码已过期，重新获取");
+    let expired = || Error::bad("验证码已过期，请重新获取");
     let (id,stored,expires,attempts)=sqlx::query_as::<_,(i32,String,i64,i32)>(
         "SELECT id,code_hash,expires_at,attempts FROM otp_codes WHERE email=? AND purpose=? AND uid=? AND used=0 ORDER BY id DESC LIMIT 1 FOR UPDATE")
         .bind(addr).bind(purpose).bind(uid).fetch_optional(&mut *conn).await?.ok_or_else(expired)?;
@@ -172,9 +172,9 @@ pub(super) async fn consume(
             .execute(&mut *conn)
             .await?;
         if attempts < 4 {
-            return Err(Error::bad("验证码错误，重新输入"));
+            return Err(Error::bad("验证码错误，请重新输入"));
         }
-        Err(Error::bad("验证码错误次数过多，重新获取"))
+        Err(Error::bad("验证码错误次数过多，请重新获取"))
     } else {
         Ok(())
     };

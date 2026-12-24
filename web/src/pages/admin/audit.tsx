@@ -5,6 +5,7 @@ import { Download, FilterX, RefreshCw, ScrollText } from 'lucide-react'
 import { api } from '@/lib/api'
 import type { AuditRow, Page } from '@/lib/types'
 import { dateTime } from '@/lib/format'
+import { actionLabel } from '@/lib/security-log'
 import { PageHeader } from '@/components/ui/page-header'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -100,7 +101,7 @@ export default function AdminAuditPage() {
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
             <Select aria-label="动作筛选" value={action} onChange={(e) => { setAction(e.target.value); setPage(1) }}>
               <option value="">全部动作</option>
-              {ACTIONS.map((a) => <option key={a} value={a}>{a}</option>)}
+              {ACTIONS.map((a) => <option key={a} value={a}>{actionLabel(a)}</option>)}
             </Select>
             <Select aria-label="结果筛选" value={result} onChange={(e) => { setResult(e.target.value); setPage(1) }}>
               <option value="">全部结果</option>
@@ -140,7 +141,7 @@ export default function AdminAuditPage() {
           {showSkeleton ? (
             <TableSkeleton rows={4} columns={6} dense />
           ) : rows.length === 0 ? (
-            <EmptyState icon={ScrollText} title="没有匹配的审计记录" description="调整筛选条件或时间范围后重试。" />
+            <EmptyState icon={ScrollText} title="没有匹配的审计记录" description="调整筛选条件或时间范围。" />
           ) : (
             <>
               <div className="hidden lg:block">
@@ -160,7 +161,7 @@ export default function AdminAuditPage() {
                   <React.Fragment key={r.id}>
                     <TableRow className="cursor-pointer" onClick={() => setOpen(open === r.id ? null : r.id)}>
                       <TableCell className="text-muted-foreground text-xs whitespace-nowrap">{dateTime(r.ts)}</TableCell>
-                      <TableCell className="font-mono text-xs">{r.action}</TableCell>
+                      <TableCell className="text-xs">{actionLabel(r.action)}</TableCell>
                       <TableCell className="text-sm">{r.actorEmail || (r.actorUid ? `uid ${r.actorUid}` : '系统')}</TableCell>
                       <TableCell className="text-sm">{r.targetUid ? <Link className="hover:underline" to={`/web/admin/users/${r.targetUid}`}>{r.targetUid}</Link> : '—'}</TableCell>
                       <TableCell>
@@ -200,7 +201,7 @@ export default function AdminAuditPage() {
                       onClick={() => setOpen(open === r.id ? null : r.id)}
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <span className="min-w-0 font-mono text-xs [overflow-wrap:anywhere]">{r.action}</span>
+                        <span className="min-w-0 text-xs [overflow-wrap:anywhere]">{actionLabel(r.action)}</span>
                         {r.result === 'ok' ? (
                           <Badge variant="success" className="shrink-0">成功</Badge>
                         ) : (

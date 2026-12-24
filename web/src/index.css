@@ -201,6 +201,33 @@
     linear-gradient(to bottom, transparent, color-mix(in oklch, var(--background) 92%, var(--foreground) 2%));
 }
 
+/* 玻璃只用于顶栏等浮层控件：默认实体表面，支持 backdrop-filter 时半透明，
+   系统要求降低透明度或高对比度时回退为实体背景。 */
+.bar-glass {
+  background-color: var(--background);
+}
+@supports ((backdrop-filter: blur(12px)) or (-webkit-backdrop-filter: blur(12px))) {
+  .bar-glass {
+    background-color: color-mix(in oklch, var(--background) 80%, transparent);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .bar-glass {
+    background-color: var(--background);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (forced-colors: active) {
+  .bar-glass {
+    background-color: Canvas;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
 /* Apple 图标投影（模仿 macOS 图标模板：offset≈1%、blur≈2–4.5%、纯黑 30%），按显示尺寸分三档 */
 @utility mark-shadow-sm {
   filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.30));
@@ -378,13 +405,13 @@
   animation: fade-in var(--motion-slow) var(--ease-enter) both;
 }
 .overlay-motion[data-state="closed"] {
-  animation: fade-out 180ms var(--ease-exit) both;
+  animation: fade-out var(--motion-fast) var(--ease-exit) both;
 }
 .dialog-motion[data-state="open"] {
   animation: dialog-in var(--motion-slow) var(--ease-enter) both;
 }
 .dialog-motion[data-state="closed"] {
-  animation: dialog-out 180ms var(--ease-exit) both;
+  animation: dialog-out var(--motion-fast) var(--ease-exit) both;
 }
 .menu-motion {
   transform-origin: var(--radix-dropdown-menu-content-transform-origin);
@@ -393,29 +420,29 @@
   animation: pop-in var(--motion-base) var(--ease-enter) both;
 }
 .menu-motion[data-state="closed"] {
-  animation: pop-out 120ms var(--ease-exit) both;
+  animation: pop-out var(--motion-fast) var(--ease-exit) both;
 }
 .tooltip-motion {
   transform-origin: var(--radix-tooltip-content-transform-origin);
-  animation: pop-in 150ms var(--ease-enter) both;
+  animation: pop-in var(--motion-fast) var(--ease-enter) both;
 }
 .sheet-motion[data-side="right"][data-state="open"] {
-  animation: sheet-in-right 320ms var(--ease-enter) both;
+  animation: sheet-in-right var(--motion-slow) var(--ease-enter) both;
 }
 .sheet-motion[data-side="right"][data-state="closed"] {
-  animation: sheet-out-right 220ms var(--ease-exit) both;
+  animation: sheet-out-right var(--motion-fast) var(--ease-exit) both;
 }
 .sheet-motion[data-side="left"][data-state="open"] {
-  animation: sheet-in-left 320ms var(--ease-enter) both;
+  animation: sheet-in-left var(--motion-slow) var(--ease-enter) both;
 }
 .sheet-motion[data-side="left"][data-state="closed"] {
-  animation: sheet-out-left 220ms var(--ease-exit) both;
+  animation: sheet-out-left var(--motion-fast) var(--ease-exit) both;
 }
 .sheet-motion[data-side="bottom"][data-state="open"] {
-  animation: sheet-in-bottom 320ms var(--ease-enter) both;
+  animation: sheet-in-bottom var(--motion-slow) var(--ease-enter) both;
 }
 .sheet-motion[data-side="bottom"][data-state="closed"] {
-  animation: sheet-out-bottom 220ms var(--ease-exit) both;
+  animation: sheet-out-bottom var(--motion-fast) var(--ease-exit) both;
 }
 
 /* 窄屏：弹窗改成从底部滑入的弹层（桌面仍是居中缩放），两站同一行为。 */
@@ -431,10 +458,10 @@
     padding-bottom: calc(16px + env(safe-area-inset-bottom));
   }
   .dialog-motion[data-state="open"] {
-    animation: sheet-in-bottom 320ms var(--ease-enter) both;
+    animation: sheet-in-bottom var(--motion-slow) var(--ease-enter) both;
   }
   .dialog-motion[data-state="closed"] {
-    animation: sheet-out-bottom 220ms var(--ease-exit) both;
+    animation: sheet-out-bottom var(--motion-fast) var(--ease-exit) both;
   }
 }
 
@@ -446,7 +473,7 @@
   transform: scale(0.97);
 }
 .nav-indicator {
-  transition: transform 300ms var(--ease-spring);
+  transition: transform var(--motion-slow) var(--ease-spring);
 }
 .tab-enter {
   animation: rise-in var(--motion-base) var(--ease-enter) both;
@@ -519,5 +546,5 @@
   }
 }
 .boot-splash {
-  animation: boot-in 150ms ease-out 100ms both;
+  animation: boot-in var(--motion-fast) ease-out 100ms both;
 }

@@ -126,7 +126,7 @@ pub(super) async fn impersonate(
 }
 async fn kick(a: &Admin, uid: i64) -> Result<()> {
     if !a.platform() && !a.visible(uid, true).await? {
-        return Err(Error::forbidden("你没有该用户的管理权限"));
+        return Err(Error::forbidden("当前账号没有该用户的管理权限"));
     }
     a.target(uid, false).await?;
     sqlx::query("UPDATE sessions SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL")

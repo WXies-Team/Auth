@@ -103,11 +103,11 @@ fn scope_descriptions(scope: &str) -> Vec<&'static str> {
     scope
         .split_ascii_whitespace()
         .map(|value| match value {
-            "openid" => "你的账号标识（uid）",
-            "avatar" => "查看你的头像",
-            "nickname" => "查看你的昵称",
-            "profile.write" => "编辑你的昵称和头像",
-            "offline_access" => "在你未使用应用时继续访问已授权资料并保持登录",
+            "openid" => "账号标识（uid）",
+            "avatar" => "查看头像",
+            "nickname" => "查看昵称",
+            "profile.write" => "编辑昵称和头像",
+            "offline_access" => "未使用应用时保持登录并访问已授权资料",
             _ => "其他授权",
         })
         .collect()
